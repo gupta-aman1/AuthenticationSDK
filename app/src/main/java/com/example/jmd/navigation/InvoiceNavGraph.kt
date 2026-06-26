@@ -1,0 +1,147 @@
+package com.example.jmd.navigation
+
+import android.util.Log
+import androidx.compose.runtime.remember
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import androidx.navigation.navigation
+import com.example.jmd.features.camera.ui.ScannerScreen
+import com.example.jmd.features.invoice.presentation.create_bill.screen.InvoiceScreen
+import com.example.jmd.features.invoice.presentation.viewmodel.InvoiceViewModel
+import com.example.jmd.features.invoice.presentation.create_bill.InvoiceHtmlPreviewScreen
+import com.example.jmd.features.invoice.presentation.view_bill.ViewBillListScreen
+import com.example.jmd.features.invoice.presentation.view_bill.ViewBillListViewModel
+import org.opencv.android.OpenCVLoader
+
+fun NavGraphBuilder.invoiceNavGraph(
+    navController: NavController
+) {
+
+
+    navigation(
+        startDestination = Screen.InvoiceCreate.route,
+        //startDestination = Screen.InvoiceScanner.route,
+        route = RootRoute.Invoice.route
+    ) {
+
+
+        composable(Screen.InvoiceCreate.route) { backStackEntry ->
+
+
+            // ✅ Shared ViewModel from graph scope
+            val parentEntry = remember(backStackEntry) {
+                navController.getBackStackEntry(RootRoute.Invoice.route)
+            }
+
+            val viewModel: InvoiceViewModel = hiltViewModel(parentEntry)
+
+            InvoiceScreen(
+                viewModel = viewModel,
+                onNavigate = { invoiceId,type ->
+                    navController.navigate(
+                        Screen.InvoicePreview.createRoute(invoiceId,type)
+                    )
+                }
+            )
+        }
+
+
+        composable(Screen.InvoiceScanner.route) { backStackEntry ->
+
+
+            // ✅ Shared ViewModel from graph scope
+            val parentEntry = remember(backStackEntry) {
+                navController.getBackStackEntry(RootRoute.Invoice.route)
+            }
+
+            val viewModel: InvoiceViewModel = hiltViewModel(parentEntry)
+
+
+
+            if (!OpenCVLoader.initDebug()) {
+                Log.e("OpenCV", "Failed to load")
+            } else {
+                Log.d("OpenCV", "Loaded successfully")
+
+                ScannerScreen(
+//                viewModel = viewModel,
+//                onNavigate = { invoiceId ->
+//                    navController.navigate(
+//                        Screen.InvoicePreview.createRoute(invoiceId)
+//                    )
+//                }
+                )
+            }
+
+        }
+
+        // ✅ PREVIEW SCREEN ADD
+       /* composable(Screen.InvoicePreview.route) { backStackEntry ->
+
+            //val context = LocalContext.current
+
+            val invoiceId = backStackEntry.arguments
+                ?.getString("invoiceId")
+                ?.toLong()
+
+            // ✅ SAME ViewModel (IMPORTANT)
+            val parentEntry = remember(backStackEntry) {
+                navController.getBackStackEntry(RootRoute.Invoice.route)
+            }
+
+            val viewModel: InvoiceViewModel = hiltViewModel(parentEntry)
+
+            InvoiceHtmlPreviewScreen(
+                viewModel = viewModel,
+                invoiceId = invoiceId,
+                state = viewModel.formState,
+//                onLoadInvoiceFromDB = {
+//                    invoiceId?.let { viewModel.loadLatestInvoice() }
+//                },
+//                onGenerateHtml = {
+//                    val request = viewModel.generateHtml() ?: return@InvoiceHtmlPreviewScreen null
+//                    InvoiceHtmlGenerator().generate(context, request)
+//                }
+            )
+        }*/
+
+        composable(Screen.InvoiceList.route) {
+
+            ViewBillListScreen(
+                onOpenPdf = { invoiceId,type ->
+
+                    navController.navigate(
+                        Screen.InvoicePreview.createRoute(invoiceNumber = invoiceId, type = type)
+                    )
+                },
+                showToast = {
+
+                }
+
+            )
+        }
+
+        composable(
+            route = Screen.InvoicePreview.route
+        ) { backStackEntry ->
+
+
+            val viewModel: ViewBillListViewModel = hiltViewModel()
+
+
+            val invoiceId = backStackEntry.arguments?.getString("invoiceId")
+
+            val type = backStackEntry.arguments?.getString("type")
+
+            InvoiceHtmlPreviewScreen(
+                viewModel = viewModel,
+                invoiceId = invoiceId,
+                type = type
+            )
+        }
+    }
+
+
+}

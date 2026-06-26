@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+
+    <style>
+
+        /* ===== BASE ===== */
+
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+        }
+
+        /* ===== TABLE ===== */
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        /* ===== MAIN TABLE ===== */
+
+        .main-table {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ===== ITEMS TABLE FIX ===== */
+
+        .invoice-container1 {
+            height: 100%;
+        }
+
+        .invoice-container1 table {
+            height: 100%;
+        }
+
+        /* ===== FOOTER FIX ===== */
+
+        .footer-text {
+            text-align: center;
+            width: 100%;
+            padding-bottom: 5mm;
+        }
+
+        /* ===== PRINT ===== */
+
+        @media print {
+
+            @page {
+                size: A4;
+                margin: 8mm;
+            }
+
+            html,
+            body {
+                height: 100%;
+            }
+
+            table {
+                height: 100%;
+            }
+
+            tr {
+                page-break-inside: avoid;
+            }
+        }
+
+        /* ===== SCREEN ===== */
+
+        @media screen {
+
+            body {
+                width: 100%;
+                margin: 0;
+                padding: 8px;
+                background: #f5f5f5;
+            }
+
+            .main-table {
+                width: 100%;
+                background: white;
+            }
+
+            table {
+                height: auto !important;
+            }
+
+            .invoice-container1 {
+                height: auto !important;
+            }
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<table class="main-table"
+       style="width:100%; height:100%;"
+       cellpadding="4"
+       cellspacing="0">
+
+    <!-- HEADER -->
+
+    <tr>
+
+        <td colspan="3">
+
+            <table style="width:100%;">
+
+                <tr>
+
+                    <td style="font-size:12px;text-align:left;">
+
+                        <b>
+                            GSTIN : 09AZWPG3298F1ZQ
+                        </b>
+
+                    </td>
+
+                    <td style="text-align:center;">
+
+                        <b>
+                            <span style="font-size:17px;">
+                                CHALLAN
+                            </span>
+                        </b>
+
+                    </td>
+
+                    <td style="font-size:12px;text-align:right;">
+
+                        <b>
+                            Mobile : +91 9506221293
+                            <br/>
+
+                            Email:
+                            jmdenterprisesknp@gmail.com
+                        </b>
+
+                        <br/>
+
+                        <span style="font-size:12px;text-align:right;">
+
+                            <div id="showprint">
+                                Original Copy
+                            </div>
+
+                        </span>
+
+                    </td>
+
+                </tr>
+
+                <tr>
+
+                    <td style="text-align:center;font-size:12px;"
+                        colspan="3">
+
+                        <span style="font-size:30px;">
+
+                            <b>
+                                J.M.D. ENTERPRISES
+                            </b>
+
+                        </span>
+
+                        <br/>
+
+                        <span>
+                            OFFICE : 74/217, Dhankutti, Kanpur (UP) - 208001
+                        </span>
+
+                    </td>
+
+                </tr>
+
+            </table>
+
+        </td>
+
+    </tr>
+
+    <!-- TOP DETAILS -->
+
+    <tr>
+        <td colspan="2" style="height:10px;"></td>
+    </tr>
+    <tr>
+
+        <td colspan="2"
+            style="font-size:12px;
+                   border-top:1px solid black;
+                   border-left:1px solid black;">
+
+            <b>
+                Challan No. {{challan_no}}
+            </b>
+
+        </td>
+
+        <td style="font-size:12px;
+                   border:1px solid black;">
+
+            <b>
+                Date {{challan_date}}
+            </b>
+
+        </td>
+
+    </tr>
+
+    <tr>
+
+        <!-- LEFT -->
+
+        <td rowspan="3"
+            colspan="2"
+            style="font-size:12px;
+                   border-left:1px solid black;
+                   border-right:1px solid black;
+                   border-top:1px solid black;
+                   vertical-align:top;">
+
+            <b>To,</b><br/>
+
+            <div style="padding-left:15px;">
+
+                {{consignee_name}}<br/>
+
+                {{consignee_address}}<br/>
+
+                GSTIN/UIN:
+                {{consignee_gstin}}<br/>
+
+                STATE NAME:
+                {{consignee_state}}
+
+                CODE :
+                {{consignee_state_code}}<br/>
+
+            </div>
+
+        </td>
+
+        <!-- RIGHT -->
+
+        <td style="font-size:12px;
+                   border-right:1px solid black;
+                   vertical-align:top;">
+
+            Purchase Order No. :
+            <b>{{po_no}}</b>
+
+        </td>
+
+    </tr>
+
+    <tr>
+
+        <td style="font-size:12px;
+                   border-top:1px solid black;
+                   border-right:1px solid black;
+                   vertical-align:top;">
+
+            Date :
+            <b>{{po_date}}</b>
+
+        </td>
+
+    </tr>
+
+    <tr>
+
+        <td style="font-size:12px;
+                   border-top:1px solid black;
+                   border-right:1px solid black;
+                   vertical-align:top;">
+
+            Transportation :
+            <b><br/>{{transport}}</b>
+
+        </td>
+
+    </tr>
+
+    <!-- ITEMS -->
+
+    <tr>
+
+        <td colspan="3"
+            style="border:1px solid black;
+                   height:100%;">
+
+            <div class="invoice-container1"
+                 id="invoice1">
+
+                <table style="width:100%;
+                              height:100%;"
+                       cellpadding="4"
+                       cellspacing="0">
+
+                    <!-- HEADER -->
+
+                    <tr>
+
+                        <td style="width:10%;
+                                   border:1px solid black;">
+
+                            <b>Sr. No.</b>
+
+                        </td>
+
+                        <td style="width:75%;
+                                   border-top:1px solid black;
+                                   border-bottom:1px solid black;
+                                   border-right:1px solid black;">
+
+                            <b>Description Of Goods</b>
+
+                        </td>
+
+                        <td style="width:15%;
+                                   border-top:1px solid black;
+                                   border-bottom:1px solid black;
+                                   border-right:1px solid black;
+                                   text-align:center;">
+
+                            <b>Quantity</b>
+
+                        </td>
+
+                    </tr>
+
+                    <!-- ITEMS -->
+
+                    {{items}}
+
+                    <!-- STRETCH ROW -->
+
+                    <tr style="height:100%;">
+
+                        <td style="border-left:1px solid black;
+                                   border-right:1px solid black;">
+
+                        </td>
+
+                        <td style="border-right:1px solid black;">
+
+                        </td>
+
+                        <td style="border-right:1px solid black;">
+
+                        </td>
+
+                    </tr>
+
+                    <!-- BOTTOM BORDER -->
+
+                    <tr>
+
+                        <td style="border-left:1px solid black;
+                                   border-bottom:1px solid black;">
+
+                        </td>
+
+                        <td style="border-left:1px solid black;
+                                   border-bottom:1px solid black;">
+
+                        </td>
+
+                        <td style="border-right:1px solid black;
+                                   border-left:1px solid black;
+                                   border-bottom:1px solid black;">
+
+                        </td>
+
+                    </tr>
+
+                </table>
+
+            </div>
+
+        </td>
+
+    </tr>
+
+    <!-- FOOTER -->
+
+    <tr>
+
+        <td colspan="2"
+            style="border-right:1px solid black;
+                   border-left:1px solid black;
+                   border-bottom:1px solid black;
+                   vertical-align:top;">
+
+            All Disputes Subject to
+            Kanpur Jurisdiction
+
+            <br/>
+            <br/>
+            <br/>
+
+            Please Sign & Return
+            Duplicate Copy
+
+        </td>
+
+        <td style="border-right:1px solid black;
+                   border-bottom:1px solid black;
+                   vertical-align:top;">
+
+            <br/>
+            <br/>
+            <br/>
+
+            Authorised Signatory
+
+        </td>
+
+    </tr>
+
+</table>
+
+</body>
+
+</html>

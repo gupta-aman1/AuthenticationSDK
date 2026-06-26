@@ -1,0 +1,18 @@
+package com.example.jmd.features.invoice.domain.repository
+
+import com.example.core.network.ApiResult
+import com.example.jmd.features.invoice.data.local.relation.InvoiceWithFullData
+import com.example.jmd.features.invoice.domain.repository.model.Invoice
+import com.example.jmd.features.invoice.presentation.create_bill.state.InvoiceFormState
+import kotlinx.coroutines.flow.Flow
+
+interface InvoiceRepository {
+
+    suspend fun createInvoice(state: InvoiceFormState): ApiResult<String>
+
+    suspend fun getLatestInvoice(): InvoiceWithFullData?
+
+    fun getInvoices(): Flow<List<Invoice>>
+
+    fun getInvoiceByNumber(invoiceNumber: String): Flow<InvoiceWithFullData>
+}

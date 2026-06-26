@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <style>
+        /* ===== BASE ===== */
+ html, body {
+     height: 100%;
+     margin: 0;
+     padding: 0;
+     font-family: Arial, sans-serif;
+     font-size: 12px;
+ }
+
+ /* ===== TABLE ===== */
+ table {
+     width: 100%;
+     border-collapse: collapse;
+ }
+
+ /* 🔥 KEY FIX */
+ .invoice-container1 {
+     height: 100%;
+ }
+
+ .invoice-container1 table {
+    height: 100%;
+}
+
+ /* FOOTER FIX */
+
+ .footer-text {
+    text-align: center;
+    width: 100%;
+    padding-bottom: 5mm;
+}
+
+ /* ===== PRINT ===== */
+ @media print {
+
+     @page {
+         size: A4;
+          margin: 8mm;
+      /* margin: 15mm 8mm 20mm 8mm;*/
+
+     }
+
+     html, body {
+         height: 100%;
+     }
+
+     table {
+         height: 100%;
+     }
+
+     tr {
+         page-break-inside: avoid;
+     }
+ }
+
+
+/* SCREEN VIEW */
+@media screen {
+  body {
+    width: 100%;
+    margin: 0;
+    padding: 8px;
+    background: #f5f5f5;
+}
+
+.main-table {
+    width: 100%;
+    background: white;
+}
+
+/* IMPORTANT */
+table {
+    height: auto !important;
+}
+
+.invoice-container1 {
+    height: auto !important;
+}
+}
+    </style>
+</head>
+
+<body>
+
+<table class="main-table" style="width:100%; height:100%;" cellpadding="4" cellspacing="0">
+
+    <tr>
+        <td colspan="7">
+            <table style="width: 100%;">
+                <tr>
+<!--                    <td colspan="3" style="width:100%;text-align:center;font-size:12px;">-->
+
+<!--                        <b><span style="font-size:23px;">J.M.D. ENTERPRISES</span></b><br/>-->
+<!--                        <b>74/217, Dhankutti, Kanpur (UP) - 208001 </b>-->
+
+
+
+<!--                    </td>-->
+
+                    <td colspan="3" style="text-align:center; font-size:12px;">
+
+                        <b style="font-size:23px; display:block;">
+                            J.M.D. ENTERPRISES
+                        </b>
+
+                        <b style="display:block; padding-bottom:10px;">
+                            74/217, Dhankutti, Kanpur (UP) - 208001
+                        </b>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td style="font-size:12px;text-align:left;width:33%;">
+                        <b>State: Uttar Pradesh   Code: 09</b><br />
+                        <b>GSTIN : 09AZWPG3298F1ZQ</b>
+                    </td>
+
+                    <td style="font-size:14px;text-align:center;width:34%;"><b>TAX INVOICE</b>
+                    </td>
+
+                    <td style="text-align:right; font-size:12px; width:33%;">
+                        <b>
+                            Mobile : +91 9506221293 <br>
+                            Email: jmdenterprisesknp@gmail.com <br>
+                            Original Copy
+                        </b>
+                        <br>
+
+                        <div id="showprint" style="text-align:right;"></div>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+
+    <!-- BUYER -->
+    <tr>
+        <td rowspan="3"  style="width:45%;font-size:12px;border:1px solid black;border-right:none; vertical-align: top;">
+            <b>BUYER (BILL TO):</b><br/>
+            {{buyer_name}}<br/>
+            {{buyer_address}}<br/>
+            GSTIN: {{buyer_gstin}}<br/>
+            STATE NAME: {{buyer_state}} CODE: {{buyer_state_code}}
+        </td>
+
+        <td colspan="2" style="border:1px solid black;">
+            <b>Invoice No.: {{invoice_no}}</b>
+        </td>
+
+
+        <td colspan="4" style="border:1px solid black; white-space: nowrap;">
+            <b>Invoice Date: {{invoice_date}}</b>
+        </td>
+    </tr>
+
+    <tr>
+        <td colspan="2" style="border:1px solid black;">
+            <b>Purchase Order No. / LOA No. : {{po_no}}</b>
+        </td>
+
+        <td colspan="4" style="border:1px solid black;">
+            <b>Date: {{po_date}}</b>
+        </td>
+    </tr>
+
+    <tr>
+        <td colspan="2" style="border:1px solid black;">
+            <b>Delivery Challan No.: {{challan_no}}</b>
+        </td>
+
+        <td colspan="4" style="border:1px solid black;">
+            <b>Date: {{challan_date}}</b>
+        </td>
+    </tr>
+
+    <!-- CONSIGNEE -->
+    <tr>
+        <td rowspan="2" style="border:1px solid black; vertical-align: top;">
+            <b>CONSIGNEE (SHIP TO)</b><br/>
+            {{consignee_name}}<br/>
+            {{consignee_address}}<br/>
+            GSTIN: {{consignee_gstin}}<br/>
+            STATE NAME: {{consignee_state}} CODE: {{consignee_state_code}}
+        </td>
+
+        <td colspan="2" style="border:1px solid black;">
+            <b> Transportation: {{transport}}</b>
+        </td>
+
+        <td colspan="4" style="border:1px solid black;">
+            <b>Weight Approx.:</b> {{weight}}
+        </td>
+    </tr>
+
+    <tr>
+        <td colspan="6" style="border:1px solid black;">
+            <b><u>Terms & Conditions:</u><br/>
+            • Goods once sold cannot be taken back.<br/>
+            • If the bill is not paid within 20 days, interest will be charged @ 18%.<br/>
+            • All subject to Kanpur Jurisdiction only.<br/>
+                • E. & O. E.</b>
+        </td>
+    </tr>
+
+    <!-- ITEMS -->
+    <tr>
+        <td colspan="7" style="border:1px solid black; height:100%;">
+            <div class="invoice-container1" id="invoice1">
+                <table style="width:100%; height:100%;" cellpadding="4" cellspacing="0">
+
+                <tr>
+                    <td style="width:7%!important;border:1px solid black;"><b>Sr. No.</b></td>
+                    <td style="width:65%;border-bottom:1px solid black;border-right:1px solid black;border-top:1px solid black;"><b>Description Of Goods</b></td>
+                    <td style="width:5%;border-bottom:1px solid black;border-right:1px solid black;;border-top:1px solid black;"><b>HSN/SAC</b></td>
+                    <td style="width:5%;border-bottom:1px solid black;border-right:1px solid black;border-top:1px solid black;"><b>Quantity</b></td>
+                    <td style="width:5%;border-bottom:1px solid black;border-right:1px solid black;;border-top:1px solid black;"><b>Per</b></td>
+                    <td style="width:5%;border-bottom:1px solid black;border-right:1px solid black;border-top:1px solid black;"><b>Rate</b></td>
+                    <td style="width:8%;border-bottom:1px solid black;border-right:1px solid black;border-top:1px solid black;"><b>Amount</b></td>
+
+                </tr>
+
+
+                {{items}}
+
+                    <!-- ✅ YAHAN ADD KARNA HAI -->
+                    <tr style="height:100%;">
+                        <td style="border-left:1px solid black;border-right:1px solid black;"></td>
+                        <td style="border-right:1px solid black;"></td>
+                        <td style="border-right:1px solid black;"></td>
+                        <td style="border-right:1px solid black;"></td>
+                        <td style="border-right:1px solid black;"></td>
+                        <td style="border-right:1px solid black;"></td>
+                        <td style="border-right:1px solid black;"></td>
+                    </tr>
+
+
+
+                <tr >
+                    <td  style="border-right:1px solid black;border-left:1px solid black;"></td>
+                    <td  style="border-right:1px solid black;"></td>
+                    <td  style="border-right:1px solid black;"></td>
+                    <td  style="border-right:1px solid black;"></td>
+                    <td  style="border-right:1px solid black;"></td>
+                    <td  style="border-right:1px solid black;"></td>
+                    <td style="border-top:1px solid black;border-right:1px solid black;"><b>{{total}}</b></td>
+                </tr>
+
+
+
+                    {{tax_rows}}
+
+
+
+
+                <tr>
+                    <td style="border:1px solid black;"></td>
+                    <td style="border-right:1px solid black;border-top:1px solid black;border-bottom:1px solid black;text-align:right;"><b>Total</b></td>
+                    <td style="border-top:1px solid black;border-right:1px solid black;border-bottom:1px solid black;"></td>
+                    <td style="border-top:1px solid black;border-right:1px solid black;border-bottom:1px solid black;"></td>
+                    <td style="border-top:1px solid black;border-right:1px solid black;border-bottom:1px solid black;"></td>
+                    <td style="border-top:1px solid black;border-right:1px solid black;border-bottom:1px solid black;"></td>
+                    <td style="border-top:1px solid black;border-right:1px solid black;border-bottom:1px solid black;"><b>AMT_AFTER_TAX</b></td>
+                </tr>
+
+
+
+<!--                {{items}}-->
+
+<!--                &lt;!&ndash; EMPTY ROWS &ndash;&gt;-->
+<!--                {{empty_rows}}-->
+
+<!--                <tr>-->
+<!--                    <td></td><td></td><td></td><td></td><td></td><td></td>-->
+<!--                    <td><b>{{amount_before_tax}}</b></td>-->
+<!--                </tr>-->
+
+<!--                {{tax_rows}}-->
+
+<!--                <tr>-->
+<!--                    <td></td>-->
+<!--                    <td colspan="5" style="text-align:right;"><b>Total</b></td>-->
+<!--                    <td><b>{{final_amount}}</b></td>-->
+<!--                </tr>-->
+
+            </table>
+            </div>
+        </td>
+    </tr>
+
+
+    <tr>
+        <td colspan="6" style="font-size:12px;border-left:1px solid black;border-right:1px solid black;">Amount Chargeable (in words):<br/>
+            <b>   INR {{AMT_IN_WORDS}}</b>
+        </td>
+        <td  style="font-size:12px;border-right:1px solid black;vertical-align: top;">
+            E. O.E.
+        </td>
+    </tr>
+
+    <tr>
+
+        <td colspan="7" style="font-size:12px;border-right:1px solid black;border-left:1px solid black;border-bottom:1px solid black;border-top:1px solid black;">
+            <b>Company's Bank Detail:</b><br/>
+            Bank Name:Central Bank Of India </br>
+            A/c No:5854825253 </br>IFS Code: CBIN0281451 <br/>
+            Branch: Chandika Devi Road,Kanpur
+
+
+        </td>
+    </tr>
+
+    <tr>
+        <td  style="font-size:12px;border-right:1px solid black;border-bottom:1px solid black;border-left:1px solid black;vertical-align: top;">Declaration:</br>
+            We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.</td>
+        <td colspan="6" style="font-size:12px;border-right:1px solid black;border-bottom:1px solid black;"><b>
+            </br>
+            </br>
+            </br>
+            Authorised Signatory
+        </b>
+        </td>
+
+
+    </tr>
+
+    <tr class="footer-row">
+        <td colspan="7">
+            <div class="footer-text">
+                This is a computer generated invoice.
+            </div>
+        </td>
+    </tr>
+
+</table>
+
+</body>
+</html>

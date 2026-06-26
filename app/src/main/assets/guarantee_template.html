@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+
+    <style>
+
+        /* ===== BASE ===== */
+
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+        }
+
+        /* ===== TABLE ===== */
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        /* ===== MAIN ===== */
+
+        .main-table {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ===== CONTENT BOX ===== */
+
+       .content-box {
+    border: 1px solid black;
+    height: 100%;
+    vertical-align: top;
+    padding: 25px;
+}
+
+        .stretch-row {
+            height: 100%;
+        }
+
+        /* ===== FOOTER ===== */
+
+        .footer-text {
+            text-align: center;
+            width: 100%;
+            padding-bottom: 5mm;
+        }
+
+        /* ===== PRINT ===== */
+
+        @media print {
+
+            @page {
+                size: A4;
+                margin: 8mm;
+            }
+
+            html,
+            body {
+                height: 100%;
+            }
+
+            table {
+                height: 100%;
+            }
+
+            tr {
+                page-break-inside: avoid;
+            }
+        }
+
+        /* ===== SCREEN ===== */
+
+        @media screen {
+
+            body {
+                width: 100%;
+                margin: 0;
+                padding: 8px;
+                background: #f5f5f5;
+            }
+
+            .main-table {
+                width: 100%;
+                background: white;
+            }
+
+            table {
+                height: auto !important;
+            }
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<table class="main-table"
+       cellpadding="8"
+       cellspacing="0">
+
+    <!-- HEADER -->
+
+    <tr>
+
+        <td colspan="2">
+
+            <table style="width:100%;">
+
+                <!-- TOP SECTION -->
+
+                <tr>
+
+                    <!-- GSTIN LEFT -->
+
+                    <td style="width:50%;
+                   text-align:left;
+                   vertical-align:top;
+                   font-size:12px;">
+
+                        <b>
+                            GSTIN : 09AZWPG3298F1ZQ
+                        </b>
+
+                    </td>
+
+                    <!-- RIGHT SECTION -->
+
+                    <td style="width:50%;
+                   text-align:right;
+                   vertical-align:top;
+                   font-size:12px;">
+
+                        <b>
+                            Mobile : +91 9506221293
+                        </b>
+
+                        <br/>
+
+                        <b>
+                            Email:
+                            jmdenterprisesknp@gmail.com
+                        </b>
+
+                        <br/>
+
+                        <b>
+                            Original Copy
+                        </b>
+
+                    </td>
+
+                </tr>
+
+                <!-- CENTER COMPANY DETAILS -->
+
+                <tr>
+
+                    <td colspan="2"
+                        style="text-align:center;
+                   padding-top:10px;">
+
+                        <div style="font-size:28px;
+                        font-weight:bold;">
+
+                            J.M.D. ENTERPRISES
+
+                        </div>
+
+                        <div style="font-size:16px;
+                        font-weight:bold;
+                        padding-top:5px;
+                        white-space:nowrap;">
+
+                            Govt Contractor & General Order Supplier
+
+                        </div>
+
+                        <div style="font-size:14px;
+                        font-weight:bold;
+                        padding-top:4px;
+                        white-space:nowrap;">
+
+                            OFFICE : 74/217, Dhankutti, Kanpur (UP) - 208001
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+            </table>
+
+        </td>
+
+    </tr>
+
+    <!-- CONTENT -->
+
+    <tr>
+        <td colspan="2" style="height:15px;"></td>
+    </tr>
+
+    <tr class="stretch-row">
+
+        <td colspan="2"
+            class="content-box">
+
+            <table style="width:100%;
+                          height:100%;"
+                   cellpadding="10"
+                   cellspacing="0">
+
+                <!-- TOP ROW -->
+
+                <tr>
+
+                    <td style="width:50%;
+                               vertical-align:top;
+                               font-size:14px;">
+
+                        Ref.
+                        <b>
+                            <span style="display:inline-block;padding-left:3px;padding-right:3px;border-bottom:1px solid black;line-height:1.2;">{{reference_no}}</span>
+                        </b>
+
+                    </td>
+
+                    <td style="width:50%;
+                               text-align:right;
+                               vertical-align:top;
+                               font-size:14px;">
+
+                        Date:
+                        <b>
+                            <span style="display:inline-block;padding-left:3px;padding-right:3px;border-bottom:1px solid black;line-height:1.2;">{{certificate_date}}</span>
+                        </b>
+
+                    </td>
+
+                </tr>
+
+                <!-- TITLE -->
+
+                <tr>
+
+                    <td colspan="2"
+                        style="text-align:center;
+                               padding-top:20px;
+                               padding-bottom:25px;">
+
+                        <div style="font-size:20px;
+                                    font-weight:bold;
+                                    text-decoration:underline;">
+
+                            WARRANTY/GUARANTEE CERTIFICATE
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+                <!-- DETAILS -->
+
+                <tr>
+
+                    <td style="font-size:14px;">
+
+                        Purchase Order No.:
+                        <b>
+                           <span style="display:inline-block;padding-left:3px;padding-right:3px;border-bottom:1px solid black;line-height:1.2;">{{po_no}}</span>
+                        </b>
+
+                    </td>
+
+                    <td style="font-size:14px;">
+
+                        Date:
+                        <b>
+                            <span style="display:inline-block;padding-left:3px;padding-right:3px;border-bottom:1px solid black;line-height:1.2;">{{po_date}}</span>
+                        </b>
+
+                    </td>
+
+                </tr>
+
+                <tr>
+
+                    <td style="font-size:14px;">
+
+                        Our Invoice No.:
+                        <b>
+                            <span style="display:inline-block;padding-left:3px;padding-right:3px;border-bottom:1px solid black;line-height:1.2;">{{invoice_no}}</span>
+                        </b>
+
+                    </td>
+
+                    <td style="font-size:14px;">
+
+                        Date:
+                        <b>
+                            <span style="display:inline-block;padding-left:3px;padding-right:3px;border-bottom:1px solid black;line-height:1.2;">{{invoice_date}}</span>
+                        </b>
+
+                    </td>
+
+                </tr>
+
+                <tr>
+                    <td colspan="2"
+                        style="font-size:14px; padding-top:8px;line-height:25px;">
+
+        <span style="display:inline-block; width:75px;">
+            Consignee:
+        </span>
+
+
+                        <b> <span style="display:inline-block;padding-left:3px;padding-right:3px;border-bottom:1px solid black;line-height:1.2;">{{consignee_name}}</span></b>
+
+                        <br>
+
+                        <span style="display:inline-block; width:75px;"></span>
+
+
+                        <b> <span style="display:inline-block;padding-left:3px;padding-right:3px;border-bottom:1px solid black;line-height:1.2;">{{consignee_address}}</span></b>
+
+
+                    </td>
+                </tr>
+                <!-- PARAGRAPH -->
+
+                <tr>
+
+                    <td colspan="2"
+                        style="font-size:16px;
+                               text-align:justify;
+                               line-height:1.4;">
+
+                        We hereby certify that the materials described in the accompanying challan/invoice are free from any defects in design, material, and workmanship. This warranty/guarantee shall remain valid for 30 months from the date of delivery as per IRS conditions, and will be effective from the date of dispatch.
+
+                        <br/>
+                        <br/>
+
+                        If any genuine defect or rejection is reported during the warranty/guarantee period, we assure that the defective material will be repaired or rectified free of cost. However, any damage caused due to improper handling, misuse, or external factors shall not be covered under this warranty/guarantee.
+
+                    </td>
+
+                </tr>
+
+                <!-- STRETCH -->
+
+<!--                <tr style="height:100%;">-->
+
+<!--                    <td></td>-->
+
+<!--                    <td style="vertical-align:bottom;-->
+<!--                               text-align:center;-->
+<!--                               font-size:12px;-->
+<!--                               font-weight:bold;">-->
+
+<!--                        J.M.D. ENTERPRISES-->
+
+<!--                    </td>-->
+
+<!--                </tr>-->
+
+
+
+
+                <tr>
+
+                    <td colspan="2"
+                        style="padding-top:15px;
+               text-align:right;
+               font-size:12px;
+               font-weight:bold;">
+
+                        J.M.D. ENTERPRISES
+
+                    </td>
+
+                </tr>
+
+            </table>
+
+
+        </td>
+
+    </tr>
+
+</table>
+
+
+</body>
+
+</html>

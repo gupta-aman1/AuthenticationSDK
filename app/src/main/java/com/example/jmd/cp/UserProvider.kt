@@ -59,6 +59,7 @@ class UserProvider : ContentProvider() {
 
             when (uriMatcher.match(uri)) {
 
+
                 USERS -> {
 
                     val dao = db.invoiceDao()

@@ -67,6 +67,8 @@ object InvoiceMapper {
             weightApprox = state.order.weightApprox,
             taxType = "CGST_SGST",
             taxSlab = 18,
+            isRoundOffEnabled = state.isRoundOffEnabled,
+            roundOffAmount = state.roundOffAmount,
             invoiceTotal = state.total
         )
     }
@@ -86,20 +88,20 @@ object InvoiceMapper {
             lastInvoiceDate = "static",
 
             buyer = Party(
-                name = state.customer.name.toUpperCase(Locale.current),
-                address = state.customer.address.toUpperCase(Locale.current),
-                gstin = state.customer.gstin.toUpperCase(Locale.current),
-                state = state.customer.stateName,
-                stateId = state.customer.stateId,
+                name = state.customer?.name?.toUpperCase(Locale.current) ?: "",
+                address = state.customer?.address?.toUpperCase(Locale.current) ?: "",
+                gstin = state.customer?.gstin?.toUpperCase(Locale.current) ?: "",
+                state = state.customer?.stateName ?: "",
+                stateId = state.customer?.stateId ?: "",
             ),
 
             consignee = Consignee(
-                name = state.consignee.name.toUpperCase(Locale.current),
-                address = state.consignee.address.toUpperCase(Locale.current),
-                gstin = state.consignee.gstin.toUpperCase(Locale.current),
-                state = state.consignee.stateName,
+                name = state.consignee?.name?.toUpperCase(Locale.current) ?: "",
+                address = state.consignee?.address?.toUpperCase(Locale.current) ?: "",
+                gstin = state.consignee?.gstin?.toUpperCase(Locale.current) ?: "",
+                state = state.consignee?.stateName ?: "",
                 sameAsBuyer = true,
-                stateId = state.consignee.stateId
+                stateId = state.consignee?.stateId ?: ""
             ),
 
             items = state.items.map {
@@ -120,6 +122,8 @@ object InvoiceMapper {
             weightApprox = state.invoice.weightApprox,
             taxType = state.invoice.taxType,
             taxSlab = state.invoice.selectedTax,
+            isRoundOffEnabled = state.invoice.isRoundOffEnabled,
+            roundOffAmount = state.invoice.roundOffAmount,
             invoiceTotal = state.invoice.total,
         )
     }

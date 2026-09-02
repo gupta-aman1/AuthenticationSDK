@@ -43,5 +43,7 @@ data class InvoiceEntity(
     val subtotal: Double,
     val tax: Double,
     val taxType: String,
+    val isRoundOffEnabled: Boolean = false,
+    val roundOffAmount: Double = 0.0,
     val total: Double
 )

@@ -35,9 +35,7 @@ class ViewBillListViewModel @Inject constructor(private val getInvoicesUseCase: 
 
     val invoiceData = _invoiceData.asStateFlow()
 
-//    private val _action = Channel<ViewBillListAction>()
-//    val action = _action.receiveAsFlow()
-//
+
 
     private val _action = MutableSharedFlow<ViewBillListAction>()
 

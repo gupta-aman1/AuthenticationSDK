@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.jmd.features.invoice.presentation.create_bill.component.BottomBar
 import com.example.jmd.features.invoice.presentation.create_bill.component.InvoiceStepper
-import com.example.jmd.features.invoice.presentation.create_bill.component.TaxSelectionDialog
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceStep
 import com.example.jmd.features.invoice.presentation.create_bill.screen.step.CustomerStep
 import com.example.jmd.features.invoice.presentation.create_bill.screen.step.ItemStep
@@ -158,6 +157,13 @@ fun InvoiceScreen(
                     InvoiceStep.ITEMS -> {
                         ItemStep(
                             items = state.items,
+                            subtotal = state.subtotal,
+                            tax = state.tax,
+                            total = state.total,
+                            selectedTax = state.selectedTax,
+                            isRoundOffEnabled = state.isRoundOffEnabled,
+                            onTaxSelected = viewModel::onTaxSelected,
+                            onRoundOffToggle = viewModel::onRoundOffToggle,
                             onAddItem = viewModel::addItem,
                             onRemoveItem = viewModel::removeItem
                         )
@@ -183,13 +189,6 @@ fun InvoiceScreen(
         }
     }
 
-    if (state.showTaxDialog) {
-
-        TaxSelectionDialog(
-            onSelect = viewModel::onTaxSelected,
-            onDismiss = viewModel::dismissTaxDialog
-        )
-    }
     if (uistate.value.isLoading) {
         CircularProgressIndicator(
             modifier = Modifier.size(20.dp),

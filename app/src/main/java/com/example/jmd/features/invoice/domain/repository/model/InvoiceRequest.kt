@@ -25,6 +25,8 @@ data class InvoiceRequest(
 
     val taxType: String,
     val taxSlab: Int,
+    val isRoundOffEnabled: Boolean = false,
+    val roundOffAmount: Double = 0.0,
     val invoiceTotal: Double,
 )
 
@@ -51,7 +53,7 @@ data class Consignee(
 data class ItemRequest(
     val description: String,
     val hsnCode: String,
-    val quantity: Int,
+    val quantity: Double,
     val unit: String,
     val rate: Double
 )

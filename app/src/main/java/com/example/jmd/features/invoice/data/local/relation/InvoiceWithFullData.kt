@@ -15,13 +15,13 @@ data class InvoiceWithFullData(
         parentColumn = "customerId",
         entityColumn = "id"
     )
-    val customer: CustomerEntity,
+    val customer: CustomerEntity?,
 
     @Relation(
         parentColumn = "consigneeId",
         entityColumn = "id"
     )
-    val consignee: ConsigneeEntity,
+    val consignee: ConsigneeEntity?,
 
     @Relation(
         parentColumn = "id",

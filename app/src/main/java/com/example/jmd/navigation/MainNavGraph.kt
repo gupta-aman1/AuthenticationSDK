@@ -5,6 +5,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import com.example.jmd.features.dash.DashboardScreen
+import com.example.jmd.features.profile.presentation.ProfileScreen
 
 fun NavGraphBuilder.mainNavGraph(
     navController: NavController
@@ -27,7 +28,8 @@ fun NavGraphBuilder.mainNavGraph(
             )
         }
 
-
-
+        composable(Screen.Profile.route) {
+            ProfileScreen()
+        }
     }
 }

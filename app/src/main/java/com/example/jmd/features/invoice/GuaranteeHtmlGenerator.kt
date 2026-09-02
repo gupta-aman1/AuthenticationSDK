@@ -3,6 +3,7 @@ package com.example.jmd.features.invoice
 import android.content.Context
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceRequest
 import com.example.jmd.utils.DateFormatter
+import com.example.jmd.utils.NumberFormatter
 import com.example.jmd.utils.NumberToWords
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -25,7 +26,7 @@ class GuaranteeHtmlGenerator {
             <tr>
                     <td style="width:7%;border-left:1px solid black;border-right:1px solid black;">${index + 1}</td>
                       <td style="width:65%;border-left:1px solid black;border-right:1px solid black;">${item.description}</td>
-        <td style="width:5%;border-left:1px solid black;border-right:1px solid black;text-align:center; vertical-align:middle;"><b>${item.quantity} ${item.unit}</b></td>
+        <td style="width:5%;border-left:1px solid black;border-right:1px solid black;text-align:center; vertical-align:middle;"><b>${NumberFormatter.formatQuantity(item.quantity)} ${item.unit}</b></td>
         
             </tr>
             """.trimIndent()
@@ -57,20 +58,29 @@ class GuaranteeHtmlGenerator {
         // ✅ CALCULATIONS
         val subTotal = request.items.sumOf { it.quantity * it.rate }
 
-        /*val cgst = if (request.taxType == "CGST_SGST") subTotal * 0.025 else 0.0
-        val sgst = if (request.taxType == "CGST_SGST") subTotal * 0.025 else 0.0
-        val igst = if (request.taxType == "IGST") subTotal * 0.05 else 0.0
+        val selectedTaxSlab = request.taxSlab.toDouble()
+        val halfTax = selectedTaxSlab / 2.0
 
-        val final = subTotal + cgst + sgst + igst*/
+        val cgst = if (request.taxType == "CGST_SGST") {
+            (subTotal * (halfTax / 100.0)).roundTo2()
+        } else 0.0
 
+        val sgst = if (request.taxType == "CGST_SGST") {
+            (subTotal * (halfTax / 100.0)).roundTo2()
+        } else 0.0
 
-        val cgst = if (request.taxType == "CGST_SGST") (subTotal * 0.025).roundTo2() else 0.0
-        val sgst = if (request.taxType == "CGST_SGST") (subTotal * 0.025).roundTo2() else 0.0
-        val igst = if (request.taxType == "IGST") (subTotal * 0.05).roundTo2() else 0.0
+        val igst = if (request.taxType == "IGST") {
+            (subTotal * (selectedTaxSlab / 100.0)).roundTo2()
+        } else 0.0
 
-        val final = (subTotal + cgst + sgst + igst).roundTo2()
+        val totalBeforeRoundOff = (subTotal + cgst + sgst + igst).roundTo2()
+        val finalTotal = if (request.isRoundOffEnabled) {
+            Math.round(totalBeforeRoundOff).toDouble()
+        } else {
+            totalBeforeRoundOff
+        }
 
-            val refPrefix = "JMD/L/${request.invoiceNo}/${DateFormatter.getCurrentFinancialYear()}"
+        val refPrefix = "JMD/L/${request.invoiceNo}/${DateFormatter.getCurrentFinancialYear()}"
         // ✅ PLACEHOLDER MAP (MATCHED WITH TEMPLATE)
         val placeholders = mapOf(
             "{{invoice_no}}" to request.invoiceNo,
@@ -99,16 +109,16 @@ class GuaranteeHtmlGenerator {
             "{{transport}}" to request.transportation,
             "{{weight}}" to request.weightApprox,
 
-            "{{total}}" to subTotal.toString(),
-            "{{AMT_IN_WORDS}}" to NumberToWords.convert(final),
-            "{{cgst}}" to cgst.toString(),
-            "{{sgst}}" to sgst.toString(),
-            "{{igst}}" to igst.toString(),
+            "{{total}}" to "%.2f".format(subTotal),
+            "{{AMT_IN_WORDS}}" to NumberToWords.convert(finalTotal),
+            "{{cgst}}" to "%.2f".format(cgst),
+            "{{sgst}}" to "%.2f".format(sgst),
+            "{{igst}}" to "%.2f".format(igst),
 
             // 🔥 TEMPLATE MATCH
-            "CGST_AMT" to cgst.toString(),
-            "SGST_AMT" to sgst.toString(),
-            "AMT_AFTER_TAX" to final.toString(),
+            "CGST_AMT" to "%.2f".format(cgst),
+            "SGST_AMT" to "%.2f".format(sgst),
+            "AMT_AFTER_TAX" to String.format("%.2f", finalTotal),
 
             )
 

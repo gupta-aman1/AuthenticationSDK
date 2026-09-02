@@ -24,15 +24,16 @@ mlkitText = "16.0.0"
 mlkitBarcode = "17.2.0"
 ui = "1.10.6"
 foundation = "1.11.2"
-coroutinesTest = "1.7.1"
-mockk = "1.13.5"
+coroutinesTest = "1.7.1"    
 coreTesting = "2.2.0"
 truth = "1.1.5"
 gson = "2.10.1"
 appcompat = "1.6.1"
 material = "1.10.0"
 robolectric = "4.16"
-
+mockk = "1.14.5"
+jacoco = "0.8.13"
+coreKtxVersion = "1.7.0"
 
 
 [libraries]
@@ -101,7 +102,14 @@ androidx-compose-foundation = { group = "androidx.compose.foundation", name = "f
 # Unit Testing
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
 
+# Unit Test (test/)
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
+
+# Android Instrumented Test (androidTest/)
+mockk-android = { group = "io.mockk", name = "mockk-android", version.ref = "mockk" }
+
+# Optional if mocking static/object/final classes
+mockk-agent = { group = "io.mockk", name = "mockk-agent", version.ref = "mockk" }
 
 androidx-core-testing = { group = "androidx.arch.core", name = "core-testing", version.ref = "coreTesting" }
 
@@ -111,6 +119,9 @@ gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
+jacoco-ant = { group = "org.jacoco", name = "org.jacoco.ant", version.ref = "jacoco" }
+jacoco-core = { group = "org.jacoco", name = "org.jacoco.core", version.ref = "jacoco" }
+core-ktx = { group = "androidx.test", name = "core-ktx", version.ref = "coreKtxVersion" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

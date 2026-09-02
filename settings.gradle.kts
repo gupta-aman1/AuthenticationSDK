@@ -17,13 +17,29 @@ plugins {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+
         google()
+
         mavenCentral()
+
+        maven {
+
+            url = uri("https://maven.pkg.github.com/gupta-aman1/AuthenticationSDK")
+
+            credentials {
+
+                username = providers.gradleProperty("gpr.user").orNull
+                    ?: System.getenv("GITHUB_USER")
+
+                password = providers.gradleProperty("gpr.key").orNull
+                    ?: System.getenv("GITHUB_TOKEN")
+            }
+        }
     }
 }
 
 rootProject.name = "jmd"
 include(":app")
-include(":opencv")
+//include(":opencv")
 include(":authentication")
 include(":core")

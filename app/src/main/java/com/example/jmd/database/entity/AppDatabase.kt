@@ -7,6 +7,8 @@ import com.example.jmd.features.invoice.data.local.entity.ConsigneeEntity
 import com.example.jmd.features.invoice.data.local.entity.CustomerEntity
 import com.example.jmd.features.invoice.data.local.entity.InvoiceEntity
 import com.example.jmd.features.invoice.data.local.entity.InvoiceItemEntity
+import com.example.jmd.features.profile.data.local.dao.ProfileDao
+import com.example.jmd.features.profile.data.local.entity.ProfileEntity
 import com.example.jmd.tdd.CountryDao
 import com.example.jmd.tdd.db.CountryRoomDao
 import com.example.jmd.tdd.model.Country
@@ -16,11 +18,14 @@ import com.example.jmd.tdd.model.Country
         CustomerEntity::class,
         ConsigneeEntity::class,
         InvoiceItemEntity::class,
-        Country::class],
-    version = 6
+        Country::class,
+        ProfileEntity::class],
+    version = 7
 )
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun invoiceDao(): InvoiceDao
+
     abstract fun countryDao(): CountryRoomDao
+    abstract fun profileDao(): ProfileDao
 }

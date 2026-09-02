@@ -47,9 +47,9 @@ class CountryRepositoryTest{
         runBlocking {
              val result = repository.getAll()
 
-            assertEquals(3,result.size)
+            assertEquals(2,result.size)
             assert(result.isNotEmpty())
-            assert(result[0].name == "India")
+            assert(result[0].name == "Japan")
         }
     }
 

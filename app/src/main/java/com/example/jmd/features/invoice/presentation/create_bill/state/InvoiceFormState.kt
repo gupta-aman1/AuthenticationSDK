@@ -22,5 +22,7 @@ data class InvoiceFormState(
 
     val subtotal: Double = 0.0,
     val tax: Double = 0.0,
+    val isRoundOffEnabled: Boolean = false,
+    val roundOffAmount: Double = 0.0,
     val total: Double = 0.0
 )

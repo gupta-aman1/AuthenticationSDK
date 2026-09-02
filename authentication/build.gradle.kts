@@ -64,8 +64,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 
     // authentication/build.gradle
-    implementation(project(":core"))
-
+    //implementation(project(":core"))
+    implementation("com.aman.authentication:core:1.0.0")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
@@ -78,13 +78,30 @@ dependencies {
 
 afterEvaluate {
     publishing {
+
         publications {
             create<MavenPublication>("release") {
                 from(components["release"])
 
                 groupId = "com.aman.authentication"
                 artifactId = "authentication"
-                version = "1.0.0"
+                version = "1.0.2"
+            }
+        }
+
+        repositories {
+            maven {
+                name = "GitHubPackages"
+
+                url = uri("https://maven.pkg.github.com/gupta-aman1/AuthenticationSDK")
+
+                credentials {
+                    username = project.findProperty("gpr.user")?.toString()
+                        ?: System.getenv("GITHUB_USER")
+
+                    password = project.findProperty("gpr.key")?.toString()
+                        ?: System.getenv("GITHUB_TOKEN")
+                }
             }
         }
     }

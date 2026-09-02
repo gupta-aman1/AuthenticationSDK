@@ -16,6 +16,7 @@ import jakarta.inject.Inject
 import kotlin.collections.plus
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewModelScope
 import com.example.core.base.BaseViewModel
 import com.example.core.network.ApiResult
 import com.example.core.states.StateRepository
@@ -25,6 +26,7 @@ import com.example.jmd.features.invoice.InvoiceHtmlGenerator
 import com.example.core.states.UiEvent
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 class InvoiceViewModel @Inject constructor(private val staterepo: StateRepository, private val repository: InvoiceRepository) : BaseViewModel() {
@@ -129,36 +131,20 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
 
         val updatedItems = formState.items + item
 
-        val subtotal = updatedItems.sumOf { it.qty * it.price }
-
-        val tax = subtotal * 0.05
-
-        val total = subtotal + tax
-
         formState = formState.copy(
-            items = updatedItems,
-            subtotal = subtotal,
-            tax = tax,
-            total = total
+            items = updatedItems
         )
+        calculateFinalAmount()
     }
 
     fun removeItem(item: InvoiceItem) {
 
         val updatedItems = formState.items - item
 
-        val subtotal = updatedItems.sumOf { it.qty * it.price }
-
-        val tax = subtotal * 0.05
-
-        val total = subtotal + tax
-
         formState = formState.copy(
-            items = updatedItems,
-            subtotal = subtotal,
-            tax = tax,
-            total = total
+            items = updatedItems
         )
+        calculateFinalAmount()
     }
 
 
@@ -189,10 +175,9 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
                 }
 
                 if (formState.selectedTax == null) {
-
-                    formState = formState.copy(
-                        showTaxDialog = true
-                    )
+                    viewModelScope.launch {
+                        _event.emit(UiEvent.ShowError("Please select a Tax Slab"))
+                    }
                     return
                 }
 
@@ -218,8 +203,11 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
         )
 
         calculateFinalAmount()
+    }
 
-        nextStep()
+    fun onRoundOffToggle(enabled: Boolean) {
+        formState = formState.copy(isRoundOffEnabled = enabled)
+        calculateFinalAmount()
     }
 
     fun dismissTaxDialog() {
@@ -236,11 +224,19 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
 
         val taxAmount = subtotal * taxPercent / 100
 
-        val total = subtotal + taxAmount
+        var total = subtotal + taxAmount
+        var roundOffAmount = 0.0
+
+        if (formState.isRoundOffEnabled) {
+            val roundedTotal = Math.round(total).toDouble()
+            roundOffAmount = roundedTotal - total
+            total = roundedTotal
+        }
 
         formState = formState.copy(
             subtotal = subtotal,
             tax = taxAmount,
+            roundOffAmount = roundOffAmount,
             total = total
         )
     }

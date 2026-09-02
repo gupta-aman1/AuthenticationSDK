@@ -4,6 +4,12 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    jacoco
+}
+
+
+jacoco {
+    toolVersion = "0.8.13"
 }
 
 android {
@@ -29,6 +35,27 @@ android {
             )
         }
     }
+
+    testOptions {
+
+        unitTests {
+
+            isIncludeAndroidResources = true
+
+            all {
+
+                it.extensions.configure(JacocoTaskExtension::class) {
+
+                    isIncludeNoLocationClasses = true
+
+                    excludes = listOf(
+                        "jdk.internal.*"
+                    )
+                }
+            }
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -37,7 +64,13 @@ android {
         compose = true
     }
 
-
+    packaging {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += "META-INF/LICENSE.md"
+            excludes += "META-INF/LICENSE-notice.md"
+        }
+    }
 }
 
 dependencies {
@@ -53,6 +86,7 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui)
+    implementation(libs.core.ktx)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -115,7 +149,7 @@ dependencies {
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
 
-    implementation(project(":opencv"))
+    //implementation(project(":opencv"))
 
     implementation("com.google.accompanist:accompanist-permissions:0.34.0")
     implementation("androidx.compose.material:material-icons-extended")
@@ -123,7 +157,19 @@ dependencies {
     testImplementation(libs.junit)
 
     testImplementation(libs.kotlinx.coroutines.test)
+   // testImplementation(libs.mockk)
+    // Unit Testing
     testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.google.truth)
+    testImplementation(libs.androidx.core.testing)
+    testImplementation(libs.junit)
+
+    // Instrumented Testing
+    androidTestImplementation(libs.mockk.android)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.androidx.core.testing)
     testImplementation(libs.androidx.core.testing)
     testImplementation(libs.google.truth)
 
@@ -133,4 +179,91 @@ dependencies {
 
     implementation(project(":authentication"))
     implementation(project(":core"))
+}
+
+
+tasks.register<JacocoReport>("jacocoTestReport") {
+
+    dependsOn("testDebugUnitTest")
+
+    reports {
+
+        xml.required.set(true)
+        html.required.set(true)
+        csv.required.set(false)
+    }
+
+    val excludes = listOf(
+
+        "**/R.class",
+        "**/R$*.class",
+        "**/BuildConfig.*",
+        "**/Manifest*.*",
+
+        "**/*Test*.*",
+        "**/*Preview*.*",
+
+        "**/*ComposableSingletons*.*",
+
+        "**/*Hilt*.*",
+        "**/*_Factory*.*",
+        "**/*_MembersInjector*.*",
+        "**/*_Provide*Factory*.*",
+        "**/*Module*.*",
+
+        "**/*Directions*.*",
+        "**/*Args*.*",
+
+        "**/*Dao_Impl*.*",
+        "**/*Database_Impl*.*",
+
+        "**/*JsonAdapter*.*",
+        "**/*Serializer*.*",
+
+        "**/*Companion*.*",
+
+        "**/*\$Lambda$*.*",
+        "**/*\$inlined$*.*",
+
+        "**/di/**",
+        "**/theme/**",
+
+        "**/*Application*.*"
+    )
+
+    val kotlinClasses =
+        fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/debug")) {
+            exclude(excludes)
+        }
+
+    val javaClasses =
+        fileTree(layout.buildDirectory.dir("intermediates/javac/debug/classes")) {
+            exclude(excludes)
+        }
+
+    classDirectories.setFrom(
+        files(
+            kotlinClasses,
+            javaClasses
+        )
+    )
+
+    sourceDirectories.setFrom(
+        files(
+            "src/main/java",
+            "src/main/kotlin"
+        )
+    )
+
+    executionData.setFrom(
+        fileTree(layout.buildDirectory) {
+
+            include(
+                "outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec",
+                "jacoco/testDebugUnitTest.exec",
+                "**/*.exec",
+                "**/*.ec"
+            )
+        }
+    )
 }

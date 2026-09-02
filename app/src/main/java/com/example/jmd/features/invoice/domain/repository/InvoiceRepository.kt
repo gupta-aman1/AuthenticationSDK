@@ -14,5 +14,5 @@ interface InvoiceRepository {
 
     fun getInvoices(): Flow<List<Invoice>>
 
-    fun getInvoiceByNumber(invoiceNumber: String): Flow<InvoiceWithFullData>
+    fun getInvoiceByNumber(invoiceNumber: String): Flow<InvoiceWithFullData?>
 }

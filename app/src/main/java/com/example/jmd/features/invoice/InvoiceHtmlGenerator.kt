@@ -2,6 +2,7 @@ package com.example.jmd.features.invoice
 
 import android.content.Context
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceRequest
+import com.example.jmd.utils.NumberFormatter
 import com.example.jmd.utils.NumberToWords
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -27,10 +28,10 @@ class InvoiceHtmlGenerator {
                     <td style="width:7%;border-left:1px solid black;border-right:1px solid black;">${index + 1}</td>
                       <td style="width:65%;border-left:1px solid black;border-right:1px solid black;">${item.description}</td>
         <td style="width:5%;border-left:1px solid black;border-right:1px solid black;"><b>${item.hsnCode}</b></td>
-        <td style="width:5%;border-left:1px solid black;border-right:1px solid black;"><b>${item.quantity}</b></td>
+        <td style="width:5%;border-left:1px solid black;border-right:1px solid black;"><b>${NumberFormatter.formatQuantity(item.quantity)}</b></td>
         <td style="width:5%;border-left:1px solid black;border-right:1px solid black;"><b>${item.unit}</b></td>
-        <td style="width:5%;border-left:1px solid black;border-right:1px solid black;"><b>${item.rate}</b></td>
-        <td style="width:8%;border-left:1px solid black;border-right:1px solid black;"><b>${amount}</b></td>
+        <td style="width:5%;border-left:1px solid black;border-right:1px solid black;"><b>${NumberFormatter.formatRate(item.rate)}</b></td>
+        <td style="width:8%;border-left:1px solid black;border-right:1px solid black;"><b>${"%.2f".format(amount)}</b></td>
         
             </tr>
             """.trimIndent()
@@ -162,11 +163,38 @@ class InvoiceHtmlGenerator {
         println("CGST NAME = ${request.taxSlab.toString()}")
 
 
-        //val formatted =  String.format("%.2f",(subTotal + cgst + sgst + igst))
+        val totalBeforeRoundOff = (subTotal + cgst + sgst + igst).roundTo2()
+        val finalTotal = if (request.isRoundOffEnabled) {
+            Math.round(totalBeforeRoundOff).toDouble()
+        } else {
+            totalBeforeRoundOff
+        }
+        val roundOffValue = finalTotal - totalBeforeRoundOff
 
-        val value = (subTotal + cgst + sgst + igst).roundTo2()
-        val rounded = round(value)
-        val final = String.format("%.2f",rounded)
+        val finalFormatted = String.format("%.2f", finalTotal)
+
+        val roundOffRow = if (request.isRoundOffEnabled && Math.abs(roundOffValue) > 0.001) {
+            """
+            <tr>
+                <td style="border-right:1px solid black;border-left:1px solid black;"></td>
+
+                <td style="border-right:1px solid black;text-align:right;">
+                    <b><i>Round Off</i></b>
+                </td>
+
+                <td style="border-right:1px solid black;"></td>
+                <td style="border-right:1px solid black;"></td>
+                <td style="border-right:1px solid black;"></td>
+
+                <td style="text-align:left;border-right:1px solid black;">
+                </td>
+
+                <td style="border-right:1px solid black;">
+                    <b>${"%.2f".format(roundOffValue)}</b>
+                </td>
+            </tr>
+        """.trimIndent()
+        } else ""
 
         // ✅ PLACEHOLDER MAP (MATCHED WITH TEMPLATE)
         val placeholders = mapOf(
@@ -196,16 +224,16 @@ class InvoiceHtmlGenerator {
             "{{transport}}" to request.transportation,
             "{{weight}}" to request.weightApprox,
 
-            "{{total}}" to subTotal.toString(),
-            "{{AMT_IN_WORDS}}" to NumberToWords.convert(rounded),
-            "{{cgst}}" to cgst.toString(),
-            "{{sgst}}" to sgst.toString(),
-            "{{igst}}" to igst.toString(),
+            "{{total}}" to "%.2f".format(subTotal),
+            "{{AMT_IN_WORDS}}" to NumberToWords.convert(finalTotal),
+            "{{cgst}}" to "%.2f".format(cgst),
+            "{{sgst}}" to "%.2f".format(sgst),
+            "{{igst}}" to "%.2f".format(igst),
 
             // 🔥 TEMPLATE MATCH
-            "CGST_AMT" to cgst.toString(),
-            "SGST_AMT" to sgst.toString(),
-            "AMT_AFTER_TAX" to final.toString(),
+            "CGST_AMT" to "%.2f".format(cgst),
+            "SGST_AMT" to "%.2f".format(sgst),
+            "AMT_AFTER_TAX" to finalFormatted,
 
         )
 
@@ -215,7 +243,7 @@ class InvoiceHtmlGenerator {
         // ✅ ITEMS INSERT
         html = html.replace("{{items}}", itemsHtml)
         html = html.replace("{{empty_rows}}", emptyRows)
-        html = html.replace("{{tax_rows}}", taxRows)
+        html = html.replace("{{tax_rows}}", taxRows + roundOffRow)
 
         return html
     }

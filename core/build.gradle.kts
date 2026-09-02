@@ -3,13 +3,21 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    id("maven-publish") // First
 }
+
+group = "com.aman.authentication"   // Second
+version = "1.0.0"
+
 android {
     namespace = "com.example.core"
     compileSdk {
         version = release(36)
     }
 
+    publishing {                               //Third
+        singleVariant("release")
+    }
     defaultConfig {
         minSdk = 24
 
@@ -66,4 +74,43 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+afterEvaluate {         //Four
+
+    publishing {
+
+        publications {
+
+            create<MavenPublication>("release") {
+
+                from(components["release"])
+
+                groupId = "com.aman.authentication"
+
+                artifactId = "core"
+
+                version = "1.0.0"
+            }
+        }
+
+        repositories {
+
+            maven {
+
+                name = "GitHubPackages"
+
+                url = uri("https://maven.pkg.github.com/gupta-aman1/AuthenticationSDK")
+
+                credentials {
+
+                    username = project.findProperty("gpr.user")?.toString()
+                        ?: System.getenv("GITHUB_USER")
+
+                    password = project.findProperty("gpr.key")?.toString()
+                        ?: System.getenv("GITHUB_TOKEN")
+                }
+            }
+        }
+    }
 }

@@ -63,14 +63,14 @@ class UserProvider : ContentProvider() {
 
                     val dao = db.invoiceDao()
 
-                    val users = dao.getLatestInvoice()
+                    val invoice = dao.getLatestInvoice().firstOrNull()
 
                     val cursor =
                         MatrixCursor(
                             arrayOf("id", "name")
                         )
 
-                    users?.items?.forEach {
+                    invoice?.items?.forEach {
 
                         cursor.addRow(
                             arrayOf<Any>(

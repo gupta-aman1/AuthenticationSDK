@@ -23,12 +23,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Switch
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.ButtonDefaults
 import com.example.jmd.features.invoice.presentation.create_bill.component.InvoiceItemCard
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceItem
 
 @Composable
 fun ItemStep(
     items: List<InvoiceItem>,
+    subtotal: Double,
+    tax: Double,
+    total: Double,
+    selectedTax: Int?,
+    isRoundOffEnabled: Boolean,
+    onTaxSelected: (Int) -> Unit,
+    onRoundOffToggle: (Boolean) -> Unit,
     onAddItem: (InvoiceItem) -> Unit,
     onRemoveItem: (InvoiceItem) -> Unit
 ) {
@@ -114,7 +127,7 @@ fun ItemStep(
             onClick = {
                 val item = InvoiceItem(
                     name = itemName,
-                    qty = qty.toIntOrNull() ?: 0,
+                    qty = qty.toDoubleOrNull() ?: 0.0,
                     price = price.toDoubleOrNull() ?: 0.0,
                     unit = unit,
                     hsn = hsn
@@ -142,6 +155,70 @@ fun ItemStep(
                 InvoiceItemCard(
                     item = item,
                     onRemove = { onRemoveItem(item) }
+                )
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        HorizontalDivider()
+
+        Spacer(Modifier.height(8.dp))
+
+        Column(modifier = Modifier.fillMaxWidth()) {
+
+            Text(
+                "Select GST Rate:",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                listOf(5, 18, 28).forEach { rate ->
+                    val isSelected = selectedTax == rate
+                    Button(
+                        onClick = { onTaxSelected(rate) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
+                        modifier = Modifier.padding(end = 8.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                    ) {
+                        Text("$rate%")
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text("Subtotal:", modifier = Modifier.weight(1f))
+                Text("₹ ${"%.2f".format(subtotal)}", fontWeight = FontWeight.Bold)
+            }
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text("Tax (${selectedTax ?: 0}%):", modifier = Modifier.weight(1f))
+                Text("₹ ${"%.2f".format(tax)}", fontWeight = FontWeight.Bold)
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Round Off:", modifier = Modifier.weight(1f))
+                Switch(
+                    checked = isRoundOffEnabled,
+                    onCheckedChange = onRoundOffToggle
+                )
+            }
+
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text("Total:", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(
+                    "₹ ${"%.2f".format(total)}",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }

@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceItem
+import com.example.jmd.utils.NumberFormatter
 
 @Composable
 fun InvoiceItemCard(
@@ -34,9 +35,9 @@ fun InvoiceItemCard(
 
             Text(item.name)
 
-            Text("${item.qty} x ${item.price}")
+            Text("${NumberFormatter.formatQuantity(item.qty)} x ${NumberFormatter.formatRate(item.price)}")
 
-            Text("₹ ${item.qty * item.price}")
+            Text("₹ ${"%.2f".format(item.qty * item.price)}")
 
             Text(
                 text = "❌",

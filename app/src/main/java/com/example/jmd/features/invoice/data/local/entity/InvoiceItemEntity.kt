@@ -24,7 +24,7 @@ data class InvoiceItemEntity(
     val invoiceId: Int,
 
     val name: String,
-    val qty: Int,
+    val qty: Double,
     val price: Double,
     val unit: String,
     val hsn: String

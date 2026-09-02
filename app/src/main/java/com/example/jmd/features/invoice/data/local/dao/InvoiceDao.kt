@@ -64,15 +64,16 @@ interface InvoiceDao {
     ORDER BY id DESC 
     LIMIT 1
 """)
-    suspend fun getLatestInvoice():  InvoiceWithFullData?
+    suspend fun getLatestInvoice(): List<InvoiceWithFullData>
 
 
 
     @Query("SELECT * FROM invoice ORDER BY id DESC")
     fun getAllInvoices(): Flow<List<InvoiceEntity>>
 
+    @Transaction
     @Query("SELECT * FROM invoice WHERE invoiceNumber = :invoiceNumber")
-    fun getInvoiceByInvoiceNumber(invoiceNumber: String): Flow<InvoiceWithFullData>
+    fun getInvoiceByInvoiceNumber(invoiceNumber: String): Flow<List<InvoiceWithFullData>>
 
 
 

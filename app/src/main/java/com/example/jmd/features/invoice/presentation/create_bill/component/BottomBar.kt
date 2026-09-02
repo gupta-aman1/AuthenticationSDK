@@ -43,12 +43,7 @@ fun BottomBar(
         Button(
             onClick = onNext
         ) {
-            Text("Next")
-                ///when (step) {
-                 //   InvoiceStep.PREVIEW -> "Generate Invoice"
-
-                //}
-           // )
+            Text(if (step == InvoiceStep.ITEMS) "Submit" else "Next")
         }
     }
 }

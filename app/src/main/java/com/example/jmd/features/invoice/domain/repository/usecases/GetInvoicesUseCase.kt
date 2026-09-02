@@ -14,7 +14,7 @@ class GetInvoicesUseCase @Inject constructor(
     }
 
     // Other related actions
-    fun getInvoiceByNumber(invoiceNumber: String): Flow<InvoiceWithFullData> {
+    fun getInvoiceByNumber(invoiceNumber: String): Flow<InvoiceWithFullData?> {
         return repository.getInvoiceByNumber(invoiceNumber)
     }
 }

@@ -32,30 +32,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.core.states.UiEvent
 import kotlinx.coroutines.flow.collect
 
-//@Composable
-//fun LoginScreen(
-//    onLoginSuccess: () -> Unit,
-//    viewModel: LoginViewModel = viewModel()
-//) {
-//
-//    Column(
-//        modifier = Modifier.fillMaxSize(),
-//        verticalArrangement = Arrangement.Center,
-//        horizontalAlignment = Alignment.CenterHorizontally
-//    ) {
-//
-//        Text(text = "Login Screen", fontSize = 22.sp)
-//
-//        Spacer(modifier = Modifier.height(16.dp))
-//
-//        Button(onClick = {
-//            viewModel.login {
-//                onLoginSuccess()
-//            }
-//        }) {
-//            Text("Login")
-//        }
-//    }
 //}
 
 

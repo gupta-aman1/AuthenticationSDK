@@ -7,13 +7,12 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
-import com.example.jmd.features.camera.ui.ScannerScreen
 import com.example.jmd.features.invoice.presentation.create_bill.screen.InvoiceScreen
 import com.example.jmd.features.invoice.presentation.viewmodel.InvoiceViewModel
 import com.example.jmd.features.invoice.presentation.create_bill.InvoiceHtmlPreviewScreen
 import com.example.jmd.features.invoice.presentation.view_bill.ViewBillListScreen
 import com.example.jmd.features.invoice.presentation.view_bill.ViewBillListViewModel
-import org.opencv.android.OpenCVLoader
+
 
 fun NavGraphBuilder.invoiceNavGraph(
     navController: NavController
@@ -40,9 +39,15 @@ fun NavGraphBuilder.invoiceNavGraph(
             InvoiceScreen(
                 viewModel = viewModel,
                 onNavigate = { invoiceId,type ->
-                    navController.navigate(
-                        Screen.InvoicePreview.createRoute(invoiceId,type)
-                    )
+//                    navController.navigate(
+//                        Screen.InvoicePreview.createRoute(invoiceId,type)
+//                    )
+
+                    navController.navigate(Screen.InvoiceList.route) {
+                        popUpTo(RootRoute.Invoice.route) {
+                            inclusive = false
+                        }
+                    }
                 }
             )
         }
@@ -60,7 +65,7 @@ fun NavGraphBuilder.invoiceNavGraph(
 
 
 
-            if (!OpenCVLoader.initDebug()) {
+            /*if (!OpenCVLoader.initDebug()) {
                 Log.e("OpenCV", "Failed to load")
             } else {
                 Log.d("OpenCV", "Loaded successfully")
@@ -73,7 +78,7 @@ fun NavGraphBuilder.invoiceNavGraph(
 //                    )
 //                }
                 )
-            }
+            }*/
 
         }
 

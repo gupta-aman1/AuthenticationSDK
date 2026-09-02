@@ -58,6 +58,8 @@ class InvoiceRepositoryImpl @Inject constructor(
                     subtotal = state.subtotal,
                     tax = state.tax,
                     taxType = taxType,
+                    isRoundOffEnabled = state.isRoundOffEnabled,
+                    roundOffAmount = state.roundOffAmount,
                     total = state.total
                 )
 
@@ -81,7 +83,7 @@ class InvoiceRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getLatestInvoice(): InvoiceWithFullData? {
-        return dao.getLatestInvoice()
+        return dao.getLatestInvoice().firstOrNull()
     }
 
 
@@ -92,9 +94,9 @@ class InvoiceRepositoryImpl @Inject constructor(
             }
         }
 
-    override fun getInvoiceByNumber(invoiceNumber: String): Flow<InvoiceWithFullData> {
+    override fun getInvoiceByNumber(invoiceNumber: String): Flow<InvoiceWithFullData?> {
 
-        return dao.getInvoiceByInvoiceNumber(invoiceNumber)
+        return dao.getInvoiceByInvoiceNumber(invoiceNumber).map { it.firstOrNull() }
     }
 
 

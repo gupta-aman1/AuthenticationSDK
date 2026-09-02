@@ -15,6 +15,8 @@ sealed class Screen(val route: String) {
 
     object InvoiceList : Screen("invoice_list")
 
+    object Profile : Screen("profile")
+
     // ✅ NEW
     /*object InvoicePreview : Screen("invoice_preview/{invoiceId}") {
         fun createRoute(invoiceId: String) = "invoice_preview/$invoiceId"

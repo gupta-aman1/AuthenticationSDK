@@ -8,6 +8,7 @@ import com.example.jmd.features.invoice.data.local.entity.InvoiceEntity
 import com.example.jmd.features.invoice.data.local.entity.InvoiceItemEntity
 import com.example.jmd.features.invoice.data.local.relation.InvoiceWithFullData
 import com.example.jmd.features.invoice.domain.repository.model.Consignee
+import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
 import com.example.jmd.features.invoice.domain.repository.model.Invoice
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceItem
 import com.example.jmd.features.invoice.presentation.create_bill.state.InvoiceFormState
@@ -137,6 +138,16 @@ object InvoiceMapper {
         gstin = gstin,
         stateId = state?.stateCode ?: "",
         stateName = state?.stateName ?: ""
+    )
+
+    fun CustomerEntity.toSuggestion() = CustomerSuggestion(
+        id = id,
+        name = name,
+        phone = phone,
+        address = address,
+        gstin = gstin,
+        stateId = stateId,
+        stateName = stateName
     )
 
     fun ConsigneeFormState.toEntity() = ConsigneeEntity(

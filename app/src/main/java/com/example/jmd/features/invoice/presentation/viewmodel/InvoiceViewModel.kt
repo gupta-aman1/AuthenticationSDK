@@ -10,6 +10,7 @@ import com.example.jmd.features.invoice.domain.repository.model.InvoiceStep
 import com.example.jmd.features.invoice.presentation.create_bill.event.InvoiceFormEvent
 import com.example.jmd.features.invoice.presentation.create_bill.state.CustomerFormState
 import com.example.jmd.features.invoice.presentation.create_bill.state.InvoiceFormState
+import com.example.jmd.features.invoice.presentation.create_bill.state.OrderFormState
 import com.example.core.states.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
@@ -24,6 +25,10 @@ import com.example.jmd.features.invoice.ChallanHtmlGenerator
 import com.example.jmd.features.invoice.GuaranteeHtmlGenerator
 import com.example.jmd.features.invoice.InvoiceHtmlGenerator
 import com.example.core.states.UiEvent
+import com.example.core.model.StateModel
+import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
@@ -43,10 +48,17 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
     private val _event = MutableSharedFlow<UiEvent>()
     val event = _event.asSharedFlow()
 
+    private var gstinSearchJob: Job? = null
+
 
     init {
 
         loadStates()
+    }
+
+    companion object {
+        private const val GSTIN_SEARCH_MIN_LENGTH = 2
+        private const val GSTIN_SEARCH_DEBOUNCE_MS = 300L
     }
 
     val additionOperation = { x: Int, y: Int -> x + y }
@@ -97,28 +109,103 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
         formState = formState.copy(customer = update(formState.customer))
     }
 
+    private fun updateOrder(update: (OrderFormState) -> OrderFormState) {
+
+        formState = formState.copy(order = update(formState.order))
+    }
+
     fun setSameAsBuyer(value: Boolean) {
 
         updateCustomer { customer ->
-
-            if (value) {
-
-                customer.copy(
-                    isSameAsBuyer = true,
-                    consigneeState = customer.consigneeState.copy(
-                        Consgineename = customer.name,
-                        Consgineephone = customer.phone,
-                        Consigneeaddress = customer.address,
-                        ConsigneeGstin = customer.gstin,
-                        Consigneestate = customer.state
-                    )
-                )
-
-            } else {
-
-                customer.copy(isSameAsBuyer = false)
-            }
+            customer.copy(isSameAsBuyer = value)
         }
+
+        if (value) syncConsigneeWithBuyer()
+    }
+
+    private fun syncConsigneeWithBuyer() {
+
+        updateCustomer { customer ->
+
+            customer.copy(
+                consigneeState = customer.consigneeState.copy(
+                    Consgineename = customer.name,
+                    Consgineephone = customer.phone,
+                    Consigneeaddress = customer.address,
+                    ConsigneeGstin = customer.gstin,
+                    Consigneestate = customer.state
+                )
+            )
+        }
+    }
+
+    /**
+     * GSTIN field ka single entry point: value update + DB me purane
+     * customers ka debounced search.
+     */
+    fun onCustomerGstinChange(gstin: String) {
+
+        updateCustomer { it.copy(gstin = gstin) }
+
+        if (formState.customer.isSameAsBuyer) syncConsigneeWithBuyer()
+
+        searchCustomersByGstin(gstin)
+    }
+
+    private fun searchCustomersByGstin(query: String) {
+
+        gstinSearchJob?.cancel()
+
+        if (query.length < GSTIN_SEARCH_MIN_LENGTH) {
+            updateCustomer { it.copy(gstinSuggestions = emptyList()) }
+            return
+        }
+
+        gstinSearchJob = viewModelScope.launch {
+
+            delay(GSTIN_SEARCH_DEBOUNCE_MS)
+
+            val matches = repository.searchCustomersByGstin(query)
+
+            updateCustomer { it.copy(gstinSuggestions = matches) }
+        }
+    }
+
+    /**
+     * List me se customer choose karne par poora buyer block auto-fill.
+     */
+    fun onCustomerSuggestionSelected(suggestion: CustomerSuggestion) {
+
+        gstinSearchJob?.cancel()
+
+        updateCustomer { customer ->
+
+            customer.copy(
+                name = suggestion.name,
+                phone = suggestion.phone,
+                address = suggestion.address,
+                gstin = suggestion.gstin,
+                state = resolveState(suggestion),
+                gstinSuggestions = emptyList(),
+                nameError = null,
+                phoneError = null,
+                addressError = null,
+                gstinError = null,
+                stateError = null
+            )
+        }
+
+        if (formState.customer.isSameAsBuyer) syncConsigneeWithBuyer()
+    }
+
+    /** Saved stateId ko current dropdown list ke StateModel se match karo. */
+    private fun resolveState(suggestion: CustomerSuggestion): StateModel? {
+
+        return formState.stateList.firstOrNull {
+            it.stateCode == suggestion.stateId
+        } ?: suggestion.stateName
+            .takeIf { it.isNotBlank() }
+            ?.let { StateModel(it, suggestion.stateId) }
     }
 
 
@@ -485,68 +572,49 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
     fun onEvent(event: InvoiceFormEvent) {
         when (event) {
 
+            // Invoice change hote hi challan hamesha uski value le leta hai.
+            // Challan ko user baad me edit kar sakta hai, par agli baar
+            // invoice badla to wo edit overwrite ho jayega.
             is InvoiceFormEvent.InvoiceNumberChanged -> {
-                formState = formState.copy(
-                    order = formState.order.copy(
-                        invoiceNumber = event.value
+                updateOrder {
+                    it.copy(
+                        invoiceNumber = event.value,
+                        challanNumber = event.value
                     )
-                )
+                }
             }
 
             is InvoiceFormEvent.InvoiceDateChanged -> {
-                formState = formState.copy(
-                    order = formState.order.copy(
-                        invoiceDate = event.value
+                updateOrder {
+                    it.copy(
+                        invoiceDate = event.value,
+                        challanDate = event.value
                     )
-                )
+                }
             }
 
             is InvoiceFormEvent.ChallanNumberChanged -> {
-                formState = formState.copy(
-                    order = formState.order.copy(
-                        challanNumber = event.value
-                    )
-                )
+                updateOrder { it.copy(challanNumber = event.value) }
             }
 
             is InvoiceFormEvent.ChallanDateChanged -> {
-                formState = formState.copy(
-                    order = formState.order.copy(
-                        challanDate = event.value
-                    )
-                )
+                updateOrder { it.copy(challanDate = event.value) }
             }
 
             is InvoiceFormEvent.PoNumberChanged -> {
-                formState = formState.copy(
-                    order = formState.order.copy(
-                        poNumber = event.value
-                    )
-                )
+                updateOrder { it.copy(poNumber = event.value) }
             }
 
             is InvoiceFormEvent.PoDateChanged -> {
-                formState = formState.copy(
-                    order = formState.order.copy(
-                        poDate = event.value
-                    )
-                )
+                updateOrder { it.copy(poDate = event.value) }
             }
 
             is InvoiceFormEvent.TransportationChanged -> {
-                formState = formState.copy(
-                    order = formState.order.copy(
-                        transportation = event.value
-                    )
-                )
+                updateOrder { it.copy(transportation = event.value) }
             }
 
             is InvoiceFormEvent.WeightChanged -> {
-                formState = formState.copy(
-                    order = formState.order.copy(
-                        weightApprox = event.value
-                    )
-                )
+                updateOrder { it.copy(weightApprox = event.value) }
             }
         }
 

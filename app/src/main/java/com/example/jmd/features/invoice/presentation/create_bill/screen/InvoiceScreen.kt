@@ -88,9 +88,9 @@ fun InvoiceScreen(
                                 }
                             },
 
-                            onGstinChange = { gstin ->
-                                viewModel.updateCustomer { it.copy(gstin = gstin) }
-                            },
+                            onGstinChange = viewModel::onCustomerGstinChange,
+
+                            onSuggestionSelected = viewModel::onCustomerSuggestionSelected,
 
                             onSameAsBuyerChange = { checked ->
                                 viewModel.setSameAsBuyer(checked)

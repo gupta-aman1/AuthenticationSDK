@@ -7,8 +7,10 @@ import com.example.jmd.features.invoice.data.local.entity.InvoiceEntity
 import com.example.jmd.features.invoice.data.local.relation.InvoiceWithFullData
 import com.example.jmd.features.invoice.data.mapper.InvoiceMapper.toDomain
 import com.example.jmd.features.invoice.data.mapper.InvoiceMapper.toEntity
+import com.example.jmd.features.invoice.data.mapper.InvoiceMapper.toSuggestion
 import com.example.jmd.features.invoice.data.remote.InvoiceApi
 import com.example.jmd.features.invoice.domain.repository.InvoiceRepository
+import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
 import com.example.jmd.features.invoice.domain.repository.model.Invoice
 import com.example.jmd.features.invoice.presentation.create_bill.state.InvoiceFormState
 import com.example.jmd.utils.JsonParser
@@ -84,6 +86,13 @@ class InvoiceRepositoryImpl @Inject constructor(
 
     override suspend fun getLatestInvoice(): InvoiceWithFullData? {
         return dao.getLatestInvoice().firstOrNull()
+    }
+
+    override suspend fun searchCustomersByGstin(
+        query: String
+    ): List<CustomerSuggestion> {
+
+        return dao.searchCustomersByGstin(query).map { it.toSuggestion() }
     }
 
 

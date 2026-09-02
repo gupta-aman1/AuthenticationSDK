@@ -1,16 +1,20 @@
 package com.example.jmd.features.invoice.presentation.create_bill.screen.step
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -21,6 +25,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.core.model.StateModel
+import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
 import com.example.jmd.features.invoice.presentation.create_bill.component.StateDropdown
 import com.example.jmd.features.invoice.presentation.create_bill.state.CustomerFormState
 
@@ -34,6 +39,7 @@ fun CustomerStep(
     onAddressChange: (String) -> Unit,
     onStateSelected: (StateModel) -> Unit,
     onGstinChange: (String) -> Unit,
+    onSuggestionSelected: (CustomerSuggestion) -> Unit,
     onSameAsBuyerChange: (Boolean) -> Unit,
     onConsigneeNameChange: (String) -> Unit,
     onConsigneePhoneChange: (String) -> Unit,
@@ -58,6 +64,37 @@ fun CustomerStep(
         )
 
         Spacer(Modifier.height(16.dp))
+
+        OutlinedTextField(
+            value = state.gstin,
+            onValueChange = {
+                onGstinChange(it.uppercase())
+            },
+            label = { Text("Customer GSTIN") },
+            isError = state.gstinError != null,
+            supportingText = {
+                state.gstinError?.let { Text(it) }
+                    ?: Text("GSTIN type karein, purane customers list me aayenge")
+            },
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Characters,
+                keyboardType = KeyboardType.Text
+            ),
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+
+        if (state.gstinSuggestions.isNotEmpty()) {
+
+            Spacer(Modifier.height(4.dp))
+
+            CustomerSuggestionList(
+                suggestions = state.gstinSuggestions,
+                onSuggestionSelected = onSuggestionSelected
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
 
         OutlinedTextField(
             value = state.name,
@@ -99,27 +136,6 @@ fun CustomerStep(
             },
             modifier = Modifier.fillMaxWidth()
         )
-
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
-            value = state.gstin,
-            onValueChange = {
-                onGstinChange(it.uppercase())
-            },
-            label = { Text("Customer GSTIN") },
-            isError = state.gstinError != null,
-            supportingText = {
-                state.gstinError?.let { Text(it) }
-            },
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Characters,
-                keyboardType = KeyboardType.Text
-            ),
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
-        )
-
-
 
         Spacer(Modifier.height(12.dp))
 
@@ -228,5 +244,70 @@ fun CustomerStep(
             text = state.consigneeState.stateError,
             color = MaterialTheme.colorScheme.error
         )
+    }
+}
+
+@Composable
+private fun CustomerSuggestionList(
+    suggestions: List<CustomerSuggestion>,
+    onSuggestionSelected: (CustomerSuggestion) -> Unit
+) {
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+
+        Text(
+            text = "${suggestions.size} customer mile — select karein",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+        )
+
+        HorizontalDivider()
+
+        // list lambi ho sakti hai, isliye height cap + apna scroll,
+        // taaki neeche ke form fields dur na chale jayein
+        Column(
+            modifier = Modifier
+                .heightIn(max = 260.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+
+            suggestions.forEachIndexed { index, suggestion ->
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onSuggestionSelected(suggestion) }
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                ) {
+
+                    Text(
+                        text = suggestion.name,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+
+                    Text(
+                        text = suggestion.gstin,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    // ek hi GSTIN par kai records ho sakte hain, isliye
+                    // address/state/phone dikhana zaroori hai — inhi se
+                    // user farq pehchan kar sahi wala select karega
+                    Text(
+                        text = listOf(
+                            suggestion.address,
+                            suggestion.stateName,
+                            suggestion.phone
+                        ).filter { it.isNotBlank() }.joinToString(" • "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                if (index != suggestions.lastIndex) HorizontalDivider()
+            }
+        }
     }
 }

@@ -71,6 +71,24 @@ interface InvoiceDao {
     @Query("SELECT * FROM invoice ORDER BY id DESC")
     fun getAllInvoices(): Flow<List<InvoiceEntity>>
 
+    /**
+     * Matching GSTIN ke saare customers, taaki user khud choose kar sake.
+     * Har invoice ek naya customer row banata hai, isliye bilkul ek jaise
+     * records (same name/address/phone/state) ko ek hi entry me collapse
+     * kiya jata hai — warna same customer 20 baar list me aayega.
+     */
+    @Query("""
+    SELECT * FROM customer
+    WHERE id IN (
+        SELECT MAX(id) FROM customer
+        WHERE gstin LIKE :query || '%'
+        GROUP BY gstin, name, address, phone, stateId, stateName
+    )
+    ORDER BY id DESC
+    LIMIT 25
+""")
+    suspend fun searchCustomersByGstin(query: String): List<CustomerEntity>
+
     @Transaction
     @Query("SELECT * FROM invoice WHERE invoiceNumber = :invoiceNumber")
     fun getInvoiceByInvoiceNumber(invoiceNumber: String): Flow<List<InvoiceWithFullData>>

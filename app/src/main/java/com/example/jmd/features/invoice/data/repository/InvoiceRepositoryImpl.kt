@@ -35,15 +35,7 @@ class InvoiceRepositoryImpl @Inject constructor(
 
                 val customer = state.customer.toEntity()
                 val consignee = state.customer.consigneeState.toEntity()
-                var taxType: String= "NONE"
-                if(customer.stateId == "09")
-                {
-                    taxType= "CGST_SGST"
-                }
-                else
-                {
-                    taxType = "IGST"
-                }
+                val taxType = resolveTaxType(customer.stateId)
 
                 val invoice = InvoiceEntity(
                     invoiceNumber = state.order.invoiceNumber,
@@ -82,6 +74,71 @@ class InvoiceRepositoryImpl @Inject constructor(
 
 
         return ApiResult.Error("TEST ROOM DB "?: "Unknown Error")
+    }
+
+    /**
+     * Edit save: naya row banane ke bajaye invoice ke apne customer/consignee
+     * rows hi update hote hain, taaki invoice ki id aur uske linked rows same
+     * rahein aur list me duplicate bill na aaye.
+     */
+    override suspend fun updateInvoice(
+        invoiceId: Int,
+        state: InvoiceFormState
+    ): ApiResult<String> {
+
+        return try {
+
+            val existing = dao.getInvoiceById(invoiceId)
+                ?: return ApiResult.Error("Invoice not found")
+
+            val customerId = existing.customer?.id
+            val consigneeId = existing.consignee?.id
+
+            if (customerId == null || consigneeId == null) {
+                return ApiResult.Error("Invoice data is incomplete")
+            }
+
+            val customer = state.customer.toEntity().copy(id = customerId)
+            val consignee = state.customer.consigneeState.toEntity().copy(id = consigneeId)
+
+            val invoice = existing.invoice.copy(
+                invoiceNumber = state.order.invoiceNumber,
+                invoiceDate = state.order.invoiceDate,
+                challanNumber = state.order.challanNumber,
+                challanDate = state.order.challanDate,
+                poNumber = state.order.poNumber,
+                poDate = state.order.poDate,
+                transportation = state.order.transportation,
+                weightApprox = state.order.weightApprox,
+                selectedTax = state.selectedTax ?: 0,
+                subtotal = state.subtotal,
+                tax = state.tax,
+                taxType = resolveTaxType(customer.stateId),
+                isRoundOffEnabled = state.isRoundOffEnabled,
+                roundOffAmount = state.roundOffAmount,
+                total = state.total
+            )
+
+            val id = dao.updateFullInvoice(
+                customer,
+                consignee,
+                invoice,
+                state.items
+            )
+
+            ApiResult.Success(id)
+
+        } catch (e: Exception) {
+            ApiResult.Error(e.message ?: "Unknown Error")
+        }
+    }
+
+    override suspend fun getInvoiceById(invoiceId: Int): InvoiceWithFullData? {
+        return dao.getInvoiceById(invoiceId)
+    }
+
+    private fun resolveTaxType(stateId: String): String {
+        return if (stateId == "09") "CGST_SGST" else "IGST"
     }
 
     override suspend fun getLatestInvoice(): InvoiceWithFullData? {

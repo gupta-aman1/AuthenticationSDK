@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import com.example.jmd.features.invoice.data.local.entity.ConsigneeEntity
 import com.example.jmd.features.invoice.data.local.entity.CustomerEntity
 import com.example.jmd.features.invoice.data.local.entity.InvoiceEntity
@@ -54,6 +55,42 @@ interface InvoiceDao {
         return invoiceId.toString()
     }
 
+    @Update
+    suspend fun updateCustomer(customer: CustomerEntity)
+
+    @Update
+    suspend fun updateConsignee(consignee: ConsigneeEntity)
+
+    @Update
+    suspend fun updateInvoice(invoice: InvoiceEntity)
+
+    @Query("DELETE FROM invoice_item WHERE invoiceId = :invoiceId")
+    suspend fun deleteItemsByInvoiceId(invoiceId: Int)
+
+    /**
+     * Edit flow: customer/consignee rows ko usi jagah update karte hain
+     * (har invoice ka apna row hota hai, isliye dusre bill affect nahi hote)
+     * aur items ko delete karke fresh insert karte hain — kyunki user item
+     * add/remove dono kar sakta hai.
+     */
+    @Transaction
+    suspend fun updateFullInvoice(
+        customer: CustomerEntity,
+        consignee: ConsigneeEntity,
+        invoice: InvoiceEntity,
+        items: List<InvoiceItem>
+    ): String {
+
+        updateCustomer(customer)
+        updateConsignee(consignee)
+        updateInvoice(invoice)
+
+        deleteItemsByInvoiceId(invoice.id)
+        insertItems(items.map { it.toEntity(invoice.id) })
+
+        return invoice.id.toString()
+    }
+
     @Transaction
     @Query("SELECT * FROM invoice")
     suspend fun getInvoices(): List<InvoiceWithFullData>
@@ -92,6 +129,11 @@ interface InvoiceDao {
     @Transaction
     @Query("SELECT * FROM invoice WHERE invoiceNumber = :invoiceNumber")
     fun getInvoiceByInvoiceNumber(invoiceNumber: String): Flow<List<InvoiceWithFullData>>
+
+    /** Edit screen ko form prefill karne ke liye ek hi baar poora data chahiye. */
+    @Transaction
+    @Query("SELECT * FROM invoice WHERE id = :invoiceId")
+    suspend fun getInvoiceById(invoiceId: Int): InvoiceWithFullData?
 
 
 

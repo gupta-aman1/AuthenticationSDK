@@ -50,6 +50,16 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
 
     private var gstinSearchJob: Job? = null
 
+    /**
+     * null = naya bill, non-null = us id ka existing bill edit ho raha hai.
+     * Compose state hai taaki edit data async load hone par UI (title/button)
+     * apne aap "Edit" mode me switch ho jaye.
+     */
+    var editingInvoiceId by mutableStateOf<Int?>(null)
+        private set
+
+    val isEditMode: Boolean get() = editingInvoiceId != null
+
 
     init {
 
@@ -239,6 +249,33 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
 
     fun loadStates() {
         formState = formState.copy(stateList = staterepo.getStates())
+    }
+
+    /**
+     * Edit screen open hote hi saved invoice ko form me auto-fill karta hai.
+     * Dobara call hone par kuch nahi karta, warna user ke kiye hue edits
+     * har recomposition/config-change par wapas DB value se overwrite ho jate.
+     */
+    fun loadInvoiceForEdit(invoiceId: Int) {
+
+        if (editingInvoiceId == invoiceId) return
+
+        launchSafe(
+            onError = { message ->
+                viewModelScope.launch { _event.emit(UiEvent.ShowError(message)) }
+            }
+        ) {
+            val data = repository.getInvoiceById(invoiceId)
+
+            if (data == null) {
+                _event.emit(UiEvent.ShowError("Invoice not found"))
+                return@launchSafe
+            }
+
+            editingInvoiceId = invoiceId
+
+            formState = InvoiceMapper.toFormState(data, formState.stateList)
+        }
     }
 
 
@@ -498,7 +535,15 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
         ) {
             _Uistate.value = UiState(isLoading = true)
 
-            when (val result = repository.createInvoice(formState)) {
+            val editId = editingInvoiceId
+
+            val saveResult = if (editId != null) {
+                repository.updateInvoice(editId, formState)
+            } else {
+                repository.createInvoice(formState)
+            }
+
+            when (val result = saveResult) {
                 is ApiResult.Success<String> -> {
                     _Uistate.value = UiState(isLoading = false)
                     _event.emit(

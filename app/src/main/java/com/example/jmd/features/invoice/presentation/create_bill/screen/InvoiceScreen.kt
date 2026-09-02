@@ -35,6 +35,7 @@ fun InvoiceScreen(
     val state = viewModel.formState
     val uistate = viewModel.uistate
     val context = LocalContext.current
+    val isEditMode = viewModel.isEditMode
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -43,7 +44,7 @@ fun InvoiceScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = "Create Invoice",
+                        text = if (isEditMode) "Edit Invoice" else "Create Invoice",
                         fontWeight = FontWeight.SemiBold
                     )
                 },
@@ -58,7 +59,8 @@ fun InvoiceScreen(
                 step = state.step,
                 onNext = viewModel::onNextClick,
                 onBack = viewModel::previousStep,
-                isSubmitting = uistate.value.isLoading
+                isSubmitting = uistate.value.isLoading,
+                isEditMode = isEditMode
             )
         }
 
@@ -177,7 +179,14 @@ fun InvoiceScreen(
 
                     Toast.makeText(
                         context,
-                        "Invoice saved! ID: ${event.invoiceId}",
+                        // VM se seedha padha ja raha hai — ye LaunchedEffect(Unit)
+                        // sirf ek baar chalta hai, isliye capture ki hui value
+                        // edit-load hone se pehle ki purani ho sakti hai.
+                        if (viewModel.isEditMode) {
+                            "Invoice updated!"
+                        } else {
+                            "Invoice saved! ID: ${event.invoiceId}"
+                        },
                         Toast.LENGTH_SHORT
                     ).show()
 

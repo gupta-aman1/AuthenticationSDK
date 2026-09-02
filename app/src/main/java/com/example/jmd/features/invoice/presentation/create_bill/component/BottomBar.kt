@@ -31,7 +31,8 @@ fun BottomBar(
     step: InvoiceStep,
     onNext: () -> Unit,
     onBack: () -> Unit,
-    isSubmitting: Boolean = false
+    isSubmitting: Boolean = false,
+    isEditMode: Boolean = false
 ) {
 
     val isLastStep = step == InvoiceStep.ITEMS
@@ -92,7 +93,11 @@ fun BottomBar(
                     } else {
 
                         Text(
-                            text = if (isLastStep) "Generate Invoice" else "Next",
+                            text = when {
+                                !isLastStep -> "Next"
+                                isEditMode -> "Update Invoice"
+                                else -> "Generate Invoice"
+                            },
                             fontWeight = FontWeight.SemiBold
                         )
 

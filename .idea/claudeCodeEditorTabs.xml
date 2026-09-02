@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="ClaudeCodeEditorTabs">
-    <option name="activeSessionId" value="70186a63-2a60-4d7f-ba21-727d3a4a0c68" />
+    <option name="activeSessionId" value="aea8801f-f078-459f-9a08-61aa07b400f6" />
     <option name="openSessionIds">
       <list>
         <option value="f3c7c860-1963-44b2-8e22-43fe4837b2aa" />
@@ -9,16 +9,22 @@
         <option value="02604ab3-31fa-4928-9d14-5d41b1bb04c4" />
         <option value="c884d5ca-f359-46e9-8ef7-96f918d0e99a" />
         <option value="70186a63-2a60-4d7f-ba21-727d3a4a0c68" />
+        <option value="f28df47a-788f-49b2-9d90-48870bd0eb22" />
+        <option value="aea8801f-f078-459f-9a08-61aa07b400f6" />
       </list>
     </option>
     <option name="sessionPaths">
       <map>
         <entry key="70186a63-2a60-4d7f-ba21-727d3a4a0c68" value="/sessions/7c075a32-23e7-412b-b8ab-4aa905caa1c2" />
+        <entry key="aea8801f-f078-459f-9a08-61aa07b400f6" value="/sessions/63d15fbe-04f5-43a0-9f69-dbc3489a6d50" />
+        <entry key="f28df47a-788f-49b2-9d90-48870bd0eb22" value="/sessions/c4bc71e1-0d02-4e35-ada1-147571d8ab3d" />
       </map>
     </option>
     <option name="sessionTitles">
       <map>
         <entry key="70186a63-2a60-4d7f-ba21-727d3a4a0c68" value="hey" />
+        <entry key="aea8801f-f078-459f-9a08-61aa07b400f6" value="tum ek kaam aur kro view invoices jo invoices ki l" />
+        <entry key="f28df47a-788f-49b2-9d90-48870bd0eb22" value="tum ek dum figma disigner ki trah ek is app icon b" />
       </map>
     </option>
   </component>

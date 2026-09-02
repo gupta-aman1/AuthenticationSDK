@@ -1,11 +1,14 @@
 package com.example.jmd.navigation
 
 import android.util.Log
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavType
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import androidx.navigation.navigation
 import com.example.jmd.features.invoice.presentation.create_bill.screen.InvoiceScreen
 import com.example.jmd.features.invoice.presentation.viewmodel.InvoiceViewModel
@@ -121,10 +124,42 @@ fun NavGraphBuilder.invoiceNavGraph(
                         Screen.InvoicePreview.createRoute(invoiceNumber = invoiceId, type = type)
                     )
                 },
+                onEditInvoice = { invoiceId ->
+
+                    navController.navigate(
+                        Screen.InvoiceEdit.createRoute(invoiceId)
+                    )
+                },
                 showToast = {
 
                 }
 
+            )
+        }
+
+        composable(
+            route = Screen.InvoiceEdit.route,
+            arguments = listOf(
+                navArgument("invoiceId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+
+            // Create flow ka ViewModel graph-scoped hai. Edit yahan apna alag
+            // (destination-scoped) ViewModel leta hai taaki adhoora bharaa hua
+            // naya bill edit ke data se overwrite na ho jaye.
+            val viewModel: InvoiceViewModel = hiltViewModel()
+
+            val invoiceId = backStackEntry.arguments?.getInt("invoiceId") ?: 0
+
+            LaunchedEffect(invoiceId) {
+                viewModel.loadInvoiceForEdit(invoiceId)
+            }
+
+            InvoiceScreen(
+                viewModel = viewModel,
+                onNavigate = { _, _ ->
+                    navController.popBackStack()
+                }
             )
         }
 

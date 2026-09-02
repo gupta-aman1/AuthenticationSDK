@@ -22,6 +22,7 @@ import com.example.jmd.features.invoice.presentation.view_bill.components.Invoic
 fun ViewBillListScreen(
     viewModel: ViewBillListViewModel = hiltViewModel(),
     onOpenPdf: (String, String) -> Unit,
+    onEditInvoice: (Int) -> Unit,
     showToast: (String) -> Unit
 ) {
 
@@ -43,6 +44,10 @@ fun ViewBillListScreen(
 
                 is ViewBillListAction.OpenCertificate -> {
                     onOpenPdf(action.invoiceNumber,"certificate")
+                }
+
+                is ViewBillListAction.OpenEdit -> {
+                    onEditInvoice(action.invoiceId)
                 }
 
                 is ViewBillListAction.ShowError -> {
@@ -96,6 +101,11 @@ fun ViewBillListScreen(
                             onViewCertificate = {
                                 viewModel.onEvent(
                                     ViewBillListEvent.OnViewCertificateClick(invoice)
+                                )
+                            },
+                            onEdit = {
+                                viewModel.onEvent(
+                                    ViewBillListEvent.OnEditClick(invoice)
                                 )
                             }
                         )

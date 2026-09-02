@@ -13,6 +13,11 @@ sealed class Screen(val route: String) {
     object InvoiceCreate : Screen("invoice_create")
     object InvoiceScanner : Screen("invoice_scan")
 
+    object InvoiceEdit : Screen("invoice_edit/{invoiceId}") {
+
+        fun createRoute(invoiceId: Int) = "invoice_edit/$invoiceId"
+    }
+
     object InvoiceList : Screen("invoice_list")
 
     object Profile : Screen("profile")

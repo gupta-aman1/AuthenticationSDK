@@ -11,6 +11,10 @@ interface InvoiceRepository {
 
     suspend fun createInvoice(state: InvoiceFormState): ApiResult<String>
 
+    suspend fun updateInvoice(invoiceId: Int, state: InvoiceFormState): ApiResult<String>
+
+    suspend fun getInvoiceById(invoiceId: Int): InvoiceWithFullData?
+
     suspend fun getLatestInvoice(): InvoiceWithFullData?
 
     suspend fun searchCustomersByGstin(query: String): List<CustomerSuggestion>

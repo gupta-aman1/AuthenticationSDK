@@ -8,5 +8,7 @@ sealed class ViewBillListAction {
 
     data class OpenCertificate(val invoiceNumber: String) : ViewBillListAction()
 
+    data class OpenEdit(val invoiceId: Int) : ViewBillListAction()
+
     data class ShowError(val message: String) : ViewBillListAction()
 }

@@ -88,6 +88,20 @@ class ViewBillListViewModel @Inject constructor(private val getInvoicesUseCase: 
             is ViewBillListEvent.OnViewCertificateClick -> {
                 openCertificate(event.invoice)
             }
+
+            is ViewBillListEvent.OnEditClick -> {
+                openEdit(event.invoice)
+            }
+        }
+    }
+
+    private fun openEdit(invoice: Invoice) {
+        viewModelScope.launch {
+            // Edit screen invoice ki row id se load hota hai, invoiceNumber se
+            // nahi — invoiceNumber user-editable hai aur duplicate ho sakta hai.
+            _action.emit(
+                ViewBillListAction.OpenEdit(invoice.id)
+            )
         }
     }
 

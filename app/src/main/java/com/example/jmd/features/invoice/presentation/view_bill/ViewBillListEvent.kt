@@ -9,4 +9,6 @@ sealed class ViewBillListEvent {
     data class OnViewChallanClick(val invoice: Invoice) : ViewBillListEvent()
 
     data class OnViewCertificateClick(val invoice: Invoice) : ViewBillListEvent()
+
+    data class OnEditClick(val invoice: Invoice) : ViewBillListEvent()
 }

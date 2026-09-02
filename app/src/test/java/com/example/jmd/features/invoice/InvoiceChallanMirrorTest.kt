@@ -1,39 +1,14 @@
 package com.example.jmd.features.invoice
 
-import com.example.core.network.ApiResult
 import com.example.core.states.StateRepository
-import com.example.jmd.features.invoice.data.local.relation.InvoiceWithFullData
-import com.example.jmd.features.invoice.domain.repository.InvoiceRepository
-import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
-import com.example.jmd.features.invoice.domain.repository.model.Invoice
+import com.example.jmd.doubles.FakeInvoiceRepository
 import com.example.jmd.features.invoice.presentation.create_bill.event.InvoiceFormEvent
-import com.example.jmd.features.invoice.presentation.create_bill.state.InvoiceFormState
 import com.example.jmd.features.invoice.presentation.viewmodel.InvoiceViewModel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 
 class InvoiceChallanMirrorTest {
-
-    private class FakeInvoiceRepository : InvoiceRepository {
-
-        override suspend fun createInvoice(state: InvoiceFormState): ApiResult<String> =
-            ApiResult.Success("1")
-
-        override suspend fun getLatestInvoice(): InvoiceWithFullData? = null
-
-        override suspend fun searchCustomersByGstin(
-            query: String
-        ): List<CustomerSuggestion> = emptyList()
-
-        override fun getInvoices(): Flow<List<Invoice>> = flowOf(emptyList())
-
-        override fun getInvoiceByNumber(
-            invoiceNumber: String
-        ): Flow<InvoiceWithFullData?> = flowOf(null)
-    }
 
     private lateinit var viewModel: InvoiceViewModel
 

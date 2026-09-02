@@ -139,6 +139,34 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
         }
     }
 
+    // Buyer ke har field ka entry point VM me hai, taaki "same as buyer"
+    // on hone par consignee turant sync ho jaye — screen se seedha
+    // updateCustomer call karne se ye sync miss ho jata tha.
+
+    fun onCustomerNameChange(value: String) {
+        updateCustomer { it.copy(name = value) }
+        syncConsigneeIfSameAsBuyer()
+    }
+
+    fun onCustomerPhoneChange(value: String) {
+        updateCustomer { it.copy(phone = value) }
+        syncConsigneeIfSameAsBuyer()
+    }
+
+    fun onCustomerAddressChange(value: String) {
+        updateCustomer { it.copy(address = value) }
+        syncConsigneeIfSameAsBuyer()
+    }
+
+    fun onCustomerStateSelected(value: StateModel) {
+        updateCustomer { it.copy(state = value) }
+        syncConsigneeIfSameAsBuyer()
+    }
+
+    private fun syncConsigneeIfSameAsBuyer() {
+        if (formState.customer.isSameAsBuyer) syncConsigneeWithBuyer()
+    }
+
     /**
      * GSTIN field ka single entry point: value update + DB me purane
      * customers ka debounced search.
@@ -147,7 +175,7 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
 
         updateCustomer { it.copy(gstin = gstin) }
 
-        if (formState.customer.isSameAsBuyer) syncConsigneeWithBuyer()
+        syncConsigneeIfSameAsBuyer()
 
         searchCustomersByGstin(gstin)
     }
@@ -195,7 +223,7 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
             )
         }
 
-        if (formState.customer.isSameAsBuyer) syncConsigneeWithBuyer()
+        syncConsigneeIfSameAsBuyer()
     }
 
     /** Saved stateId ko current dropdown list ke StateModel se match karo. */
@@ -224,9 +252,27 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
         calculateFinalAmount()
     }
 
-    fun removeItem(item: InvoiceItem) {
+    fun updateItem(index: Int, item: InvoiceItem) {
 
-        val updatedItems = formState.items - item
+        if (index !in formState.items.indices) return
+
+        val updatedItems = formState.items.toMutableList().apply {
+            set(index, item)
+        }
+
+        formState = formState.copy(
+            items = updatedItems
+        )
+        calculateFinalAmount()
+    }
+
+    fun removeItemAt(index: Int) {
+
+        if (index !in formState.items.indices) return
+
+        val updatedItems = formState.items.toMutableList().apply {
+            removeAt(index)
+        }
 
         formState = formState.copy(
             items = updatedItems

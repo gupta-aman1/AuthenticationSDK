@@ -1,31 +1,49 @@
 package com.example.jmd.features.invoice.presentation.create_bill.screen.step
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocalShipping
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.core.model.StateModel
 import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
+import com.example.jmd.features.invoice.presentation.create_bill.component.FormField
+import com.example.jmd.features.invoice.presentation.create_bill.component.SectionCard
 import com.example.jmd.features.invoice.presentation.create_bill.component.StateDropdown
 import com.example.jmd.features.invoice.presentation.create_bill.state.CustomerFormState
 
@@ -48,202 +66,232 @@ fun CustomerStep(
     onConsigneeStateSelected: (StateModel) -> Unit,
 ) {
 
-
-    val scrollState = rememberScrollState()
-
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(scrollState)
-            .padding(16.dp)
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
 
-        Text(
-            text = "Customer Details",
-            style = MaterialTheme.typography.titleLarge
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        OutlinedTextField(
-            value = state.gstin,
-            onValueChange = {
-                onGstinChange(it.uppercase())
-            },
-            label = { Text("Customer GSTIN") },
-            isError = state.gstinError != null,
-            supportingText = {
-                state.gstinError?.let { Text(it) }
-                    ?: Text("GSTIN type karein, purane customers list me aayenge")
-            },
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Characters,
-                keyboardType = KeyboardType.Text
-            ),
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
-        )
-
-        if (state.gstinSuggestions.isNotEmpty()) {
-
-            Spacer(Modifier.height(4.dp))
-
-            CustomerSuggestionList(
-                suggestions = state.gstinSuggestions,
-                onSuggestionSelected = onSuggestionSelected
-            )
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        OutlinedTextField(
-            value = state.name,
-            onValueChange = onNameChange,
-            label = { Text("Customer Name") },
-            isError = state.nameError != null,
-            supportingText = {
-                state.nameError?.let { Text(it) }
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        OutlinedTextField(
-            value = state.phone,
-            onValueChange = onPhoneChange,
-            label = { Text("Phone Number") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-            isError = state.phoneError != null,
-            supportingText = {
-                state.phoneError?.let { Text(it) }
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-
-
-        Spacer(Modifier.height(12.dp))
-
-        OutlinedTextField(
-            value = state.address,
-            onValueChange = onAddressChange,
-            label = { Text("Address") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-            isError = state.addressError != null,
-            supportingText = {
-                state.addressError?.let { Text(it) }
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        StateDropdown(stateList =stateList,
-            selectedState = state.state,
-            onStateSelected = onStateSelected)
-
-        Spacer(Modifier.height(20.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically
+        // ── 1. Buyer ────────────────────────────────────────────
+        SectionCard(
+            title = "Buyer Details",
+            subtitle = "Bill kiske naam par banega",
+            badge = "1"
         ) {
 
-            Checkbox(
-                checked = state.isSameAsBuyer,
-                onCheckedChange = onSameAsBuyerChange
-            )
-
-            Text("Same as Buyer")
-        }
-
-        if (state.isSameAsBuyer) {
-
-            Spacer(Modifier.height(24.dp))
-
-            Text("Consignee Details")
-
-            Spacer(Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = state.consigneeState.Consgineename,
-                onValueChange = onConsigneeNameChange,
-                label = { Text("Consignee Name") },
-                isError = state.consigneeState.nameError != null,
-                supportingText = {
-                    state.consigneeState.nameError?.let { Text(it) }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = state.consigneeState.Consgineephone,
-                onValueChange = onConsigneePhoneChange,
-                label = { Text("Consignee Phone") },
-                        isError = state.consigneeState.phoneError != null,
-                supportingText = {
-                    state.consigneeState.phoneError?.let { Text(it) }
-                },
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = state.consigneeState.Consigneeaddress,
-                onValueChange = onConsigneeAddressChange,
-                label = { Text("Consignee Address") },
-                isError = state.consigneeState.addressError != null,
-                supportingText = {
-                    state.consigneeState.addressError?.let { Text(it) }
-                },
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = state.consigneeState.ConsigneeGstin,
-                onValueChange = {
-                    onConsigneeGstinChange(it.uppercase())
-                },
-                label = { Text("Consignee GSTIN") },
-                isError = state.consigneeState.gstinError != null,
-                supportingText = {
-                    state.consigneeState.gstinError?.let { Text(it) }
+            FormField(
+                label = "Customer GSTIN",
+                value = state.gstin,
+                onValueChange = { onGstinChange(it.uppercase()) },
+                placeholder = "09AAACJ1234A1Z5",
+                helper = "GSTIN type karein — purane customers apne aap dikhenge",
+                error = state.gstinError,
+                leadingIcon = Icons.Default.Badge,
+                trailingContent = {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
                 },
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Characters,
                     keyboardType = KeyboardType.Text
-                ),
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                )
+            )
+
+            AnimatedVisibility(visible = state.gstinSuggestions.isNotEmpty()) {
+                CustomerSuggestionList(
+                    suggestions = state.gstinSuggestions,
+                    onSuggestionSelected = onSuggestionSelected
+                )
+            }
+
+            FormField(
+                label = "Customer Name",
+                value = state.name,
+                onValueChange = onNameChange,
+                placeholder = "Ram Traders",
+                error = state.nameError,
+                leadingIcon = Icons.Default.Person
+            )
+
+            FormField(
+                label = "Phone Number",
+                value = state.phone,
+                onValueChange = onPhoneChange,
+                placeholder = "9876543210",
+                error = state.phoneError,
+                leadingIcon = Icons.Default.Phone,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
+            )
+
+            FormField(
+                label = "Address",
+                value = state.address,
+                onValueChange = onAddressChange,
+                placeholder = "Plot 12, Industrial Area",
+                error = state.addressError,
+                leadingIcon = Icons.Default.Home,
+                singleLine = false,
+                minLines = 2
             )
 
             StateDropdown(
                 stateList = stateList,
-                selectedState = state.consigneeState.Consigneestate,
-                onStateSelected = onConsigneeStateSelected
+                selectedState = state.state,
+                onStateSelected = onStateSelected,
+                error = state.stateError
             )
-
-
-
-
         }
 
-    }
-    if (state.stateError != null) {
-        Text(
-            text = state.stateError,
-            color = MaterialTheme.colorScheme.error
-        )
-    }
+        // ── 2. Consignee ────────────────────────────────────────
+        SectionCard(
+            title = "Consignee Details",
+            subtitle = "Maal kahan bhejna hai (Ship to)",
+            badge = "2",
+            expanded = !state.isSameAsBuyer,
+            content = {
 
-    if (state.consigneeState.stateError != null) {
-        Text(
-            text = state.consigneeState.stateError,
-            color = MaterialTheme.colorScheme.error
+                FormField(
+                    label = "Consignee GSTIN",
+                    value = state.consigneeState.ConsigneeGstin,
+                    onValueChange = { onConsigneeGstinChange(it.uppercase()) },
+                    placeholder = "09AAACJ1234A1Z5",
+                    error = state.consigneeState.gstinError,
+                    leadingIcon = Icons.Default.Badge,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Characters,
+                        keyboardType = KeyboardType.Text
+                    )
+                )
+
+                FormField(
+                    label = "Consignee Name",
+                    value = state.consigneeState.Consgineename,
+                    onValueChange = onConsigneeNameChange,
+                    error = state.consigneeState.nameError,
+                    leadingIcon = Icons.Default.Person
+                )
+
+                FormField(
+                    label = "Consignee Phone",
+                    value = state.consigneeState.Consgineephone,
+                    onValueChange = onConsigneePhoneChange,
+                    error = state.consigneeState.phoneError,
+                    leadingIcon = Icons.Default.Phone,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
+                )
+
+                FormField(
+                    label = "Consignee Address",
+                    value = state.consigneeState.Consigneeaddress,
+                    onValueChange = onConsigneeAddressChange,
+                    error = state.consigneeState.addressError,
+                    leadingIcon = Icons.Default.Home,
+                    singleLine = false,
+                    minLines = 2
+                )
+
+                StateDropdown(
+                    stateList = stateList,
+                    selectedState = state.consigneeState.Consigneestate,
+                    onStateSelected = onConsigneeStateSelected,
+                    error = state.consigneeState.stateError
+                )
+            }
         )
+
+        SameAsBuyerToggle(
+            checked = state.isSameAsBuyer,
+            onCheckedChange = onSameAsBuyerChange
+        )
+
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+/**
+ * On hone par consignee fields chhup jaate hain aur buyer ki value
+ * copy ho jaati hai — user ko dobara wahi cheez bharni na pade.
+ */
+@Composable
+private fun SameAsBuyerToggle(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) },
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (checked) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            }
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            Icon(
+                imageVector = Icons.Default.LocalShipping,
+                contentDescription = null,
+                tint = if (checked) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(20.dp)
+            )
+
+            Spacer(Modifier.size(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+
+                Text(
+                    text = "Consignee same as buyer",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = if (checked) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
+                )
+
+                Text(
+                    text = if (checked) {
+                        "Buyer ki details copy ho gayi hain"
+                    } else {
+                        "Alag address ke liye upar bharein"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (checked) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+            }
+
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange
+            )
+        }
     }
 }
 
@@ -253,23 +301,30 @@ private fun CustomerSuggestionList(
     onSuggestionSelected: (CustomerSuggestion) -> Unit
 ) {
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
 
         Text(
-            text = "${suggestions.size} customer mile — select karein",
+            text = "${suggestions.size} saved customer mile — tap karke select karein",
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
         )
-
-        HorizontalDivider()
 
         // list lambi ho sakti hai, isliye height cap + apna scroll,
         // taaki neeche ke form fields dur na chale jayein
         Column(
             modifier = Modifier
-                .heightIn(max = 260.dp)
+                .heightIn(max = 240.dp)
                 .verticalScroll(rememberScrollState())
+                .background(MaterialTheme.colorScheme.surface)
         ) {
 
             suggestions.forEachIndexed { index, suggestion ->
@@ -278,17 +333,18 @@ private fun CustomerSuggestionList(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onSuggestionSelected(suggestion) }
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
                 ) {
 
                     Text(
                         text = suggestion.name,
-                        style = MaterialTheme.typography.bodyLarge
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
                     )
 
                     Text(
                         text = suggestion.gstin,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
 
@@ -306,7 +362,11 @@ private fun CustomerSuggestionList(
                     )
                 }
 
-                if (index != suggestions.lastIndex) HorizontalDivider()
+                if (index != suggestions.lastIndex) {
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
+                }
             }
         }
     }

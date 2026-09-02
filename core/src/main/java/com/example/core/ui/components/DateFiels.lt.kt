@@ -2,11 +2,16 @@ package com.example.core.ui.components
 
 import android.app.DatePickerDialog
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -18,20 +23,48 @@ import java.util.Calendar
 fun DateField(
     label: String,
     value: String,
-    onDateSelected: (String) -> Unit
+    onDateSelected: (String) -> Unit,
+    error: String? = null
 ) {
     val context = LocalContext.current
 
-    Column {
-        Text(text = label)
-
-        Spacer(modifier = Modifier.height(4.dp))
+    // Disabled text field khud click nahi leta, isliye click ek
+    // overlay Box par hai — warna picker kabhi kabhi nahi khulta.
+    Box {
 
         OutlinedTextField(
             value = value,
             onValueChange = {},
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(label) },
+            placeholder = { Text("Tap to select") },
+            isError = error != null,
+            supportingText = error?.let { { Text(it) } },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.DateRange,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+            },
+            readOnly = true,
+            enabled = false,
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                // disabled hone par bhi normal field jaisa dikhe
+                disabledContainerColor = MaterialTheme.colorScheme.surface,
+                disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledBorderColor = MaterialTheme.colorScheme.outline,
+                disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledSupportingTextColor = MaterialTheme.colorScheme.error
+            )
+        )
+
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
+                .matchParentSize()
                 .clickable {
 
                     val calendar = Calendar.getInstance()
@@ -46,8 +79,7 @@ fun DateField(
                         calendar.get(Calendar.MONTH),
                         calendar.get(Calendar.DAY_OF_MONTH)
                     ).show()
-                },
-            enabled = false
+                }
         )
     }
 }

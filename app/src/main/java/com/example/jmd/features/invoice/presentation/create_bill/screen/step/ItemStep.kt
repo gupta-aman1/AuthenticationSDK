@@ -1,36 +1,55 @@
 package com.example.jmd.features.invoice.presentation.create_bill.screen.step
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Switch
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.material3.ButtonDefaults
-import com.example.jmd.features.invoice.presentation.create_bill.component.InvoiceItemCard
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceItem
+import com.example.jmd.features.invoice.presentation.create_bill.component.EmptyHint
+import com.example.jmd.features.invoice.presentation.create_bill.component.FormField
+import com.example.jmd.features.invoice.presentation.create_bill.component.InvoiceItemCard
+import com.example.jmd.features.invoice.presentation.create_bill.component.SectionCard
+import com.example.jmd.features.invoice.presentation.create_bill.component.SummaryRow
+import com.example.jmd.utils.NumberFormatter
 
 @Composable
 fun ItemStep(
@@ -43,7 +62,8 @@ fun ItemStep(
     onTaxSelected: (Int) -> Unit,
     onRoundOffToggle: (Boolean) -> Unit,
     onAddItem: (InvoiceItem) -> Unit,
-    onRemoveItem: (InvoiceItem) -> Unit
+    onUpdateItem: (Int, InvoiceItem) -> Unit,
+    onRemoveItem: (Int) -> Unit
 ) {
 
     var itemName by remember { mutableStateOf("") }
@@ -52,175 +72,328 @@ fun ItemStep(
     var unit by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
 
+    // null = add mode, warna us index ka item edit ho raha hai
+    var editingIndex by remember { mutableStateOf<Int?>(null) }
+
+    val isEditing = editingIndex != null
+
+    fun clearForm() {
+        itemName = ""
+        qty = ""
+        price = ""
+        unit = ""
+        hsn = ""
+        editingIndex = null
+    }
+
+    val canAdd = itemName.isNotBlank() &&
+            (qty.toDoubleOrNull() ?: 0.0) > 0.0 &&
+            (price.toDoubleOrNull() ?: 0.0) > 0.0
+
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
 
-        Text(
-            text = "Item Details",
-            style = MaterialTheme.typography.titleLarge
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        OutlinedTextField(
-            value = itemName,
-            onValueChange = { itemName = it },
-            label = { Text("Item Name") },
-            modifier = Modifier.fillMaxWidth()
-        )
-        OutlinedTextField(
-            value = hsn,
-            onValueChange = { hsn = it },
-            label = { Text("HSN/SAC") },
-            modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number
-            ),
-            singleLine = true
-
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        Spacer(Modifier.height(8.dp))
-
-        Row {
-
-            OutlinedTextField(
-                value = qty,
-                onValueChange = { qty = it },
-                label = { Text("Qty") },
-                modifier = Modifier.weight(1f),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true
-            )
-
-            Spacer(Modifier.width(8.dp))
-
-            OutlinedTextField(
-                value = unit,
-                onValueChange = { unit = it.uppercase()},
-                label = { Text("Unit") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text,capitalization = KeyboardCapitalization.Characters),
-                modifier = Modifier.weight(1f),
-                singleLine = true
-
-            )
-
-            Spacer(Modifier.width(8.dp))
-
-            OutlinedTextField(
-                value = price,
-                onValueChange = { price = it },
-                label = { Text("Price") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        Button(
-            onClick = {
-                val item = InvoiceItem(
-                    name = itemName,
-                    qty = qty.toDoubleOrNull() ?: 0.0,
-                    price = price.toDoubleOrNull() ?: 0.0,
-                    unit = unit,
-                    hsn = hsn
-                )
-
-                onAddItem(item)
-
-                itemName = ""
-                qty = ""
-                price = ""
-                unit = ""
-                hsn=""
+        // ── 1. Add item ─────────────────────────────────────────
+        SectionCard(
+            title = if (isEditing) "Edit Item" else "Add Item",
+            subtitle = if (isEditing) {
+                "Badlav karke Update dabayein"
+            } else {
+                "Ek ek karke saare items jodein"
             },
-            modifier = Modifier.fillMaxWidth()
+            badge = "1"
         ) {
-            Text("Add Item")
-        }
 
-        Spacer(Modifier.height(20.dp))
+            FormField(
+                label = "Item Name",
+                value = itemName,
+                onValueChange = { itemName = it },
+                placeholder = "MS Angle 50x50"
+            )
 
-        LazyColumn( modifier = Modifier.weight(1f)) {
+            FormField(
+                label = "HSN / SAC",
+                value = hsn,
+                onValueChange = { hsn = it },
+                placeholder = "7216",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+            )
 
-            items(items) { item ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 
-                InvoiceItemCard(
-                    item = item,
-                    onRemove = { onRemoveItem(item) }
+                FormField(
+                    label = "Qty",
+                    value = qty,
+                    onValueChange = { qty = it },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number
+                    ),
+                    modifier = Modifier.weight(1f)
                 )
+
+                FormField(
+                    label = "Unit",
+                    value = unit,
+                    onValueChange = { unit = it.uppercase() },
+                    placeholder = "NOS",
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Text,
+                        capitalization = KeyboardCapitalization.Characters
+                    ),
+                    modifier = Modifier.weight(1f)
+                )
+
+                FormField(
+                    label = "Rate",
+                    value = price,
+                    onValueChange = { price = it },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number
+                    ),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+
+                if (isEditing) {
+
+                    OutlinedButton(
+                        onClick = { clearForm() },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                    ) {
+                        Text(
+                            text = "Cancel",
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = {
+
+                        val edited = InvoiceItem(
+                            name = itemName,
+                            qty = qty.toDoubleOrNull() ?: 0.0,
+                            price = price.toDoubleOrNull() ?: 0.0,
+                            unit = unit,
+                            hsn = hsn
+                        )
+
+                        val index = editingIndex
+
+                        if (index != null) {
+                            onUpdateItem(index, edited)
+                        } else {
+                            onAddItem(edited)
+                        }
+
+                        clearForm()
+                    },
+                    enabled = canAdd,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isEditing) {
+                            Icons.Default.Check
+                        } else {
+                            Icons.Default.Add
+                        },
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = if (isEditing) "Update Item" else "Add Item",
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        // ── 2. Added items ──────────────────────────────────────
+        SectionCard(
+            title = "Items Added",
+            subtitle = if (items.isEmpty()) {
+                "Abhi tak koi item nahi"
+            } else {
+                "${items.size} item${if (items.size > 1) "s" else ""} jode gaye"
+            },
+            badge = "2"
+        ) {
 
-        HorizontalDivider()
+            if (items.isEmpty()) {
 
-        Spacer(Modifier.height(8.dp))
+                EmptyHint(
+                    text = "Upar se item add karein",
+                    icon = Icons.Default.Inventory2
+                )
 
-        Column(modifier = Modifier.fillMaxWidth()) {
+            } else {
+
+                // Parent scroll ke andar hai isliye LazyColumn nahi —
+                // items ki ginti chhoti hoti hai, seedha render kar rahe hain
+                items.forEachIndexed { index, item ->
+
+                    InvoiceItemCard(
+                        item = item,
+                        isEditing = editingIndex == index,
+                        onEdit = {
+                            itemName = item.name
+                            hsn = item.hsn
+                            unit = item.unit
+                            qty = NumberFormatter.formatQuantity(item.qty)
+                            price = NumberFormatter.formatQuantity(item.price)
+                            editingIndex = index
+                        },
+                        onRemove = {
+                            onRemoveItem(index)
+                            // list shift ho jaati hai, isliye edit mode reset
+                            clearForm()
+                        }
+                    )
+                }
+            }
+        }
+
+        // ── 3. Tax + totals ─────────────────────────────────────
+        SectionCard(
+            title = "Tax & Total",
+            subtitle = "GST rate chunein",
+            badge = "3"
+        ) {
 
             Text(
-                "Select GST Rate:",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold
+                text = "GST Rate",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                listOf(5, 18, 28).forEach { rate ->
-                    val isSelected = selectedTax == rate
-                    Button(
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+
+                listOf(5, 12, 18, 28).forEach { rate ->
+
+                    TaxChip(
+                        rate = rate,
+                        selected = selectedTax == rate,
                         onClick = { onTaxSelected(rate) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                        ),
-                        modifier = Modifier.padding(end = 8.dp),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                    ) {
-                        Text("$rate%")
-                    }
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
+            if (selectedTax == null) {
+                Text(
+                    text = "Invoice generate karne se pehle rate chunna zaroori hai",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
 
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Text("Subtotal:", modifier = Modifier.weight(1f))
-                Text("₹ ${"%.2f".format(subtotal)}", fontWeight = FontWeight.Bold)
-            }
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Text("Tax (${selectedTax ?: 0}%):", modifier = Modifier.weight(1f))
-                Text("₹ ${"%.2f".format(tax)}", fontWeight = FontWeight.Bold)
-            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            SummaryRow(
+                label = "Subtotal",
+                value = "₹ ${"%.2f".format(subtotal)}"
+            )
+
+            SummaryRow(
+                label = "GST (${selectedTax ?: 0}%)",
+                value = "₹ ${"%.2f".format(tax)}"
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Round Off:", modifier = Modifier.weight(1f))
+
+                Column(modifier = Modifier.weight(1f)) {
+
+                    Text(
+                        text = "Round Off",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Text(
+                        text = "Total ko poore rupees me kar dega",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
                 Switch(
                     checked = isRoundOffEnabled,
                     onCheckedChange = onRoundOffToggle
                 )
             }
 
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Text("Total:", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Text(
-                    "₹ ${"%.2f".format(total)}",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            SummaryRow(
+                label = "Total",
+                value = "₹ ${"%.2f".format(total)}",
+                emphasized = true
+            )
         }
+
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun TaxChip(
+    rate: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+
+    Box(
+        modifier = modifier
+            .height(42.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(
+                if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.surface
+                }
+            )
+            .border(
+                width = 1.dp,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant
+                },
+                shape = RoundedCornerShape(10.dp)
+            )
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+
+        Text(
+            text = "$rate%",
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            }
+        )
     }
 }

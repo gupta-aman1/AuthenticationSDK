@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="NoctuleWorkspaceSettings">
+    <fileSettings>
+      <settings filePath="C:\Users\gupta\AndroidStudioProjects\jmd\opencv\.cxx\Debug\1g1b4w2y\arm64-v8a\compile_commands.json">
+        <projectSettings projectType="sourcekit.compilationDatabase">
+          <filePath>$PROJECT_DIR$/opencv/.cxx/Debug/1g1b4w2y/arm64-v8a/compile_commands.json</filePath>
+        </projectSettings>
+      </settings>
+      <settings filePath="C:\Users\gupta\AndroidStudioProjects\jmd\opencv\.cxx\Debug\1g1b4w2y\armeabi-v7a\compile_commands.json">
+        <projectSettings projectType="sourcekit.compilationDatabase">
+          <filePath>$PROJECT_DIR$/opencv/.cxx/Debug/1g1b4w2y/armeabi-v7a/compile_commands.json</filePath>
+        </projectSettings>
+      </settings>
+      <settings filePath="C:\Users\gupta\AndroidStudioProjects\jmd\opencv\.cxx\Debug\1g1b4w2y\x86\compile_commands.json">
+        <projectSettings projectType="sourcekit.compilationDatabase">
+          <filePath>$PROJECT_DIR$/opencv/.cxx/Debug/1g1b4w2y/x86/compile_commands.json</filePath>
+        </projectSettings>
+      </settings>
+      <settings filePath="C:\Users\gupta\AndroidStudioProjects\jmd\opencv\.cxx\Debug\1g1b4w2y\x86_64\compile_commands.json">
+        <projectSettings projectType="sourcekit.compilationDatabase">
+          <filePath>$PROJECT_DIR$/opencv/.cxx/Debug/1g1b4w2y/x86_64/compile_commands.json</filePath>
+        </projectSettings>
+      </settings>
+      <settings filePath="C:\Users\gupta\AndroidStudioProjects\jmd\opencv\.cxx\tools\debug\arm64-v8a\compile_commands.json">
+        <projectSettings projectType="sourcekit.compilationDatabase">
+          <filePath>$PROJECT_DIR$/opencv/.cxx/tools/debug/arm64-v8a/compile_commands.json</filePath>
+        </projectSettings>
+      </settings>
+      <settings filePath="C:\Users\gupta\AndroidStudioProjects\jmd\opencv\.cxx\tools\debug\armeabi-v7a\compile_commands.json">
+        <projectSettings projectType="sourcekit.compilationDatabase">
+          <filePath>$PROJECT_DIR$/opencv/.cxx/tools/debug/armeabi-v7a/compile_commands.json</filePath>
+        </projectSettings>
+      </settings>
+      <settings filePath="C:\Users\gupta\AndroidStudioProjects\jmd\opencv\.cxx\tools\debug\x86\compile_commands.json">
+        <projectSettings projectType="sourcekit.compilationDatabase">
+          <filePath>$PROJECT_DIR$/opencv/.cxx/tools/debug/x86/compile_commands.json</filePath>
+        </projectSettings>
+      </settings>
+      <settings filePath="C:\Users\gupta\AndroidStudioProjects\jmd\opencv\.cxx\tools\debug\x86_64\compile_commands.json">
+        <projectSettings projectType="sourcekit.compilationDatabase">
+          <filePath>$PROJECT_DIR$/opencv/.cxx/tools/debug/x86_64/compile_commands.json</filePath>
+        </projectSettings>
+      </settings>
+    </fileSettings>
+  </component>
+</project>

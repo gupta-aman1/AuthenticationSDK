@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="ClaudeCodeEditorTabs">
-    <option name="activeSessionId" value="aea8801f-f078-459f-9a08-61aa07b400f6" />
+    <option name="activeSessionId" value="c07ceb80-7802-43fe-a08b-778c9468a7da" />
     <option name="openSessionIds">
       <list>
         <option value="f3c7c860-1963-44b2-8e22-43fe4837b2aa" />
@@ -11,12 +11,16 @@
         <option value="70186a63-2a60-4d7f-ba21-727d3a4a0c68" />
         <option value="f28df47a-788f-49b2-9d90-48870bd0eb22" />
         <option value="aea8801f-f078-459f-9a08-61aa07b400f6" />
+        <option value="c3d451c7-f681-48dc-bd41-0fab086e5260" />
+        <option value="c07ceb80-7802-43fe-a08b-778c9468a7da" />
       </list>
     </option>
     <option name="sessionPaths">
       <map>
         <entry key="70186a63-2a60-4d7f-ba21-727d3a4a0c68" value="/sessions/7c075a32-23e7-412b-b8ab-4aa905caa1c2" />
         <entry key="aea8801f-f078-459f-9a08-61aa07b400f6" value="/sessions/63d15fbe-04f5-43a0-9f69-dbc3489a6d50" />
+        <entry key="c07ceb80-7802-43fe-a08b-778c9468a7da" value="/sessions/e20d2af8-bf67-49cc-b8fb-4b89de02f9ed" />
+        <entry key="c3d451c7-f681-48dc-bd41-0fab086e5260" value="/sessions/ef644815-7043-4c1a-a63c-7a9b68219e9f" />
         <entry key="f28df47a-788f-49b2-9d90-48870bd0eb22" value="/sessions/c4bc71e1-0d02-4e35-ada1-147571d8ab3d" />
       </map>
     </option>
@@ -24,6 +28,8 @@
       <map>
         <entry key="70186a63-2a60-4d7f-ba21-727d3a4a0c68" value="hey" />
         <entry key="aea8801f-f078-459f-9a08-61aa07b400f6" value="tum ek kaam aur kro view invoices jo invoices ki l" />
+        <entry key="c07ceb80-7802-43fe-a08b-778c9468a7da" value="PO scanner automated invoice creation" />
+        <entry key="c3d451c7-f681-48dc-bd41-0fab086e5260" value="Gradle GitHub Packages Username null" />
         <entry key="f28df47a-788f-49b2-9d90-48870bd0eb22" value="tum ek dum figma disigner ki trah ek is app icon b" />
       </map>
     </option>

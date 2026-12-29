@@ -64,8 +64,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 
     // authentication/build.gradle
-    //implementation(project(":core"))
-    implementation("com.aman.authentication:core:1.0.0")
+    implementation(project(":core"))
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

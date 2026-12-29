@@ -68,12 +68,8 @@ class InvoiceRepositoryImpl @Inject constructor(
 
         }
         catch (e: Exception){
-            ApiResult.Error(e.message ?: "Unknown Error")
+            return ApiResult.Error(e.message ?: "Unknown Error")
         }
-
-
-
-        return ApiResult.Error("TEST ROOM DB "?: "Unknown Error")
     }
 
     /**

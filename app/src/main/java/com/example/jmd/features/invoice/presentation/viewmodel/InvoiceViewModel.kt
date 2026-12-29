@@ -1,6 +1,7 @@
 package com.example.jmd.features.invoice.presentation.viewmodel
 
 import android.content.Context
+import android.util.Log
 import androidx.compose.runtime.mutableStateOf
 
 import com.example.jmd.features.invoice.data.mapper.InvoiceMapper
@@ -67,6 +68,8 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
     }
 
     companion object {
+        private const val TAG = "InvoiceViewModel"
+        private const val SAVE_ERROR_MESSAGE = "Could not save invoice"
         private const val GSTIN_SEARCH_MIN_LENGTH = 2
         private const val GSTIN_SEARCH_DEBOUNCE_MS = 300L
     }
@@ -555,10 +558,13 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
 
                 is ApiResult.Error -> {
 
+                    // Asli reason log me, user ko simple message
+                    Log.e(TAG, "Invoice save failed: ${result.message}")
+
                     _Uistate.value = UiState(isLoading = false)
 
                     _event.emit(
-                        UiEvent.ShowError(result.message)
+                        UiEvent.ShowError(SAVE_ERROR_MESSAGE)
                     )
 //                    _Uistate.value = UiState(error = result.message)
 //                    _event.emit(UiEvent.ShowSuccess("Error"))

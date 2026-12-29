@@ -21,20 +21,6 @@ dependencyResolutionManagement {
         google()
 
         mavenCentral()
-
-        maven {
-
-            url = uri("https://maven.pkg.github.com/gupta-aman1/AuthenticationSDK")
-
-            credentials {
-
-                username = providers.gradleProperty("gpr.user").orNull
-                    ?: System.getenv("GITHUB_USER")
-
-                password = providers.gradleProperty("gpr.key").orNull
-                    ?: System.getenv("GITHUB_TOKEN")
-            }
-        }
     }
 }
 

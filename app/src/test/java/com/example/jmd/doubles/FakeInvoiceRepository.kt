@@ -16,6 +16,13 @@ class FakeInvoiceRepository(
     override suspend fun createInvoice(state: InvoiceFormState): ApiResult<String> =
         ApiResult.Success("1")
 
+    override suspend fun updateInvoice(
+        invoiceId: Int,
+        state: InvoiceFormState
+    ): ApiResult<String> = ApiResult.Success(invoiceId.toString())
+
+    override suspend fun getInvoiceById(invoiceId: Int): InvoiceWithFullData? = null
+
     override suspend fun getLatestInvoice(): InvoiceWithFullData? = null
 
     override suspend fun searchCustomersByGstin(

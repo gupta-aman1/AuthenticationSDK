@@ -7,6 +7,7 @@ import com.example.jmd.R
 import com.example.jmd.features.invoice.export.DocumentExportViewModel
 import com.example.jmd.features.invoice.export.DocumentPdfExporter
 import com.example.jmd.features.invoice.export.DocumentType
+import com.example.jmd.features.invoice.export.DownloadAllState
 import com.example.jmd.features.invoice.export.DownloadsFolder
 import com.example.jmd.features.invoice.export.ExportAction
 import com.example.jmd.features.invoice.export.ExportDocument
@@ -96,6 +97,85 @@ class DocumentExportTest {
         assertThat(viewModel.events.first())
             .isEqualTo(ExportEvent.Message(UiText(R.string.pdf_downloaded, "Challan_7 (1).pdf")))
         verify { exporter.delete(pdf) }
+    }
+
+    // ── Download All ────────────────────────────────────────────
+
+    private val all = DocumentType.entries.map { ExportDocument(it, "7", "<html>$it</html>") }
+
+    private fun exportsWork() {
+        coEvery { exporter.createPdf(any()) } coAnswers { File.createTempFile(firstArg<ExportDocument>().name, ".pdf") }
+        coEvery { downloads.save(any()) } coAnswers { firstArg<File>().name }
+    }
+
+    @Test
+    fun `Download All saves all three once, however often it is tapped`() = runTest {
+        exportsWork()
+        val loaded = CompletableDeferred<List<ExportDocument>>()
+        val viewModel = viewModel()
+
+        repeat(3) { viewModel.downloadAll { loaded.await() } }
+        assertThat(viewModel.downloadAll.value).isEqualTo(DownloadAllState.Preparing)
+        loaded.complete(all)
+
+        assertThat(viewModel.events.first()).isEqualTo(ExportEvent.Message(UiText(R.string.download_all_done)))
+        assertThat(viewModel.downloadAll.value).isNull()
+        assertThat(viewModel.running.value).isNull()
+        all.forEach { coVerify(exactly = 1) { exporter.createPdf(it) } }
+        coVerify(exactly = 3) { downloads.save(any()) }
+        verify(exactly = 3) { exporter.delete(any()) }
+    }
+
+    @Test
+    fun `the document that failed is named and only that one is retried`() = runTest {
+        exportsWork()
+        coEvery { exporter.createPdf(all[1]) } throws IOException("no pages")
+        val viewModel = viewModel()
+        viewModel.downloadAll { all }
+
+        val failed = viewModel.downloadAll.value as DownloadAllState.Failed
+        assertThat(failed.failed).containsExactly(DocumentType.CHALLAN)
+        assertThat(failed.savedNames).hasSize(2)
+        assertThat(viewModel.running.value).isNull()
+
+        exportsWork()
+        viewModel.retryDownloadAll()
+
+        assertThat(viewModel.events.first()).isEqualTo(ExportEvent.Message(UiText(R.string.download_all_done)))
+        coVerify(exactly = 1) { exporter.createPdf(all[0]) }
+        coVerify(exactly = 2) { exporter.createPdf(all[1]) }
+        coVerify(exactly = 1) { exporter.createPdf(all[2]) }
+        coVerify(exactly = 3) { downloads.save(any()) }
+    }
+
+    @Test
+    fun `a PDF that was made but not saved is not made again`() = runTest {
+        exportsWork()
+        coEvery { downloads.save(any()) } throws IOException("disk full")
+        val viewModel = viewModel()
+        viewModel.downloadAll { all }
+        assertThat((viewModel.downloadAll.value as DownloadAllState.Failed).failed).hasSize(3)
+
+        coEvery { downloads.save(any()) } returns "x.pdf"
+        viewModel.retryDownloadAll()
+
+        assertThat(viewModel.events.first()).isEqualTo(ExportEvent.Message(UiText(R.string.download_all_done)))
+        coVerify(exactly = 3) { exporter.createPdf(any()) }
+    }
+
+    @Test
+    fun `missing documents fail and closing removes what is left`() = runTest {
+        exportsWork()
+        val viewModel = viewModel()
+        viewModel.downloadAll { listOf(all[0], all[1].copy(html = "")) }
+        assertThat((viewModel.downloadAll.value as DownloadAllState.Failed).failed)
+            .containsExactly(DocumentType.CHALLAN, DocumentType.GUARANTEE)
+
+        viewModel.closeDownloadAll()
+        assertThat(viewModel.downloadAll.value).isNull()
+
+        viewModel.downloadAll { throw IOException("database") }
+        assertThat((viewModel.downloadAll.value as DownloadAllState.Failed).failed).hasSize(3)
     }
 
     @Test

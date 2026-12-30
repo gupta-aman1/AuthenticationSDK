@@ -63,30 +63,10 @@ fun DocumentActions(
     viewModel: DocumentExportViewModel = viewModel()
 ) {
     val context = LocalContext.current
-    val resources by rememberUpdatedState(LocalResources.current)
-    val lifecycleOwner = LocalLifecycleOwner.current
     val running by viewModel.running.collectAsStateWithLifecycle()
 
-    // Android does not let an app in the background open the share sheet, so it waits
-    LaunchedEffect(viewModel, lifecycleOwner, context) {
-        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            viewModel.events.collect { event ->
-                when (event) {
-                    is ExportEvent.Message ->
-                        Toast.makeText(context, event.text.resolve(resources), Toast.LENGTH_LONG).show()
-
-                    is ExportEvent.Share ->
-                        if (runCatching { context.sharePdf(event.pdf) }.isFailure) {
-                            viewModel.showMessage(R.string.error_pdf_share)
-                        }
-                }
-            }
-        }
-    }
-
-    val askForStorage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) viewModel.download(document) else viewModel.showMessage(R.string.error_storage_permission)
-    }
+    ExportEvents(viewModel)
+    val download = rememberDownloadPermission(viewModel) { viewModel.download(document) }
 
     Column(modifier) {
 
@@ -104,13 +84,7 @@ fun DocumentActions(
                 modifier = Modifier.weight(1f),
                 enabled = running == null,
                 contentPadding = PaddingValues(8.dp),
-                onClick = {
-                    if (context.canSaveToDownloads()) {
-                        viewModel.download(document)
-                    } else {
-                        askForStorage.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                    }
-                }
+                onClick = download
             ) {
                 ActionLabel(Icons.Default.Download, R.string.document_download_pdf, running == ExportAction.DOWNLOAD)
             }
@@ -123,6 +97,51 @@ fun DocumentActions(
             ) {
                 ActionLabel(Icons.Default.Share, R.string.document_share_pdf, running == ExportAction.SHARE)
             }
+        }
+    }
+}
+
+/** Shows the messages of [viewModel] and opens the share sheet for it. */
+@Composable
+fun ExportEvents(viewModel: DocumentExportViewModel) {
+
+    val context = LocalContext.current
+    val resources by rememberUpdatedState(LocalResources.current)
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // Android does not let an app in the background open the share sheet, so it waits
+    LaunchedEffect(viewModel, lifecycleOwner, context) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.events.collect { event ->
+                when (event) {
+                    is ExportEvent.Message ->
+                        Toast.makeText(context, event.text.resolve(resources), Toast.LENGTH_LONG).show()
+
+                    is ExportEvent.Share ->
+                        if (runCatching { context.sharePdf(event.pdf) }.isFailure) {
+                            viewModel.showMessage(R.string.error_pdf_share)
+                        }
+                }
+            }
+        }
+    }
+}
+
+/** Returns what a download button has to call; [download] follows once saving is allowed. */
+@Composable
+fun rememberDownloadPermission(viewModel: DocumentExportViewModel, download: () -> Unit): () -> Unit {
+
+    val context = LocalContext.current
+
+    val askForStorage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) download() else viewModel.showMessage(R.string.error_storage_permission)
+    }
+
+    return {
+        if (context.canSaveToDownloads()) {
+            download()
+        } else {
+            askForStorage.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
         }
     }
 }

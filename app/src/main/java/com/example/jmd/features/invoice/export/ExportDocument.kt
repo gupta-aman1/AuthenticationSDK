@@ -1,9 +1,13 @@
 package com.example.jmd.features.invoice.export
 
-enum class DocumentType(val filePrefix: String) {
-    TAX_INVOICE("Tax_Invoice"),
-    CHALLAN("Challan"),
-    GUARANTEE("Guarantee");
+import androidx.annotation.StringRes
+import com.example.jmd.R
+
+/** [label] is for messages in the app only, never for the document itself. */
+enum class DocumentType(val filePrefix: String, @param:StringRes val label: Int) {
+    TAX_INVOICE("Tax_Invoice", R.string.document_tax_invoice),
+    CHALLAN("Challan", R.string.document_challan),
+    GUARANTEE("Guarantee", R.string.document_guarantee);
 
     companion object {
         /** Same mapping as ViewBillListViewModel.generateInvoiceHtml. */

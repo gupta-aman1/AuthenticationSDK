@@ -158,4 +158,17 @@
     <string name="error_pdf_download">PDF डाउनलोड नहीं हो सका। कृपया खाली स्टोरेज जाँचें और फिर से कोशिश करें।</string>
     <string name="error_pdf_share">PDF शेयर नहीं हो सका। कृपया फिर से कोशिश करें।</string>
     <string name="error_storage_permission">PDF डाउनलोड करने के लिए स्टोरेज की अनुमति दें</string>
+
+    <!-- Download All -->
+    <string name="document_tax_invoice">टैक्स इनवॉइस</string>
+    <string name="document_challan">चालान</string>
+    <string name="document_guarantee">गारंटी</string>
+    <string name="download_all">सभी डाउनलोड करें</string>
+    <string name="download_all_preparing">आपके दस्तावेज़ तैयार हो रहे हैं…</string>
+    <string name="download_all_generating">%1$s बन रहा है…</string>
+    <string name="download_all_done">तीनों दस्तावेज़ डाउनलोड हो गए। इन्हें Downloads में देखें।</string>
+    <string name="download_all_failed_title">डाउनलोड पूरा नहीं हुआ</string>
+    <string name="download_all_failed">डाउनलोड नहीं हो सका: %1$s</string>
+    <string name="action_retry">फिर से कोशिश करें</string>
+    <string name="action_close">बंद करें</string>
 </resources>

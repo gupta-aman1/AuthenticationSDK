@@ -1,5 +1,6 @@
 package com.example.jmd.features.invoice
 
+import android.content.ContentUris
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -8,16 +9,21 @@ import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.core.localization.UiText
+import com.example.jmd.R
 import com.example.jmd.features.invoice.data.local.entity.ConsigneeEntity
 import com.example.jmd.features.invoice.data.local.entity.CustomerEntity
 import com.example.jmd.features.invoice.data.local.entity.InvoiceEntity
 import com.example.jmd.features.invoice.data.local.entity.InvoiceItemEntity
 import com.example.jmd.features.invoice.data.local.relation.InvoiceWithFullData
 import com.example.jmd.features.invoice.data.mapper.InvoiceMapper
+import com.example.jmd.features.invoice.export.DocumentExportViewModel
 import com.example.jmd.features.invoice.export.DocumentPdfExporter
 import com.example.jmd.features.invoice.export.DocumentType
 import com.example.jmd.features.invoice.export.DownloadsFolder
 import com.example.jmd.features.invoice.export.ExportDocument
+import com.example.jmd.features.invoice.export.ExportEvent
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -105,6 +111,41 @@ class DocumentPdfTest {
                 // Every page but the last is used to the end
                 assertTrue("gap in $type $itemCount: $fill", fill.dropLast(1).all { it > 0.85f })
             }
+        }
+    }
+
+    @Test
+    fun downloadAllSavesThreeA4Pdfs() = runBlocking {
+        val viewModel = DocumentExportViewModel(ApplicationProvider.getApplicationContext())
+        val resolver = context.contentResolver
+        val where = "${MediaStore.Downloads.DISPLAY_NAME} LIKE '%PDF-TEST-30%'"
+        try {
+            repeat(3) { viewModel.downloadAll { DocumentType.entries.map { document(it, itemCount = 30) } } }
+            assertEquals(ExportEvent.Message(UiText(R.string.download_all_done)), viewModel.events.first())
+
+            val pages = mutableMapOf<String, Int>()
+            resolver.query(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.Downloads._ID, MediaStore.Downloads.DISPLAY_NAME), where, null, null
+            )!!.use {
+                while (it.moveToNext()) {
+                    val uri = ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, it.getLong(0))
+                    val copy = File(context.cacheDir, "download-all.pdf")
+                    resolver.openInputStream(uri)!!.use { input -> copy.outputStream().use(input::copyTo) }
+                    pages[it.getString(1)] = pageFill(copy).size
+                    copy.delete()
+                }
+            }
+            assertEquals(
+                mapOf(
+                    "Tax_Invoice_PDF-TEST-30.pdf" to 2,
+                    "Challan_PDF-TEST-30.pdf" to 1,
+                    "Guarantee_PDF-TEST-30.pdf" to 1
+                ),
+                pages
+            )
+        } finally {
+            resolver.delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI, where, null)
         }
     }
 

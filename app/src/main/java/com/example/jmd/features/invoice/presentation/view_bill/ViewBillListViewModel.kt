@@ -1,6 +1,7 @@
 package com.example.jmd.features.invoice.presentation.view_bill
 
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.jmd.features.invoice.ChallanHtmlGenerator
@@ -10,6 +11,8 @@ import com.example.jmd.features.invoice.data.local.relation.InvoiceWithFullData
 import com.example.jmd.features.invoice.data.mapper.InvoiceMapper
 import com.example.jmd.features.invoice.domain.repository.model.Invoice
 import com.example.jmd.features.invoice.domain.repository.usecases.GetInvoicesUseCase
+import com.example.jmd.features.invoice.export.DocumentType
+import com.example.jmd.features.invoice.export.ExportDocument
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
 import kotlinx.coroutines.channels.Channel
@@ -18,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
@@ -174,6 +178,20 @@ class ViewBillListViewModel @Inject constructor(private val getInvoicesUseCase: 
 
             }
             .launchIn(viewModelScope)
+    }
+
+    /** The three documents of an invoice, with the same HTML as in the preview. */
+    suspend fun loadDocuments(invoiceNumber: String, context: Context): List<ExportDocument> {
+
+        val invoice = getInvoicesUseCase.getInvoiceByNumber(invoiceNumber).first() ?: return emptyList()
+
+        return listOf("bill", "challan", "certificate").mapNotNull { type ->
+            // One that cannot be made must not stop the other two
+            runCatching { generateInvoiceHtml(invoice, context, type) }
+                .onFailure { Log.e("ViewBillList", "Cannot make $type", it) }
+                .getOrNull()
+                ?.let { ExportDocument(DocumentType.fromRoute(type), invoice.invoice.invoiceNumber, it) }
+        }
     }
 
     fun generateInvoiceHtml(

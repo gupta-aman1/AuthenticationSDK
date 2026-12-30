@@ -158,4 +158,17 @@
     <string name="error_pdf_download">The PDF could not be downloaded. Please check the free storage and try again.</string>
     <string name="error_pdf_share">The PDF could not be shared. Please try again.</string>
     <string name="error_storage_permission">Allow storage access to download the PDF</string>
+
+    <!-- Download All -->
+    <string name="document_tax_invoice">Tax Invoice</string>
+    <string name="document_challan">Challan</string>
+    <string name="document_guarantee">Guarantee</string>
+    <string name="download_all">Download All</string>
+    <string name="download_all_preparing">Preparing your documents…</string>
+    <string name="download_all_generating">Generating %1$s…</string>
+    <string name="download_all_done">All three documents downloaded successfully. Find them in Downloads.</string>
+    <string name="download_all_failed_title">Download not complete</string>
+    <string name="download_all_failed">Could not be downloaded: %1$s</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_close">Close</string>
 </resources>

@@ -48,13 +48,18 @@ import com.example.jmd.features.invoice.domain.repository.model.Invoice
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceItem
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceStep
 import com.example.jmd.features.invoice.domain.repository.usecases.GetInvoicesUseCase
+import com.example.jmd.features.invoice.export.DocumentExportViewModel
+import com.example.jmd.features.invoice.export.DocumentPdfExporter
+import com.example.jmd.features.invoice.export.ExportDocument
 import com.example.jmd.features.invoice.presentation.create_bill.InvoiceHtmlPreviewScreen
 import com.example.jmd.features.invoice.presentation.create_bill.screen.InvoiceScreen
+import com.example.jmd.features.invoice.presentation.view_bill.ViewBillListScreen
 import com.example.jmd.features.invoice.presentation.view_bill.ViewBillListViewModel
 import com.example.jmd.features.invoice.presentation.viewmodel.InvoiceViewModel
 import com.example.jmd.ui.theme.JmdTheme
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
@@ -284,6 +289,35 @@ class LanguageSwitchTest {
         expected.forEach { assertThat(devanagari.containsMatchIn(it)).isFalse() }
         assertThat(expected[0]).contains("FREIGHT")
         assertThat(Locale.getDefault().language).isEqualTo("en")
+    }
+
+    @Test
+    fun `Download All is in Hindi but its three documents are the English ones`() {
+        language = AppLanguage.HINDI
+        val repository = mockk<InvoiceRepository>()
+        every { repository.getInvoices() } returns flowOf(listOf(Invoice(1, "INV-7", "1/7/2025", 1298.0)))
+        every { repository.getInvoiceByNumber("INV-7") } returns flowOf(bill)
+        val exported = mutableListOf<ExportDocument>()
+        val exporter = mockk<DocumentPdfExporter>()
+        coEvery { exporter.createPdf(capture(exported)) } throws java.io.IOException("not in this test")
+        val exports = DocumentExportViewModel(ApplicationProvider.getApplicationContext(), exporter)
+
+        show {
+            ViewBillListScreen(ViewBillListViewModel(GetInvoicesUseCase(repository)), { _, _ -> }, {}, {}, exports)
+        }
+        compose.onNodeWithText("सभी डाउनलोड करें").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("डाउनलोड नहीं हो सका: टैक्स इनवॉइस, चालान, गारंटी").assertExists()
+        assertThat(exported.map { it.html }).isEqualTo(types.map { billList().generateInvoiceHtml(bill, context, it) })
+        assertThat(exported.map { it.fileName })
+            .containsExactly("Tax_Invoice_INV-7.pdf", "Challan_INV-7.pdf", "Guarantee_INV-7.pdf").inOrder()
+
+        compose.onNodeWithText("फिर से कोशिश करें").performClick()
+        compose.waitForIdle()
+        assertThat(exported).hasSize(6)
+        compose.onNodeWithText("बंद करें").performClick()
+        compose.onNodeWithText("डाउनलोड पूरा नहीं हुआ").assertDoesNotExist()
     }
 
     private fun assertWebViewIsEnglish(type: String) {

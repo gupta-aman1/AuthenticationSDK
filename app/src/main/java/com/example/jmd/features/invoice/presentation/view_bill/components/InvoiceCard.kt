@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -30,6 +31,7 @@ fun InvoiceCard(
     onViewBill: () -> Unit,
     onViewChallan: () -> Unit,
     onViewCertificate: () -> Unit,
+    onDownloadAll: () -> Unit,
     onEdit: () -> Unit
 ) {
     Card(
@@ -74,6 +76,21 @@ fun InvoiceCard(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedButton(
+                onClick = onDownloadAll,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Download,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = stringResource(R.string.download_all),
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
 
             OutlinedButton(
                 onClick = onEdit,

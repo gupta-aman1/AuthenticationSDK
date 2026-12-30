@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="login_token">लॉगिन टोकन -%1$s</string>
+    <string name="login_email">ईमेल</string>
+    <string name="login_password">पासवर्ड</string>
+    <string name="login_button">लॉगिन करें</string>
+    <string name="login_error_empty">ईमेल और पासवर्ड खाली नहीं हो सकते</string>
+    <string name="login_error_failed">लॉगिन नहीं हो सका। कृपया अपना ईमेल और पासवर्ड जाँचें।</string>
+    <string name="login_error_network">इंटरनेट कनेक्शन नहीं है</string>
+    <string name="login_error_unexpected">कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।</string>
+</resources>

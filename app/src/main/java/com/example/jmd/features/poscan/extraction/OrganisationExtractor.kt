@@ -1,5 +1,7 @@
 package com.example.jmd.features.poscan.extraction
 
+import com.example.core.localization.UiText
+import com.example.jmd.R
 import com.example.jmd.features.poscan.domain.Extracted
 import com.example.jmd.features.poscan.domain.FieldStatus
 import com.example.jmd.features.poscan.domain.OcrBox
@@ -21,10 +23,10 @@ class OrganisationExtractor(private val layouts: List<PageLayout>) {
 
         val found = specific.firstOrNull()
             ?: return sender?.takeIf { isName(it.value) }
-                ?.flag(FieldStatus.REVIEW, "The PO heading was unclear, please check")
+                ?.flag(FieldStatus.REVIEW, UiText(R.string.review_note_heading_unclear))
 
         return if (specific.size == 1) found
-        else found.flag(FieldStatus.REVIEW, "The heading names more than one organisation, please check")
+        else found.flag(FieldStatus.REVIEW, UiText(R.string.review_note_many_organisations))
     }
 
     private fun inHeading(layout: PageLayout): List<Extracted> {
@@ -59,7 +61,7 @@ class OrganisationExtractor(private val layouts: List<PageLayout>) {
 
         // The line above might also be a slogan, unless this line cannot stand alone.
         return if (above != null && !CANNOT_STAND_ALONE.containsMatchIn(line.text)) {
-            name.flag(FieldStatus.REVIEW, "The name covers two lines, please check")
+            name.flag(FieldStatus.REVIEW, UiText(R.string.review_note_two_lines))
         } else {
             name
         }

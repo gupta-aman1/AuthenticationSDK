@@ -8,7 +8,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.jmd.R
 
 
 @Composable
@@ -21,7 +23,7 @@ fun TaxSelectionDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Select GST Rate") },
+        title = { Text(stringResource(R.string.gst_rate_select)) },
         text = {
             Column {
                 options.forEach { tax ->

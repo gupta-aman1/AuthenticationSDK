@@ -1,5 +1,6 @@
 package com.example.jmd.features.invoice.presentation.create_bill.state
 
+import com.example.core.localization.UiText
 import com.example.core.model.StateModel
 import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
 
@@ -17,9 +18,9 @@ data class CustomerFormState(
     val gstinSuggestions: List<CustomerSuggestion> = emptyList(),
 
     // 🔥 validation fields
-    val nameError: String? = null,
-    val phoneError: String? = null,
-    val stateError: String? = null,
-    val gstinError: String? = null,
-    val addressError: String? = null
+    val nameError: UiText? = null,
+    val phoneError: UiText? = null,
+    val stateError: UiText? = null,
+    val gstinError: UiText? = null,
+    val addressError: UiText? = null
 )

@@ -1,5 +1,7 @@
 package com.example.jmd.features.invoice.presentation.create_bill.state
 
+import com.example.core.localization.UiText
+
 /** Charge jo abhi bhara ja raha hai, list me judne se pehle. */
 data class ChargeFormState(
     val type: String? = null,
@@ -9,8 +11,8 @@ data class ChargeFormState(
     val editingIndex: Int? = null,
 
     // validation fields
-    val typeError: String? = null,
-    val amountError: String? = null
+    val typeError: UiText? = null,
+    val amountError: UiText? = null
 ) {
     val isEditing get() = editingIndex != null
 

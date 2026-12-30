@@ -1,6 +1,8 @@
 package com.example.jmd.features.poscan.extraction
 
+import com.example.core.localization.UiText
 import com.example.core.states.StateRepository
+import com.example.jmd.R
 import com.example.jmd.features.poscan.domain.Extracted
 import com.example.jmd.features.poscan.domain.FieldStatus
 import com.example.jmd.features.poscan.domain.OcrPage
@@ -61,20 +63,20 @@ class PoExtractor @Inject constructor(
     private fun checkPoNumber(number: Extracted, tender: Extracted?) = when {
         // Another reading of the page may still find the digits themselves.
         number.value !in number.evidence ->
-            number.flag(FieldStatus.REVIEW, "An unclear character was read as a digit, please check")
+            number.flag(FieldStatus.REVIEW, UiText(R.string.review_note_char_as_digit))
 
         // "No.1 53255358100368": most likely the colon, but it could be the first digit.
         "1 ${number.value}" in number.evidence ->
-            number.flag(FieldStatus.REVIEW, "A character before the number was unclear, please check")
+            number.flag(FieldStatus.REVIEW, UiText(R.string.review_note_char_before))
 
         number.value == tender?.value ->
-            number.flag(FieldStatus.REVIEW, "Same as the tender number, please check")
+            number.flag(FieldStatus.REVIEW, UiText(R.string.review_note_same_as_tender))
 
         else -> number
     }
 
     private fun checkCode(code: Extracted) =
-        if (PoValues.looksMisread(code.value)) code.flag(FieldStatus.REVIEW, "A letter may be a misread digit, please check")
+        if (PoValues.looksMisread(code.value)) code.flag(FieldStatus.REVIEW, UiText(R.string.review_note_letter_or_digit))
         else code
 
     /** Line of text to the amount written in words on it, which may wrap onto the next line. */
@@ -93,7 +95,7 @@ class PoExtractor @Inject constructor(
             figure == written -> amount.confirm()
             // The words may leave out the paise, which proves nothing either way.
             figure.toLong() == written.toLong() -> amount
-            else -> amount.flag(FieldStatus.REVIEW, "The amount in words is ${PoValues.plain(written)}, please check")
+            else -> amount.flag(FieldStatus.REVIEW, UiText(R.string.review_note_amount_in_words, PoValues.plain(written)))
         }
     }
 

@@ -21,9 +21,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.core.localization.displayName
 import com.example.core.model.StateModel
+import com.example.jmd.R
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -32,7 +35,7 @@ fun StateDropdown(
     stateList: List<StateModel>,
     selectedState: StateModel?,
     onStateSelected: (StateModel) -> Unit,
-    label: String = "State",
+    label: String = stringResource(R.string.field_state),
     error: String? = null,
     modifier: Modifier = Modifier
 ) {
@@ -46,11 +49,11 @@ fun StateDropdown(
     ) {
 
         OutlinedTextField(
-            value = selectedState?.stateName ?: "",
+            value = selectedState?.displayName() ?: "",
             onValueChange = {},
             readOnly = true,
             label = { Text(label) },
-            placeholder = { Text("Select state") },
+            placeholder = { Text(stringResource(R.string.field_state_placeholder)) },
             isError = error != null,
             supportingText = error?.let { { Text(it) } },
             leadingIcon = {
@@ -85,7 +88,7 @@ fun StateDropdown(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = stateModel.stateName,
+                            text = stateModel.displayName(),
                             fontWeight = if (isSelected) {
                                 FontWeight.SemiBold
                             } else {

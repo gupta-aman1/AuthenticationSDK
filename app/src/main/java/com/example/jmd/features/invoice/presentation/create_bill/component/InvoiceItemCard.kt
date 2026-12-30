@@ -22,8 +22,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.jmd.R
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceItem
 import com.example.jmd.utils.NumberFormatter
 
@@ -58,6 +60,8 @@ fun InvoiceItemCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
 
+            val hsn = stringResource(R.string.item_hsn_value, item.hsn)
+
             Column(modifier = Modifier.weight(1f)) {
 
                 Text(
@@ -71,7 +75,7 @@ fun InvoiceItemCard(
                         append(NumberFormatter.formatQuantity(item.qty))
                         if (item.unit.isNotBlank()) append(" ${item.unit}")
                         append(" × ₹${NumberFormatter.formatRate(item.price)}")
-                        if (item.hsn.isNotBlank()) append("  •  HSN ${item.hsn}")
+                        if (item.hsn.isNotBlank()) append("  •  $hsn")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -95,7 +99,7 @@ fun InvoiceItemCard(
 
             Icon(
                 imageVector = Icons.Default.Edit,
-                contentDescription = "Edit ${item.name}",
+                contentDescription = stringResource(R.string.action_edit_named, item.name),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .clip(CircleShape)
@@ -106,7 +110,7 @@ fun InvoiceItemCard(
 
             Icon(
                 imageVector = Icons.Default.DeleteOutline,
-                contentDescription = "Remove ${item.name}",
+                contentDescription = stringResource(R.string.action_remove_named, item.name),
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier
                     .clip(CircleShape)

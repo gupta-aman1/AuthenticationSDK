@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_title">PO का विवरण जाँचें</string>
+    <string name="review_duplicate_title">इनवॉइस पहले से मौजूद है</string>
+    <string name="review_duplicate_text">PO %1$s पहले से इनवॉइस %2$s में इस्तेमाल हो चुका है। एक और बनाएँ?</string>
+    <string name="review_duplicate_confirm">एक और बनाएँ</string>
+    <string name="review_duplicate_notice">इस PO के लिए इनवॉइस पहले से मौजूद है: %1$s।</string>
+    <string name="review_check_red">कृपया लाल निशान वाले फ़ील्ड PO से मिलाकर जाँचें।</string>
+    <string name="review_customer_found">पुराना ग्राहक मिला</string>
+    <string name="review_customer_found_hint">खरीदार के लिए सेव किया गया विवरण लेने के लिए टैप करें</string>
+    <string name="review_buyer">खरीदार</string>
+    <string name="review_buyer_hint">इनवॉइस किसके नाम पर बनेगा</string>
+    <string name="review_consignee">प्राप्तकर्ता</string>
+    <string name="review_consignee_hint">माल कहाँ पहुँचाया जाएगा</string>
+    <string name="review_link_gstin">खरीदार का GSTIN भी यही रखें</string>
+    <string name="review_link_address">खरीदार का पता भी यही रखें</string>
+    <string name="review_link_state">खरीदार का राज्य भी यही रखें</string>
+    <string name="review_item">आइटम %1$s</string>
+    <string name="review_item_code">आइटम कोड: %1$s</string>
+    <string name="review_item_remove">आइटम %1$s हटाएँ</string>
+    <string name="review_item_add">आइटम जोड़ें</string>
+    <string name="review_item_amount">PO पर छपी राशि</string>
+    <string name="review_gst_hint">पूरे इनवॉइस पर लागू</string>
+    <string name="review_confirm">इनवॉइस फ़ॉर्म भरें</string>
+    <string name="review_other">PO के अन्य विवरण</string>
+    <string name="review_other_hint">केवल जानकारी के लिए, इनवॉइस में नहीं जुड़ेगा</string>
+    <string name="review_other_field">%1$s · %2$s%%</string>
+    <string name="review_signature_note">हस्ताक्षर का विवरण केवल छपा हुआ टेक्स्ट है, इसकी पुष्टि नहीं की गई है।</string>
+    <string name="review_not_found">PO पर नहीं मिला</string>
+    <string name="review_confidence">%1$s%% पक्का</string>
+    <string name="review_please_check">कृपया जाँचें (%1$s%% पक्का)</string>
+
+    <!-- Values the user has to enter -->
+    <string name="review_enter_po_number">PO नंबर साफ़ नहीं पढ़ा जा सका, कृपया इसे भरें</string>
+    <string name="review_enter_designation">हस्ताक्षर करने वाले का पद नहीं मिला, कृपया इसे भरें</string>
+    <string name="review_enter_organisation">PO के शीर्षक में संस्था का नाम नहीं मिला, कृपया इसे भरें</string>
+    <string name="review_enter_city">PIN कोड के ऊपर शहर नहीं मिला, कृपया इसे जोड़ें</string>
+    <string name="review_enter_description">विवरण पढ़ा नहीं जा सका, कृपया इसे भरें</string>
+    <string name="review_enter_quantity">मात्रा पढ़ी नहीं जा सकी, कृपया इसे भरें</string>
+    <string name="review_enter_rate">दर पढ़ी नहीं जा सकी, कृपया इसे भरें</string>
+
+    <!-- State from the PIN code -->
+    <string name="review_state_searching">PIN %1$s का राज्य ढूँढा जा रहा है…</string>
+    <string name="review_state_pin_unclear">PO पर PIN कोड साफ़ नहीं है। कृपया राज्य चुनें।</string>
+    <string name="review_state_from_pin">PIN %1$s से चुना गया। कृपया जाँचें।</string>
+    <string name="review_state_other_city">PIN %1$s, %2$s, %3$s में है, लेकिन पते में %4$s लिखा है। कृपया राज्य चुनें।</string>
+    <string name="review_state_conflict">PIN %1$s एक से ज़्यादा राज्यों में है (%2$s)। कृपया राज्य चुनें।</string>
+    <string name="review_state_not_found">PIN %1$s के लिए कोई राज्य नहीं मिला। कृपया राज्य चुनें।</string>
+    <string name="review_state_unavailable">राज्य का पता नहीं लगाया जा सका। कृपया राज्य चुनें।</string>
+
+    <!-- Warnings about the whole PO -->
+    <string name="review_warn_mixed_gst">आइटमों की GST दरें अलग-अलग हैं, लेकिन एक इनवॉइस में एक ही दर हो सकती है। अलग-अलग इनवॉइस बनाएँ या एक दर चुनें।</string>
+    <string name="review_warn_gst_unavailable">PO की GST दर (%1$s%%) इनवॉइस फ़ॉर्म में उपलब्ध नहीं है।</string>
+    <string name="review_warn_page_unreadable">पेज %1$s पढ़ना मुश्किल है, इसलिए कुछ जानकारी छूट सकती है। वापस जाकर इसकी फ़ोटो फिर से लें।</string>
+    <string name="review_warn_missing_pages">इस PO में %1$s पेज हैं, लेकिन केवल %2$s स्कैन हुए हैं। बाकी पेजों का विवरण शामिल नहीं है।</string>
+    <string name="review_warn_other_supplier">यह PO %1$s के नाम पर है, लेकिन इनवॉइस %2$s की ओर से जारी होगा।</string>
+    <string name="review_warn_no_items">कोई आइटम पढ़ा नहीं जा सका। कृपया उन्हें खुद जोड़ें।</string>
+    <string name="review_warn_total">टैक्स सहित आइटमों का कुल ₹%1$s है, लेकिन PO का कुल ₹%2$s है। मात्रा, दर और टैक्स जाँचें।</string>
+    <string name="review_warn_rows">आइटमों की पंक्तियाँ अलग करना मुश्किल था। जाँचें कि हर आइटम एक ही बार आया है।</string>
+
+    <!-- Doubts about one value -->
+    <string name="review_note_total">हिसाब किए गए कुल से मेल नहीं खाता</string>
+    <string name="review_note_amount">मात्रा × दर छपी हुई राशि से मेल नहीं खाता</string>
+    <string name="review_note_digit_unclear">एक अंक साफ़ नहीं था, कृपया जाँचें</string>
+    <string name="review_note_two_parts">नंबर दो हिस्सों में पढ़ा गया, कृपया जाँचें</string>
+    <string name="review_note_char_as_digit">एक अस्पष्ट अक्षर को अंक माना गया, कृपया जाँचें</string>
+    <string name="review_note_char_before">नंबर से पहले का एक अक्षर साफ़ नहीं था, कृपया जाँचें</string>
+    <string name="review_note_same_as_tender">यह टेंडर नंबर जैसा ही है, कृपया जाँचें</string>
+    <string name="review_note_letter_or_digit">कोई अक्षर गलत पढ़ा गया अंक हो सकता है, कृपया जाँचें</string>
+    <string name="review_note_amount_in_words">शब्दों में लिखी राशि %1$s है, कृपया जाँचें</string>
+    <string name="review_note_heading_unclear">PO का शीर्षक साफ़ नहीं था, कृपया जाँचें</string>
+    <string name="review_note_many_organisations">शीर्षक में एक से ज़्यादा संस्थाओं के नाम हैं, कृपया जाँचें</string>
+    <string name="review_note_two_lines">नाम दो पंक्तियों में है, कृपया जाँचें</string>
+    <string name="review_note_gstin_check">GSTIN का जाँच अंक मेल नहीं खाता</string>
+    <string name="review_note_city_no_pin">शहर के साथ PIN कोड नहीं है, कृपया जाँचें</string>
+    <string name="review_note_many_designations">PO पर अलग-अलग पदों के हस्ताक्षर हैं, कृपया जाँचें</string>
+    <string name="review_note_not_designation">यह शायद पद नहीं है, कृपया जाँचें</string>
+    <string name="review_note_also_read">इसे %1$s भी पढ़ा गया, कृपया जाँचें</string>
+    <string name="review_note_also_read_two">इसे %1$s या %2$s भी पढ़ा गया, कृपया जाँचें</string>
+
+    <!-- Details of a PO -->
+    <string name="po_field_reference">PO संदर्भ</string>
+    <string name="po_field_tender_number">टेंडर नंबर</string>
+    <string name="po_field_contract_number">अनुबंध नंबर</string>
+    <string name="po_field_type">PO का प्रकार</string>
+    <string name="po_field_order_status">ऑर्डर की स्थिति</string>
+    <string name="po_field_delivery_date">डिलीवरी की तारीख</string>
+    <string name="po_field_gst_rate" formatted="false">GST दर (%)</string>
+    <string name="po_field_discount">छूट</string>
+    <string name="po_field_cgst">CGST</string>
+    <string name="po_field_sgst">SGST</string>
+    <string name="po_field_igst">IGST</string>
+    <string name="po_field_freight">माल भाड़ा</string>
+    <string name="po_field_other_charges">अन्य शुल्क</string>
+    <string name="po_field_total_value">ऑर्डर की कुल राशि</string>
+    <string name="po_field_organisation">संस्था</string>
+    <string name="po_field_payment_terms">भुगतान की शर्तें</string>
+    <string name="po_field_delivery_terms">डिलीवरी की शर्तें</string>
+    <string name="po_field_inspection_agency">निरीक्षण एजेंसी</string>
+    <string name="po_field_warranty">वारंटी अवधि</string>
+    <string name="po_field_security_deposit">सुरक्षा जमा</string>
+    <string name="po_field_signed_by">डिजिटल हस्ताक्षरकर्ता</string>
+    <string name="po_field_signer_designation">हस्ताक्षरकर्ता का पद</string>
+    <string name="po_field_signature_date">हस्ताक्षर की तारीख</string>
+</resources>

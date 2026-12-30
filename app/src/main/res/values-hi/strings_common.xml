@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="language">भाषा</string>
+    <string name="language_english">अंग्रेज़ी (English)</string>
+    <string name="language_hindi">हिन्दी</string>
+    <string name="action_back">वापस</string>
+    <string name="action_cancel">रद्द करें</string>
+    <string name="action_update">अपडेट करें</string>
+    <string name="action_expand">खोलें</string>
+    <string name="action_collapse">बंद करें</string>
+    <string name="action_edit_named">%1$s संपादित करें</string>
+    <string name="action_remove_named">%1$s हटाएँ</string>
+
+    <!-- Fields used on more than one screen -->
+    <string name="field_address">पता</string>
+    <string name="field_description">विवरण</string>
+    <string name="field_gstin">GSTIN</string>
+    <string name="field_hsn_sac">HSN / SAC</string>
+    <string name="field_phone">फ़ोन</string>
+    <string name="field_po_date">PO की तारीख</string>
+    <string name="field_po_number">PO नंबर</string>
+    <string name="field_quantity">मात्रा</string>
+    <string name="field_rate">दर</string>
+    <string name="field_state">राज्य</string>
+    <string name="field_state_placeholder">राज्य चुनें</string>
+    <string name="field_unit">इकाई</string>
+    <string name="gst_rate">GST दर</string>
+    <string name="purchase_order">खरीद आदेश (PO)</string>
+    <string name="buyer_name">खरीदार का नाम</string>
+    <string name="consignee_name">प्राप्तकर्ता का नाम</string>
+</resources>

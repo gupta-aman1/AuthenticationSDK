@@ -1,5 +1,7 @@
 package com.example.jmd.features.poscan.extraction
 
+import com.example.core.localization.UiText
+import com.example.jmd.R
 import com.example.jmd.features.poscan.domain.Extracted
 import com.example.jmd.features.poscan.domain.FieldStatus
 import com.example.jmd.features.poscan.domain.OcrBox
@@ -121,13 +123,13 @@ class PartyExtractor(
 
         val gstin = match(lines, PoValues.GSTIN)?.let {
             if (PoValues.isValidGstin(it.value)) it
-            else it.flag(FieldStatus.INVALID, "GSTIN check digit does not match")
+            else it.flag(FieldStatus.INVALID, UiText(R.string.review_note_gstin_check))
         }
 
         return PoParty(
             name = nameLine?.let { it.extractAll(it.text.trim(' ', ',', '.', ':')) },
             address = addressLines.takeIf { it.isNotEmpty() }?.let(::joined),
-            city = cityOfPin(body) ?: city(addressLines)?.flag(FieldStatus.REVIEW, "No PIN code beside the city, please check"),
+            city = cityOfPin(body) ?: city(addressLines)?.flag(FieldStatus.REVIEW, UiText(R.string.review_note_city_no_pin)),
             state = state(addressLines, gstin),
             pin = match(addressLines, PIN),
             gstin = gstin,

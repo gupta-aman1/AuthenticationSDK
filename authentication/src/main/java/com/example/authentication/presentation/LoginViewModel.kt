@@ -1,10 +1,13 @@
 package com.example.authentication.presentation
 
+import android.util.Log
 import androidx.compose.runtime.mutableStateOf
 
+import com.example.authentication.R
 import com.example.authentication.model.LoginRequest
 import com.example.authentication.repository.LoginRepository
 import com.example.core.base.BaseViewModel
+import com.example.core.localization.UiText
 import com.example.core.network.ApiResult
 import com.example.core.states.UiEvent
 import com.example.core.states.UiState
@@ -28,18 +31,23 @@ class LoginViewModel @Inject constructor(
     private val _event = MutableSharedFlow<UiEvent>()
     val event = _event.asSharedFlow()
 
+    private companion object {
+        const val TAG = "LoginViewModel"
+    }
+
     fun login(email: String, password: String) {
 
         // ✅ BUSINESS VALIDATION
         if (email.isBlank() || password.isBlank()) {
-            _state.value = UiState(error = "Email and password cannot be empty")
+            _state.value = UiState(error = UiText(R.string.login_error_empty))
             return
         }
 
         // ✅ SINGLE coroutine entry point
         launchSafe(
             onError = { message ->
-                _state.value = UiState(error = message)
+                Log.e(TAG, "Login failed: $message")
+                _state.value = UiState(error = UiText(R.string.login_error_unexpected))
             }
         ) {
             _state.value = UiState(isLoading = true)
@@ -52,7 +60,12 @@ class LoginViewModel @Inject constructor(
                 }
 
                 is ApiResult.Error -> {
-                    _state.value = UiState(error = result.message)
+                    Log.e(TAG, "Login failed: ${result.message}")
+                    _state.value = UiState(
+                        error = UiText(
+                            if (result.isNetworkError) R.string.login_error_network else R.string.login_error_failed
+                        )
+                    )
                 }
                 else->
                 {

@@ -64,6 +64,14 @@ android {
         compose = true
     }
 
+    // The language is selected inside the app, so every phone needs all of them.
+    // By default Play installs only the languages the phone itself is set to.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"

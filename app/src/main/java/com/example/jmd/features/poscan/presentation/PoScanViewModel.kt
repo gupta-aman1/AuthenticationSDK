@@ -4,8 +4,11 @@ import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.localization.UiText
+import com.example.core.localization.label
 import com.example.core.model.StateModel
 import com.example.core.states.StateRepository
+import com.example.jmd.R
 import com.example.jmd.features.invoice.domain.repository.InvoiceRepository
 import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
 import com.example.jmd.features.poscan.domain.PoDocument
@@ -77,7 +80,7 @@ class PoScanViewModel @Inject constructor(
     private val _state = MutableStateFlow(PoScanState())
     val state = _state.asStateFlow()
 
-    private val _messages = Channel<String>(Channel.BUFFERED)
+    private val _messages = Channel<UiText>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
 
     /** Full-size images are large, so only one is ever handled at a time. */
@@ -94,14 +97,14 @@ class PoScanViewModel @Inject constructor(
     fun onCaptured(file: File) {
         if (state.value.pages.size >= MAX_PAGES) {
             file.delete()
-            showMessage("Up to $MAX_PAGES pages can be scanned.")
+            showMessage(UiText(R.string.scan_error_max_pages, MAX_PAGES))
             return
         }
         addPage(file)
         show(ScanStage.PAGES)
     }
 
-    fun onCaptureFailed() = showMessage("The photo could not be taken. Please try again.")
+    fun onCaptureFailed() = showMessage(UiText(R.string.scan_error_photo))
 
     fun onFilesChosen(uris: List<Uri>) {
 
@@ -113,16 +116,16 @@ class PoScanViewModel @Inject constructor(
             try {
                 for (uri in uris) {
                     val room = MAX_PAGES - state.value.pages.size
-                    if (room <= 0) throw ImportException("Up to $MAX_PAGES pages can be scanned.")
+                    if (room <= 0) throw ImportException(UiText(R.string.scan_error_max_pages, MAX_PAGES))
                     withContext(Dispatchers.IO) { imageLock.withLock { files.import(uri, room) } }.forEach(::addPage)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ImportException) {
-                showMessage(e.message!!)
+                showMessage(e.text)
             } catch (e: Exception) {
                 logFailure("Import", e)
-                showMessage("The file could not be read.")
+                showMessage(UiText(R.string.scan_error_file))
             } finally {
                 _state.update { it.copy(isImporting = false) }
             }
@@ -148,13 +151,13 @@ class PoScanViewModel @Inject constructor(
                     imageLock.withLock { images.process(page.original, page.processed, page.isCropped) }
                 }
                 updatePage(id) { it.copy(isPreparing = false, issues = issues, version = it.version + 1) }
-                issues.firstOrNull()?.let { showMessage(it.message) }
+                issues.firstOrNull()?.let { showMessage(UiText(it.message)) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 logFailure("Page clean-up", e)
                 removePage(id)
-                showMessage("This image is damaged and could not be read.")
+                showMessage(UiText(R.string.scan_error_image_damaged))
             }
         }
     }
@@ -178,7 +181,7 @@ class PoScanViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 logFailure("Rotate", e)
-                showMessage("The page could not be rotated.")
+                showMessage(UiText(R.string.scan_error_rotate))
             }
             updatePage(id) { it.copy(isPreparing = false, version = it.version + 1) }
         }
@@ -223,7 +226,7 @@ class PoScanViewModel @Inject constructor(
                 }
 
                 if (reading.pages.all { it.words.isEmpty() }) {
-                    showMessage("No text was found. Please retake the photo.")
+                    showMessage(UiText(R.string.scan_error_no_text))
                     show(ScanStage.PAGES)
                     return@launch
                 }
@@ -240,7 +243,7 @@ class PoScanViewModel @Inject constructor(
                     reading.document,
                     found.copy(
                         warnings = unreadable.map {
-                            "Page ${it.number} is hard to read, so values may be missing. Go back and retake it."
+                            UiText(R.string.review_warn_page_unreadable, it.number)
                         } + found.warnings
                     )
                 )
@@ -248,13 +251,13 @@ class PoScanViewModel @Inject constructor(
                 findBuyerState()
 
             } catch (e: TimeoutCancellationException) {
-                showMessage("Reading the PO took too long. Please try again.")
+                showMessage(UiText(R.string.scan_error_timeout))
                 show(ScanStage.PAGES)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 logFailure("OCR", e)
-                showMessage("The PO could not be read. Please try again.")
+                showMessage(UiText(R.string.scan_error_reading))
                 show(ScanStage.PAGES)
             }
         }
@@ -312,9 +315,9 @@ class PoScanViewModel @Inject constructor(
                 state = null,
                 isStateFromPin = false,
                 stateNote = when {
-                    canSearch -> "Finding the state of PIN $pin…"
+                    canSearch -> UiText(R.string.review_state_searching, pin)
                     pin.isBlank() -> null
-                    else -> "The PIN code on the PO is not clear. Please select the state."
+                    else -> UiText(R.string.review_state_pin_unclear)
                 }
             )
         }
@@ -331,20 +334,22 @@ class PoScanViewModel @Inject constructor(
             // The address is "ORGANISATION, CITY".
             val city = address.value.substringAfterLast(',', "").trim()
             if (city.isEmpty() || result.covers(city)) {
-                copy(state = result.state, isStateFromPin = true, stateNote = "Selected from PIN $pin. Please check.")
+                copy(state = result.state, isStateFromPin = true, stateNote = UiText(R.string.review_state_from_pin, pin))
             } else {
                 copy(
-                    stateNote = "PIN $pin is in ${result.district}, ${result.state.stateName}, but the address says $city. " +
-                            "Please select the state."
+                    stateNote = UiText(
+                        R.string.review_state_other_city,
+                        pin, result.district, result.state.label ?: result.state.stateName, city
+                    )
                 )
             }
         }
 
         is StateLookup.Conflicting ->
-            copy(stateNote = "PIN $pin is in more than one state (${result.stateNames.joinToString()}). Please select it.")
+            copy(stateNote = UiText(R.string.review_state_conflict, pin, result.stateNames.joinToString()))
 
-        StateLookup.NotFound -> copy(stateNote = "No state was found for PIN $pin. Please select it.")
-        StateLookup.Unavailable -> copy(stateNote = "The state could not be looked up. Please select it.")
+        StateLookup.NotFound -> copy(stateNote = UiText(R.string.review_state_not_found, pin))
+        StateLookup.Unavailable -> copy(stateNote = UiText(R.string.review_state_unavailable))
     }
 
     private fun updateBuyer(change: (ReviewParty) -> ReviewParty) =
@@ -416,7 +421,7 @@ class PoScanViewModel @Inject constructor(
         current.copy(pages = current.pages.map { if (it.id == id) change(it) else it })
     }
 
-    private fun showMessage(message: String) {
+    private fun showMessage(message: UiText) {
         _messages.trySend(message)
     }
 

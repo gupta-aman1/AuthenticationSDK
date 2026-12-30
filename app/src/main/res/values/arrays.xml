@@ -1,7 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Naya charge type jodne ke liye bas yahan ek item add karein. Bill ke saath naam hi save hota hai. -->
-    <string-array name="additional_charge_types">
+    <!--
+        Saved and printed on the bill, so always in English and never translated.
+        To add a type, add it here and at the same position in additional_charge_type_names
+        in values and values-hi.
+    -->
+    <string-array name="additional_charge_types" translatable="false">
+        <item>FREIGHT</item>
+        <item>PACKAGING</item>
+        <item>INSURANCE</item>
+        <item>HANDLING</item>
+        <item>TRANSPORTATION</item>
+        <item>LOADING / UNLOADING</item>
+        <item>OTHER</item>
+    </string-array>
+
+    <!-- Shown on the screen for the types above, in the same order. -->
+    <string-array name="additional_charge_type_names">
         <item>FREIGHT</item>
         <item>PACKAGING</item>
         <item>INSURANCE</item>

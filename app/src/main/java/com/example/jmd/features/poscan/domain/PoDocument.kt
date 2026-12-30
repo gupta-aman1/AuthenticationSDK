@@ -1,5 +1,9 @@
 package com.example.jmd.features.poscan.domain
 
+import androidx.annotation.StringRes
+import com.example.core.localization.UiText
+import com.example.jmd.R
+
 enum class FieldStatus { OK, REVIEW, INVALID }
 
 /** One value read from the PO, with where it came from and how far to trust it. */
@@ -10,11 +14,11 @@ data class Extracted(
     val box: OcrBox?,
     val evidence: String,
     val status: FieldStatus = if (confidence >= REVIEW_BELOW) FieldStatus.OK else FieldStatus.REVIEW,
-    val note: String? = null,
+    val note: UiText? = null,
     /** The PO prints this value a second time, in words, and both agree. */
     val isConfirmed: Boolean = false
 ) {
-    fun flag(status: FieldStatus, note: String) = copy(status = status, note = note)
+    fun flag(status: FieldStatus, note: UiText) = copy(status = status, note = note)
 
     fun confirm() = copy(status = FieldStatus.OK, note = null, isConfirmed = true)
 
@@ -23,33 +27,33 @@ data class Extracted(
     }
 }
 
-enum class PoField(val label: String) {
-    PO_NUMBER("PO Number"),
-    PO_DATE("PO Date"),
-    PO_REFERENCE("PO Reference"),
-    TENDER_NUMBER("Tender Number"),
-    CONTRACT_NUMBER("Contract Number"),
-    PO_TYPE("PO Type"),
-    ORDER_STATUS("Order Status"),
-    DELIVERY_DATE("Delivery Date"),
-    GST_RATE("GST Rate (%)"),
-    TAXABLE_AMOUNT("Taxable Amount"),
-    DISCOUNT("Discount"),
-    CGST("CGST"),
-    SGST("SGST"),
-    IGST("IGST"),
-    FREIGHT("Freight Charges"),
-    OTHER_CHARGES("Other Charges"),
-    TOTAL_VALUE("Total Order Value"),
-    ORGANISATION("Organisation"),
-    PAYMENT_TERMS("Payment Terms"),
-    DELIVERY_TERMS("Delivery Terms"),
-    INSPECTION_AGENCY("Inspection Agency"),
-    WARRANTY("Warranty Period"),
-    SECURITY_DEPOSIT("Security Deposit"),
-    SIGNED_BY("Digitally Signed By"),
-    SIGNER_DESIGNATION("Signature Designation"),
-    SIGNATURE_DATE("Signature Date")
+enum class PoField(@param:StringRes val label: Int) {
+    PO_NUMBER(R.string.field_po_number),
+    PO_DATE(R.string.field_po_date),
+    PO_REFERENCE(R.string.po_field_reference),
+    TENDER_NUMBER(R.string.po_field_tender_number),
+    CONTRACT_NUMBER(R.string.po_field_contract_number),
+    PO_TYPE(R.string.po_field_type),
+    ORDER_STATUS(R.string.po_field_order_status),
+    DELIVERY_DATE(R.string.po_field_delivery_date),
+    GST_RATE(R.string.po_field_gst_rate),
+    TAXABLE_AMOUNT(R.string.taxable_amount),
+    DISCOUNT(R.string.po_field_discount),
+    CGST(R.string.po_field_cgst),
+    SGST(R.string.po_field_sgst),
+    IGST(R.string.po_field_igst),
+    FREIGHT(R.string.po_field_freight),
+    OTHER_CHARGES(R.string.po_field_other_charges),
+    TOTAL_VALUE(R.string.po_field_total_value),
+    ORGANISATION(R.string.po_field_organisation),
+    PAYMENT_TERMS(R.string.po_field_payment_terms),
+    DELIVERY_TERMS(R.string.po_field_delivery_terms),
+    INSPECTION_AGENCY(R.string.po_field_inspection_agency),
+    WARRANTY(R.string.po_field_warranty),
+    SECURITY_DEPOSIT(R.string.po_field_security_deposit),
+    SIGNED_BY(R.string.po_field_signed_by),
+    SIGNER_DESIGNATION(R.string.po_field_signer_designation),
+    SIGNATURE_DATE(R.string.po_field_signature_date)
 }
 
 data class PoParty(
@@ -84,5 +88,5 @@ data class PoDocument(
     /** Total from a footer such as "Page 1/3". */
     val printedPageCount: Int? = null,
     /** Document-level problems the user should read before continuing. */
-    val warnings: List<String> = emptyList()
+    val warnings: List<UiText> = emptyList()
 )

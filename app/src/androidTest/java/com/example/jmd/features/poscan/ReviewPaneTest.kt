@@ -10,7 +10,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.core.localization.UiText
 import com.example.core.states.StateRepository
+import com.example.jmd.R
 import com.example.jmd.features.poscan.domain.Extracted
 import com.example.jmd.features.poscan.domain.PoDocument
 import com.example.jmd.features.poscan.domain.PoField
@@ -43,7 +45,7 @@ class ReviewPaneTest {
                     fields = mapOf(PoField.PO_NUMBER to read("4500118", confidence = 0.45f)),
                     buyer = PoParty(name = read("Acme Fabricators")),
                     items = listOf(PoItem(description = read("Flat bar"), quantity = read("20"), rate = read("50"))),
-                    warnings = listOf("This PO has 3 pages, but only 1 scanned.")
+                    warnings = listOf(UiText(R.string.review_warn_no_items))
                 ),
                 states
             )
@@ -66,7 +68,7 @@ class ReviewPaneTest {
             }
         }
 
-        compose.onNodeWithText("This PO has 3 pages, but only 1 scanned.").assertIsDisplayed()
+        compose.onNodeWithText("No items could be read. Please add them manually.").assertIsDisplayed()
         compose.onNodeWithText("Please check (45% sure)").assertIsDisplayed()
 
         compose.onNodeWithText("4500118").performTextReplacement("PO 4500119")

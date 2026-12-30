@@ -3,10 +3,13 @@ package com.example.jmd.features.poscan
 import android.net.Uri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.example.core.localization.UiText
 import com.example.core.network.ApiResult
 import com.example.core.states.StateRepository
 import com.example.jmd.MainDispatcherRule
+import com.example.jmd.R
 import com.example.jmd.database.entity.AppDatabase
+import com.example.jmd.doubles.inEnglish
 import com.example.jmd.features.invoice.data.repository.InvoiceRepositoryImpl
 import com.example.jmd.features.invoice.domain.repository.InvoiceRepository
 import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
@@ -82,7 +85,7 @@ class PoScanViewModelTest {
     private suspend fun waitFor(condition: (PoScanState) -> Boolean) =
         withTimeout(10_000) { viewModel.state.first(condition) }
 
-    private suspend fun message() = withTimeout(10_000) { viewModel.messages.first() }
+    private suspend fun message() = withTimeout(10_000) { viewModel.messages.first() }.inEnglish()
 
     private suspend fun capturePage() {
         viewModel.onCaptured(folder.newFile())
@@ -147,12 +150,12 @@ class PoScanViewModelTest {
         capturePage()
 
         assertThat(viewModel.state.value.pages.single().issues).containsExactly(ScanIssue.BLURRY)
-        assertThat(message()).isEqualTo(ScanIssue.BLURRY.message)
+        assertThat(message()).isEqualTo(UiText(ScanIssue.BLURRY.message).inEnglish())
     }
 
     @Test
     fun `a damaged PDF shows its own message`() = runBlocking<Unit> {
-        every { files.import(any(), any()) } throws ImportException("This PDF is damaged and could not be read.")
+        every { files.import(any(), any()) } throws ImportException(UiText(R.string.scan_error_pdf_damaged))
 
         viewModel.onFilesChosen(listOf(Uri.parse("content://po")))
 
@@ -183,7 +186,7 @@ class PoScanViewModelTest {
         viewModel.process()
 
         val review = waitFor { it.stage == ScanStage.REVIEW }.review!!
-        assertThat(review.warnings.first()).contains("Page 1 is hard to read")
+        assertThat(review.warnings.first().inEnglish()).contains("Page 1 is hard to read")
         assertThat(review.buyer.name.needsReview).isTrue()
     }
 
@@ -241,7 +244,7 @@ class PoScanViewModelTest {
 
     /** The lookup starts just after the review opens. */
     private suspend fun waitForNote(text: String) =
-        waitFor { it.stage == ScanStage.REVIEW && it.review?.buyer?.stateNote.orEmpty().contains(text) }
+        waitFor { it.stage == ScanStage.REVIEW && it.review?.buyer?.stateNote?.inEnglish().orEmpty().contains(text) }
 
     @Test
     fun `the state of the PIN code is selected and the address stays the same`() = runBlocking<Unit> {
@@ -342,7 +345,7 @@ class PoScanViewModelTest {
         listOf("2", "20800", "008004", "2080045").forEach(::enterPin)
         coVerify(exactly = 0) { stateFinder.find(any()) }
         assertThat(buyer.state).isNull()
-        assertThat(buyer.stateNote).contains("PIN code on the PO is not clear")
+        assertThat(buyer.stateNote?.inEnglish()).contains("PIN code on the PO is not clear")
     }
 
     @Test

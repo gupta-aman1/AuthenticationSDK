@@ -8,6 +8,7 @@ import com.example.core.states.StateRepository
 import com.example.core.states.UiEvent
 import com.example.jmd.MainDispatcherRule
 import com.example.jmd.database.entity.AppDatabase
+import com.example.jmd.doubles.inEnglish
 import com.example.jmd.features.invoice.data.mapper.InvoiceMapper
 import com.example.jmd.features.invoice.data.repository.InvoiceRepositoryImpl
 import com.example.jmd.features.invoice.domain.InvoiceValidator
@@ -60,7 +61,7 @@ class MandatoryFieldsTest {
 
     private val complete = InvoiceFormState(
         customer = CustomerFormState(
-            name = "AMM", address = "RAILWAY, KANPUR", state = up,
+            name = "AMM", address = "RAILWAY, KANPUR", gstin = "09AAACJ1234A1Z9", state = up,
             consigneeState = ConsigneeFormState(
                 Consgineename = "STORES", Consigneeaddress = "PATNA", Consigneestate = bihar
             )
@@ -84,7 +85,7 @@ class MandatoryFieldsTest {
 
     private fun test(body: suspend TestScope.() -> Unit) = runTest(mainDispatcherRule.dispatcher) { body() }
 
-    private fun missing(form: InvoiceFormState) = InvoiceValidator.validate(form).map { it.label }
+    private fun missing(form: InvoiceFormState) = InvoiceValidator.validate(form).map { it.label.inEnglish() }
 
     private fun InvoiceFormState.buyer(change: CustomerFormState.() -> CustomerFormState) =
         copy(customer = customer.change())
@@ -103,6 +104,7 @@ class MandatoryFieldsTest {
     fun `a complete bill has no problems`() {
         assertThat(missing(complete)).isEmpty()
         assertThat(missing(complete.po(number = " 4500118 "))).isEmpty()
+        assertThat(missing(complete.buyer { copy(gstin = " 09aaacj1234a1z9 ") })).isEmpty()
         listOf(5, 12, 18, 28).forEach { assertThat(missing(complete.copy(selectedTax = it))).isEmpty() }
         assertThat(missing(complete.second(pipe.copy(qty = 0.5, price = 0.01)))).isEmpty()
     }
@@ -115,6 +117,12 @@ class MandatoryFieldsTest {
             complete.po(date = "") to "PO Date",
             complete.po(date = "31/2/2025") to "PO Date (not valid)",
             complete.po(date = "19-Jun-25") to "PO Date (not valid)",
+            complete.buyer { copy(gstin = " ") } to "Buyer GSTIN",
+            complete.buyer { copy(gstin = "09AAACJ1234A1Z") } to "Buyer GSTIN (not valid)",
+            complete.buyer { copy(gstin = "09AAACJ1234A1Z91") } to "Buyer GSTIN (not valid)",
+            complete.buyer { copy(gstin = "AAAAAAAAAAAAAAA") } to "Buyer GSTIN (not valid)",
+            // One wrong character, caught by the check digit.
+            complete.buyer { copy(gstin = "09AAACJ1234A1ZA") } to "Buyer GSTIN (not valid)",
             complete.buyer { copy(name = "  ") } to "Buyer Name",
             complete.buyer { copy(address = "\n ") } to "Buyer Address",
             complete.buyer { copy(state = null) } to "Buyer State",
@@ -158,6 +166,7 @@ class MandatoryFieldsTest {
     /** Types the bill in by hand. */
     private fun manual(form: InvoiceFormState) = InvoiceViewModel(StateRepository(), repository).apply {
         val customer = form.customer
+        onCustomerGstinChange(customer.gstin)
         onCustomerNameChange(customer.name)
         onCustomerAddressChange(customer.address)
         customer.state?.let(::onCustomerStateSelected)
@@ -215,7 +224,7 @@ class MandatoryFieldsTest {
             val before = saved().size
 
             viewModel.onNextClick()
-            assertThat(viewModel.missingFields.map { it.label }).containsExactly(
+            assertThat(viewModel.missingFields.map { it.label.inEnglish() }).containsExactly(
                 "Buyer State", "PO Date", "Item 2 – HSN/SAC", "GST Rate (all items)"
             ).inOrder()
             assertThat(viewModel.highlightedProblems).isEmpty()
@@ -226,20 +235,20 @@ class MandatoryFieldsTest {
 
             assertThat(viewModel.missingFields).isEmpty()
             assertThat(viewModel.formState).isEqualTo(entered.copy(step = InvoiceStep.CUSTOMER))
-            assertThat(viewModel.problemToShow?.label).isEqualTo("Buyer State")
+            assertThat(viewModel.problemToShow?.label?.inEnglish()).isEqualTo("Buyer State")
             assertThat(viewModel.highlightedProblems).hasSize(4)
             assertThat(saved()).hasSize(before)
 
             // Corrects one field per step; the others stay marked.
             viewModel.onCustomerStateSelected(up)
-            assertThat(viewModel.highlightedProblems.map { it.label }).doesNotContain("Buyer State")
+            assertThat(viewModel.highlightedProblems.map { it.label.inEnglish() }).doesNotContain("Buyer State")
             viewModel.onNextClick()
             viewModel.onEvent(InvoiceFormEvent.PoDateChanged("1/7/2025"))
             viewModel.onNextClick()
             viewModel.updateItem(1, pipe)
 
             viewModel.onNextClick()
-            assertThat(viewModel.missingFields.map { it.label }).containsExactly("GST Rate (all items)")
+            assertThat(viewModel.missingFields.map { it.label.inEnglish() }).containsExactly("GST Rate (all items)")
             viewModel.fillMissingFields()
             assertThat(viewModel.formState.step).isEqualTo(InvoiceStep.ITEMS)
 
@@ -263,7 +272,7 @@ class MandatoryFieldsTest {
         val before = saved().size
 
         viewModel.onNextClick()
-        assertThat(viewModel.missingFields).hasSize(12)
+        assertThat(viewModel.missingFields).hasSize(13)
         repeat(3) { viewModel.generateAnyway() }
         repeat(2) { viewModel.onNextClick() }
         advanceUntilIdle()
@@ -292,7 +301,7 @@ class MandatoryFieldsTest {
     fun `a bill without items can also be saved when the user insists`() =
         inBothFlows(complete.copy(items = emptyList())) { viewModel, _ ->
             viewModel.onNextClick()
-            assertThat(viewModel.missingFields.map { it.label }).containsExactly("Items (no item added)")
+            assertThat(viewModel.missingFields.map { it.label.inEnglish() }).containsExactly("Items (no item added)")
             viewModel.generateAnyway()
             advanceUntilIdle()
 
@@ -345,7 +354,7 @@ class MandatoryFieldsTest {
         edit.nextStep()
         edit.onNextClick()
 
-        assertThat(edit.missingFields.map { it.label }).containsExactly(
+        assertThat(edit.missingFields.map { it.label.inEnglish() }).containsExactly(
             "Buyer State", "PO Date", "Item 2 – HSN/SAC", "GST Rate (all items)"
         ).inOrder()
     }

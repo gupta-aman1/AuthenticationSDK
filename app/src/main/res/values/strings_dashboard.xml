@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_greeting">Hello 👋</string>
+    <string name="dashboard_title">Dashboard</string>
+    <string name="dashboard_financial_year">FY %1$s</string>
+    <string name="dashboard_total_business">Total Business</string>
+    <string name="dashboard_total_invoices">Total Invoices</string>
+    <string name="dashboard_this_month">This Month</string>
+    <string name="dashboard_quick_actions">Quick Actions</string>
+    <string name="dashboard_create_invoice_hint">Make a new bill</string>
+    <string name="dashboard_scan_po">Create Invoice – Automated by Scanning PO</string>
+    <string name="dashboard_scan_po_hint">Scan the PO and the form fills itself</string>
+    <string name="dashboard_view_invoices">View Invoices</string>
+    <string name="dashboard_no_invoices">No invoices yet</string>
+    <plurals name="dashboard_saved_invoices">
+        <item quantity="one">%1$s saved invoice</item>
+        <item quantity="other">%1$s saved invoices</item>
+    </plurals>
+    <string name="dashboard_recent_invoices">Recent Invoices</string>
+</resources>

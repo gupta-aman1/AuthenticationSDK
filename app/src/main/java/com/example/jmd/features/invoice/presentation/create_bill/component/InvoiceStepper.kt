@@ -25,15 +25,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.jmd.R
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceStep
 
 private val STEPS = listOf(
-    InvoiceStep.CUSTOMER to "Customer",
-    InvoiceStep.ORDER_DETAILS to "Order",
-    InvoiceStep.ITEMS to "Items"
+    InvoiceStep.CUSTOMER to R.string.invoice_step_customer,
+    InvoiceStep.ORDER_DETAILS to R.string.invoice_step_order,
+    InvoiceStep.ITEMS to R.string.invoice_step_items
 )
 
 @Composable
@@ -53,7 +55,7 @@ fun InvoiceStepper(current: InvoiceStep) {
         ) {
 
             Text(
-                text = "Step ${currentIndex + 1} of ${STEPS.size}",
+                text = stringResource(R.string.invoice_step_progress, currentIndex + 1, STEPS.size),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -66,7 +68,7 @@ fun InvoiceStepper(current: InvoiceStep) {
 
                     StepNode(
                         index = index,
-                        title = title,
+                        title = stringResource(title),
                         currentIndex = currentIndex,
                         modifier = Modifier.weight(1f)
                     )

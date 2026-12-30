@@ -6,6 +6,7 @@ import kotlinx.coroutines.launch
 
 abstract class BaseViewModel : ViewModel() {
 
+    /** @param onError receives the technical reason, which is for the log and not for the user */
     protected fun launchSafe(
         onError: (String) -> Unit = {},
         block: suspend () -> Unit

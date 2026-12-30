@@ -8,10 +8,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.core.localization.asString
+import com.example.jmd.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -23,7 +26,7 @@ fun ProfileScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Profile") }
+                title = { Text(stringResource(R.string.profile_title)) }
             )
         }
     ) { paddingValues ->
@@ -79,9 +82,9 @@ fun ProfileScreen(
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            InfoRow(label = "Phone", value = profile.phone)
+                            InfoRow(label = stringResource(R.string.profile_phone), value = profile.phone)
                             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                            InfoRow(label = "Bio", value = profile.bio)
+                            InfoRow(label = stringResource(R.string.profile_bio), value = profile.bio)
                         }
                     }
 
@@ -91,14 +94,14 @@ fun ProfileScreen(
                         onClick = { viewModel.onEvent(ProfileEvent.Refresh) },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Refresh Data")
+                        Text(stringResource(R.string.profile_refresh))
                     }
                 }
             }
 
             if (state.error != null) {
                 Text(
-                    text = state.error,
+                    text = state.error.asString(),
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)

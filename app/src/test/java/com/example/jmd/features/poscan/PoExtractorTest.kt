@@ -1,5 +1,7 @@
 package com.example.jmd.features.poscan
 
+import com.example.core.localization.UiText
+import com.example.jmd.R
 import com.example.jmd.features.poscan.OcrFixtures.Line
 import com.example.jmd.features.poscan.OcrFixtures.extractor
 import com.example.jmd.features.poscan.OcrFixtures.page
@@ -78,8 +80,9 @@ class PoExtractorTest {
         val warnings = extractor.extract(listOf(OcrFixtures.railwayPage())).warnings
 
         assertThat(warnings).hasSize(2)
-        assertThat(warnings[0]).contains("3 pages")
-        assertThat(warnings[1]).contains("S K G PRODUCTS-KANPUR")
+        assertThat(warnings[0]).isEqualTo(UiText(R.string.review_warn_missing_pages, 3, 1))
+        assertThat(warnings[1].id).isEqualTo(R.string.review_warn_other_supplier)
+        assertThat(warnings[1].args.first().toString()).contains("S K G PRODUCTS-KANPUR")
     }
 
     @Test
@@ -226,6 +229,6 @@ class PoExtractorTest {
         val po = extractor.extract(listOf(page()))
 
         assertThat(po.fields).isEmpty()
-        assertThat(po.warnings.single()).contains("No items")
+        assertThat(po.warnings).containsExactly(UiText(R.string.review_warn_no_items))
     }
 }

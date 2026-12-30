@@ -1,6 +1,9 @@
 package com.example.jmd.features.poscan.presentation
 
+import androidx.annotation.StringRes
+import com.example.core.localization.UiText
 import com.example.core.model.StateModel
+import com.example.jmd.R
 import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceItem
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceTax
@@ -21,7 +24,7 @@ data class ReviewField(
     val value: String = "",
     val source: Extracted? = null,
     /** Shown while the field is empty, for values the user must then enter. */
-    val missingNote: String? = null
+    val missingNote: UiText? = null
 ) {
 
     val isEdited get() = value != source?.value.orEmpty()
@@ -33,7 +36,7 @@ data class ReviewField(
     fun edit(value: String) = copy(value = value)
 
     companion object {
-        fun of(source: Extracted?, missingNote: String? = null) =
+        fun of(source: Extracted?, missingNote: UiText? = null) =
             ReviewField(source?.value.orEmpty(), source, missingNote)
     }
 }
@@ -49,17 +52,17 @@ data class ReviewParty(
     /** False for a state printed on the PO, saved with a customer or chosen by the user. */
     val isStateFromPin: Boolean = false,
     /** Where the state came from, or why it must be selected by hand. */
-    val stateNote: String? = null
+    val stateNote: UiText? = null
 ) {
     // The PIN code is not on the screen, so it cannot be marked there.
     val needsReview get() = listOf(name, phone, address, gstin).any { it.needsReview }
 }
 
 /** Buyer details that can be copied from the consignee. */
-enum class BuyerLink(val label: String) {
-    GSTIN("Set as Buyer GSTIN"),
-    ADDRESS("Set as Buyer Address"),
-    STATE("Set as Buyer State");
+enum class BuyerLink(@param:StringRes val label: Int) {
+    GSTIN(R.string.review_link_gstin),
+    ADDRESS(R.string.review_link_address),
+    STATE(R.string.review_link_state);
 
     /** Null when nothing is entered. */
     fun valueIn(party: ReviewParty): Any? = when (this) {
@@ -97,7 +100,7 @@ data class PoReview(
     val items: List<ReviewItem> = emptyList(),
     val taxRate: Int? = null,
     val otherFields: Map<PoField, Extracted> = emptyMap(),
-    val warnings: List<String> = emptyList(),
+    val warnings: List<UiText> = emptyList(),
     val customerMatches: List<CustomerSuggestion> = emptyList(),
     val existingInvoices: List<String> = emptyList(),
     /** The ticked "Set as Buyer" boxes, each with the buyer as it was before ticking. */
@@ -161,10 +164,13 @@ object PoReviewMapper {
 
         val taxWarning = when {
             rates.size > 1 ->
-                "Items have different GST rates, but an invoice supports one. Create separate invoices or choose a rate."
+                UiText(R.string.review_warn_mixed_gst)
 
             rates.size == 1 && slab == null ->
-                "The PO's GST rate (${document.fields[PoField.GST_RATE]?.value ?: rates.first()}%) is not available in the invoice form."
+                UiText(
+                    R.string.review_warn_gst_unavailable,
+                    document.fields[PoField.GST_RATE]?.value ?: rates.first()
+                )
 
             else -> null
         }
@@ -172,7 +178,7 @@ object PoReviewMapper {
         return PoReview(
             poNumber = ReviewField.of(
                 document.fields[PoField.PO_NUMBER],
-                missingNote = "PO number could not be read clearly, please enter it"
+                missingNote = UiText(R.string.review_enter_po_number)
             ),
             poDate = ReviewField.of(document.fields[PoField.PO_DATE]),
             buyer = buyer(document, states),
@@ -226,11 +232,11 @@ object PoReviewMapper {
     private fun buyer(document: PoDocument, states: List<StateModel>) = party(document.buyer, states).copy(
         name = ReviewField.of(
             document.fields[PoField.SIGNER_DESIGNATION],
-            missingNote = "Signature designation not found, please enter it"
+            missingNote = UiText(R.string.review_enter_designation)
         ),
         address = ReviewField.of(
             buyerAddress(document.fields[PoField.ORGANISATION], document.buyer.city),
-            missingNote = "Organisation name not found in the PO heading, please enter it"
+            missingNote = UiText(R.string.review_enter_organisation)
         ),
         pin = ReviewField.of(document.buyer.pin)
     )
@@ -241,7 +247,7 @@ object PoReviewMapper {
         val name = organisation?.run { copy(value = value.trim().uppercase(Locale.ENGLISH)) } ?: return null
 
         if (city == null) {
-            return name.flag(FieldStatus.REVIEW, "City not found above the PIN code, please add it")
+            return name.flag(FieldStatus.REVIEW, UiText(R.string.review_enter_city))
         }
 
         val place = city.value.uppercase(Locale.ENGLISH)
@@ -266,11 +272,11 @@ object PoReviewMapper {
 
     private fun item(index: Int, item: PoItem) = ReviewItem(
         id = index,
-        description = ReviewField.of(item.description, missingNote = "Description could not be read, please enter it"),
+        description = ReviewField.of(item.description, missingNote = UiText(R.string.review_enter_description)),
         hsn = ReviewField.of(item.hsn),
-        quantity = ReviewField.of(item.quantity, missingNote = "Quantity could not be read, please enter it"),
+        quantity = ReviewField.of(item.quantity, missingNote = UiText(R.string.review_enter_quantity)),
         unit = ReviewField.of(item.unit),
-        rate = ReviewField.of(item.rate, missingNote = "Rate could not be read, please enter it"),
+        rate = ReviewField.of(item.rate, missingNote = UiText(R.string.review_enter_rate)),
         code = item.code?.value,
         printedAmount = item.amount?.value
     )

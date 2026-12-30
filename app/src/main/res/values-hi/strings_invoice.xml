@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Titles, steps and buttons -->
+    <string name="invoice_create">इनवॉइस बनाएँ</string>
+    <string name="invoice_edit">इनवॉइस संपादित करें</string>
+    <string name="invoice_step_progress">चरण %1$s / %2$s</string>
+    <string name="invoice_step_customer">ग्राहक</string>
+    <string name="invoice_step_order">ऑर्डर</string>
+    <string name="invoice_step_items">आइटम</string>
+    <string name="invoice_next">आगे</string>
+    <string name="invoice_generate">इनवॉइस बनाएँ</string>
+    <string name="invoice_update">अपडेट करें</string>
+
+    <!-- Customer step -->
+    <string name="buyer_details">खरीदार का विवरण</string>
+    <string name="buyer_details_hint">बिल किसके नाम पर बनेगा</string>
+    <string name="customer_gstin">ग्राहक का GSTIN</string>
+    <string name="customer_gstin_hint">GSTIN टाइप करें — सेव किए गए ग्राहक अपने आप दिखेंगे</string>
+    <string name="customer_name">ग्राहक का नाम</string>
+    <string name="customer_phone">फ़ोन नंबर</string>
+    <plurals name="customer_suggestions">
+        <item quantity="one">%1$s सेव किया गया ग्राहक मिला — चुनने के लिए टैप करें</item>
+        <item quantity="other">%1$s सेव किए गए ग्राहक मिले — चुनने के लिए टैप करें</item>
+    </plurals>
+    <string name="consignee_details">प्राप्तकर्ता का विवरण</string>
+    <string name="consignee_details_hint">माल कहाँ भेजना है (Ship to)</string>
+    <string name="consignee_gstin">प्राप्तकर्ता का GSTIN</string>
+    <string name="consignee_phone">प्राप्तकर्ता का फ़ोन</string>
+    <string name="consignee_address">प्राप्तकर्ता का पता</string>
+    <string name="consignee_same_as_buyer">प्राप्तकर्ता और खरीदार एक ही हैं</string>
+    <string name="consignee_same_on">खरीदार का विवरण कॉपी हो गया है</string>
+    <string name="consignee_same_off">अलग पते के लिए ऊपर विवरण भरें</string>
+
+    <!-- Examples stay in English letters because the printed bill is in English -->
+    <string name="example_customer_name">उदा. Ram Traders</string>
+    <string name="example_address">उदा. Plot 12, Industrial Area</string>
+    <string name="example_item">उदा. MS Angle 50x50</string>
+    <string name="example_transportation">उदा. By Road</string>
+
+    <!-- Order step -->
+    <string name="invoice">इनवॉइस</string>
+    <string name="invoice_hint">बिल का नंबर और तारीख</string>
+    <string name="invoice_previous_number">पिछला इनवॉइस नंबर: %1$s</string>
+    <string name="invoice_previous_none">कोई नहीं</string>
+    <string name="invoice_number">इनवॉइस नंबर</string>
+    <string name="invoice_date">इनवॉइस की तारीख</string>
+    <string name="challan">डिलीवरी चालान</string>
+    <string name="challan_hint">इनवॉइस से अपने आप भर जाता है</string>
+    <string name="challan_number">चालान नंबर</string>
+    <string name="challan_number_placeholder">इनवॉइस नंबर जैसा</string>
+    <string name="challan_date">चालान की तारीख</string>
+    <string name="challan_note">ध्यान दें: इनवॉइस नंबर बदलने पर चालान नंबर भी बदलेगा, जब तक आप चालान नंबर खुद न बदलें।</string>
+    <string name="purchase_order_hint">ग्राहक के PO का संदर्भ</string>
+    <string name="transport">परिवहन</string>
+    <string name="transport_hint">माल कैसे भेजा जा रहा है</string>
+    <string name="transportation">परिवहन का साधन</string>
+    <string name="weight_approx">वज़न (लगभग)</string>
+
+    <!-- Items step -->
+    <string name="item_add">आइटम जोड़ें</string>
+    <string name="item_add_hint">एक-एक करके सभी आइटम जोड़ें</string>
+    <string name="item_edit">आइटम संपादित करें</string>
+    <string name="item_edit_hint">बदलाव करके “आइटम अपडेट करें” दबाएँ</string>
+    <string name="item_update">आइटम अपडेट करें</string>
+    <string name="item_name">आइटम का नाम</string>
+    <string name="item_qty">मात्रा</string>
+    <string name="item_hsn_value">HSN %1$s</string>
+    <string name="item_please_fill">कृपया भरें: %1$s</string>
+    <string name="items_added">जोड़े गए आइटम</string>
+    <plurals name="items_added_count">
+        <item quantity="one">%1$s आइटम जोड़ा गया</item>
+        <item quantity="other">%1$s आइटम जोड़े गए</item>
+    </plurals>
+    <string name="items_none">अभी तक कोई आइटम नहीं</string>
+    <string name="items_none_hint">ऊपर से आइटम जोड़ें</string>
+
+    <!-- Additional charges -->
+    <string name="charges">अतिरिक्त शुल्क</string>
+    <string name="charges_hint">वैकल्पिक — इन पर भी GST लगेगा</string>
+    <string name="charges_total">अतिरिक्त शुल्क का कुल</string>
+    <string name="charge_type">शुल्क का प्रकार</string>
+    <string name="charge_type_placeholder">शुल्क का प्रकार चुनें</string>
+    <string name="charge_amount">शुल्क की राशि</string>
+    <string name="charge_add">शुल्क जोड़ें</string>
+
+    <!-- Tax and total -->
+    <string name="tax_and_total">टैक्स और कुल</string>
+    <string name="gst_rate_hint">GST दर चुनें</string>
+    <string name="gst_rate_select">GST दर चुनें</string>
+    <string name="gst_rate_required">इनवॉइस तैयार करने से पहले दर चुनना ज़रूरी है</string>
+    <string name="subtotal">उप-योग</string>
+    <string name="taxable_amount">कर योग्य राशि</string>
+    <string name="gst_amount">GST (%1$s%%)</string>
+    <string name="round_off">राउंड ऑफ़</string>
+    <string name="round_off_hint">कुल को पूरे रुपयों में कर देगा</string>
+    <string name="total">कुल</string>
+
+    <!-- Validation -->
+    <string name="error_required">यह ज़रूरी है</string>
+    <string name="error_not_valid">मान्य नहीं है</string>
+    <string name="error_only_digits">केवल अंक मान्य हैं</string>
+    <string name="error_invoice_number_required">इनवॉइस नंबर ज़रूरी है</string>
+    <string name="error_challan_number_required">चालान नंबर ज़रूरी है</string>
+    <string name="error_invoice_number_used">यह इनवॉइस नंबर पहले से इस्तेमाल हो चुका है</string>
+    <string name="error_name_required">नाम ज़रूरी है</string>
+    <string name="error_phone_invalid">फ़ोन नंबर मान्य नहीं है</string>
+    <string name="error_address_invalid">पता मान्य नहीं है</string>
+    <string name="error_gstin_invalid">GSTIN मान्य नहीं है</string>
+    <string name="error_gstin_format">यह 15 अक्षरों का मान्य GSTIN नहीं है</string>
+    <string name="error_state_required">राज्य चुनें</string>
+    <string name="error_charge_type_required">शुल्क का प्रकार चुनें</string>
+    <string name="error_charge_amount_required">शुल्क की राशि भरें</string>
+    <string name="error_charge_amount_zero">राशि 0 से ज़्यादा होनी चाहिए</string>
+    <string name="error_charge_amount_invalid">सही राशि भरें, जैसे 1000 या 1000.50</string>
+    <string name="error_charge_not_updated">यह बदलाव सेव करने के लिए “अपडेट करें” दबाएँ, या “रद्द करें”</string>
+    <string name="error_charge_not_added">यह राशि शामिल करने के लिए “शुल्क जोड़ें” दबाएँ, या इसे मिटा दें</string>
+
+    <!-- Missing details -->
+    <string name="missing_title">इनवॉइस के कुछ ज़रूरी विवरण बाकी हैं</string>
+    <string name="missing_text">कृपया ये फ़ील्ड देखें:</string>
+    <string name="missing_fill">हाँ, ज़रूरी फ़ील्ड भरें</string>
+    <string name="missing_generate_anyway">नहीं, इनवॉइस ऐसे ही बनाएँ</string>
+    <string name="missing_update_anyway">नहीं, इनवॉइस ऐसे ही अपडेट करें</string>
+    <string name="problem_of_item">आइटम %1$s – %2$s</string>
+    <string name="problem_not_valid">%1$s (मान्य नहीं)</string>
+    <string name="problem_buyer_gstin">खरीदार का GSTIN</string>
+    <string name="problem_buyer_address">खरीदार का पता</string>
+    <string name="problem_buyer_state">खरीदार का राज्य</string>
+    <string name="problem_consignee_state">प्राप्तकर्ता का राज्य</string>
+    <string name="problem_no_items">आइटम (कोई आइटम नहीं जोड़ा गया)</string>
+    <string name="problem_hsn_sac">HSN/SAC</string>
+    <string name="problem_gst_rate">GST दर (सभी आइटम)</string>
+
+    <!-- Result messages -->
+    <string name="invoice_saved_with_id">इनवॉइस सेव हो गया! ID: %1$s</string>
+    <string name="invoice_updated">इनवॉइस अपडेट हो गया!</string>
+    <string name="error_invoice_save">इनवॉइस सेव नहीं हो सका</string>
+    <string name="error_invoice_load">यह इनवॉइस नहीं खुल सका। कृपया फिर से कोशिश करें।</string>
+    <string name="error_invoice_not_found">इनवॉइस नहीं मिला</string>
+    <string name="error_next_number">अगला इनवॉइस नंबर लोड नहीं हो सका</string>
+    <string name="error_number_taken">इनवॉइस नंबर %1$s पहले से इस्तेमाल हो चुका है</string>
+    <string name="error_number_replaced">%1$s पहले से इस्तेमाल हो चुका है। नया नंबर: %2$s। कृपया जाँचकर फिर से सेव करें</string>
+
+    <!-- Saved invoices -->
+    <string name="invoices_empty">कोई इनवॉइस नहीं मिला</string>
+    <string name="invoice_card_number">इनवॉइस नं.: %1$s</string>
+    <string name="invoice_card_date">तारीख: %1$s</string>
+    <string name="invoice_view_bill">बिल देखें</string>
+    <string name="invoice_view_challan">चालान देखें</string>
+    <string name="invoice_view_certificate">प्रमाणपत्र</string>
+    <string name="invoice_print">इनवॉइस प्रिंट करें</string>
+</resources>

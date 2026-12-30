@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Titles, steps and buttons -->
+    <string name="invoice_create">Create Invoice</string>
+    <string name="invoice_edit">Edit Invoice</string>
+    <string name="invoice_step_progress">Step %1$s of %2$s</string>
+    <string name="invoice_step_customer">Customer</string>
+    <string name="invoice_step_order">Order</string>
+    <string name="invoice_step_items">Items</string>
+    <string name="invoice_next">Next</string>
+    <string name="invoice_generate">Generate Invoice</string>
+    <string name="invoice_update">Update Invoice</string>
+
+    <!-- Customer step -->
+    <string name="buyer_details">Buyer Details</string>
+    <string name="buyer_details_hint">Who the bill is made out to</string>
+    <string name="customer_gstin">Customer GSTIN</string>
+    <string name="customer_gstin_hint">Type a GSTIN to see saved customers</string>
+    <string name="customer_name">Customer Name</string>
+    <string name="customer_phone">Phone Number</string>
+    <plurals name="customer_suggestions">
+        <item quantity="one">%1$s saved customer found — tap to select</item>
+        <item quantity="other">%1$s saved customers found — tap to select</item>
+    </plurals>
+    <string name="consignee_details">Consignee Details</string>
+    <string name="consignee_details_hint">Where the goods are sent (Ship to)</string>
+    <string name="consignee_gstin">Consignee GSTIN</string>
+    <string name="consignee_phone">Consignee Phone</string>
+    <string name="consignee_address">Consignee Address</string>
+    <string name="consignee_same_as_buyer">Consignee same as buyer</string>
+    <string name="consignee_same_on">The buyer\'s details have been copied</string>
+    <string name="consignee_same_off">For a different address, fill in the details above</string>
+
+    <!-- Examples stay in English letters because the printed bill is in English -->
+    <string name="example_customer_name">Ram Traders</string>
+    <string name="example_address">Plot 12, Industrial Area</string>
+    <string name="example_item">MS Angle 50x50</string>
+    <string name="example_transportation">By Road</string>
+
+    <!-- Order step -->
+    <string name="invoice">Invoice</string>
+    <string name="invoice_hint">Bill number and date</string>
+    <string name="invoice_previous_number">Previous Invoice No.: %1$s</string>
+    <string name="invoice_previous_none">None</string>
+    <string name="invoice_number">Invoice Number</string>
+    <string name="invoice_date">Invoice Date</string>
+    <string name="challan">Delivery Challan</string>
+    <string name="challan_hint">Filled in automatically from the invoice</string>
+    <string name="challan_number">Challan Number</string>
+    <string name="challan_number_placeholder">Same as the invoice number</string>
+    <string name="challan_date">Challan Date</string>
+    <string name="challan_note">Note: when you change the invoice number, the challan number changes too, unless you have changed the challan number yourself.</string>
+    <string name="purchase_order_hint">The customer\'s PO reference</string>
+    <string name="transport">Transport</string>
+    <string name="transport_hint">How the goods are being sent</string>
+    <string name="transportation">Transportation</string>
+    <string name="weight_approx">Weight (approx)</string>
+
+    <!-- Items step -->
+    <string name="item_add">Add Item</string>
+    <string name="item_add_hint">Add all the items one by one</string>
+    <string name="item_edit">Edit Item</string>
+    <string name="item_edit_hint">Make your changes, then tap Update Item</string>
+    <string name="item_update">Update Item</string>
+    <string name="item_name">Item Name</string>
+    <string name="item_qty">Qty</string>
+    <string name="item_hsn_value">HSN %1$s</string>
+    <string name="item_please_fill">Please fill: %1$s</string>
+    <string name="items_added">Items Added</string>
+    <plurals name="items_added_count">
+        <item quantity="one">%1$s item added</item>
+        <item quantity="other">%1$s items added</item>
+    </plurals>
+    <string name="items_none">No items yet</string>
+    <string name="items_none_hint">Add an item above</string>
+
+    <!-- Additional charges -->
+    <string name="charges">Additional Charges</string>
+    <string name="charges_hint">Optional — GST applies to these too</string>
+    <string name="charges_total">Additional Charges Total</string>
+    <string name="charge_type">Charge Type</string>
+    <string name="charge_type_placeholder">Select Charge Type</string>
+    <string name="charge_amount">Charge Amount</string>
+    <string name="charge_add">Add Charge</string>
+
+    <!-- Tax and total -->
+    <string name="tax_and_total">Tax &amp; Total</string>
+    <string name="gst_rate_hint">Choose the GST rate</string>
+    <string name="gst_rate_select">Select GST Rate</string>
+    <string name="gst_rate_required">Choose a rate before generating the invoice</string>
+    <string name="subtotal">Subtotal</string>
+    <string name="taxable_amount">Taxable Amount</string>
+    <string name="gst_amount">GST (%1$s%%)</string>
+    <string name="round_off">Round Off</string>
+    <string name="round_off_hint">Rounds the total to full rupees</string>
+    <string name="total">Total</string>
+
+    <!-- Validation -->
+    <string name="error_required">Required</string>
+    <string name="error_not_valid">Not valid</string>
+    <string name="error_only_digits">Only digits are allowed</string>
+    <string name="error_invoice_number_required">Invoice number required</string>
+    <string name="error_challan_number_required">Challan number required</string>
+    <string name="error_invoice_number_used">This invoice number is already used</string>
+    <string name="error_name_required">Name required</string>
+    <string name="error_phone_invalid">Invalid phone</string>
+    <string name="error_address_invalid">Invalid Address</string>
+    <string name="error_gstin_invalid">Invalid GSTIN</string>
+    <string name="error_gstin_format">Not a valid 15-character GSTIN</string>
+    <string name="error_state_required">Select state</string>
+    <string name="error_charge_type_required">Select charge type</string>
+    <string name="error_charge_amount_required">Enter charge amount</string>
+    <string name="error_charge_amount_zero">Amount must be more than 0</string>
+    <string name="error_charge_amount_invalid">Enter a valid amount, like 1000 or 1000.50</string>
+    <string name="error_charge_not_updated">Tap Update to save this change, or Cancel</string>
+    <string name="error_charge_not_added">Tap Add Charge to include this amount, or clear it</string>
+
+    <!-- Missing details -->
+    <string name="missing_title">Some mandatory invoice details are missing</string>
+    <string name="missing_text">Please review the following fields:</string>
+    <string name="missing_fill">Yes, Fill Mandatory Fields</string>
+    <string name="missing_generate_anyway">No, Generate Invoice Anyway</string>
+    <string name="missing_update_anyway">No, Update Invoice Anyway</string>
+    <string name="problem_of_item">Item %1$s – %2$s</string>
+    <string name="problem_not_valid">%1$s (not valid)</string>
+    <string name="problem_buyer_gstin">Buyer GSTIN</string>
+    <string name="problem_buyer_address">Buyer Address</string>
+    <string name="problem_buyer_state">Buyer State</string>
+    <string name="problem_consignee_state">Consignee State</string>
+    <string name="problem_no_items">Items (no item added)</string>
+    <string name="problem_hsn_sac">HSN/SAC</string>
+    <string name="problem_gst_rate">GST Rate (all items)</string>
+
+    <!-- Result messages -->
+    <string name="invoice_saved_with_id">Invoice saved! ID: %1$s</string>
+    <string name="invoice_updated">Invoice updated!</string>
+    <string name="error_invoice_save">Could not save invoice</string>
+    <string name="error_invoice_load">Could not open this invoice. Please try again.</string>
+    <string name="error_invoice_not_found">Invoice not found</string>
+    <string name="error_next_number">Could not load the next invoice number</string>
+    <string name="error_number_taken">Invoice number %1$s is already used</string>
+    <string name="error_number_replaced">%1$s is already used. New number: %2$s. Please check and save again</string>
+
+    <!-- Saved invoices -->
+    <string name="invoices_empty">No invoices found</string>
+    <string name="invoice_card_number">Invoice No: %1$s</string>
+    <string name="invoice_card_date">Date: %1$s</string>
+    <string name="invoice_view_bill">View Bill</string>
+    <string name="invoice_view_challan">View Challan</string>
+    <string name="invoice_view_certificate">Certificate</string>
+    <string name="invoice_print">Print Invoice</string>
+</resources>

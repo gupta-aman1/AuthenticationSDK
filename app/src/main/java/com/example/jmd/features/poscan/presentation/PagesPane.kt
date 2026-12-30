@@ -40,8 +40,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.jmd.R
 import com.example.jmd.features.invoice.presentation.create_bill.component.SectionCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -69,11 +71,11 @@ fun PagesPane(
             itemsIndexed(state.pages, key = { _, page -> page.id }) { index, page ->
 
                 SectionCard(
-                    title = "Page ${index + 1}",
+                    title = stringResource(R.string.scan_page_number, index + 1),
                     badge = "${index + 1}",
                     headerTrailing = {
                         IconButton(onClick = { onRemove(page.id) }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Remove page ${index + 1}")
+                            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.scan_page_remove, index + 1))
                         }
                     }
                 ) {
@@ -81,7 +83,7 @@ fun PagesPane(
 
                     page.issues.forEach { issue ->
                         Text(
-                            text = issue.message,
+                            text = stringResource(issue.message),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -89,11 +91,11 @@ fun PagesPane(
 
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
 
-                        TextButton(onClick = { onRetake(page.id) }) { Text("Retake") }
+                        TextButton(onClick = { onRetake(page.id) }) { Text(stringResource(R.string.scan_page_retake)) }
 
                         TextButton(onClick = { onRotate(page.id) }, enabled = !page.isPreparing) {
                             Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = null)
-                            Text("Rotate", Modifier.padding(start = 4.dp))
+                            Text(stringResource(R.string.scan_page_rotate), Modifier.padding(start = 4.dp))
                         }
 
                         TextButton(onClick = { onToggleCrop(page.id) }, enabled = !page.isPreparing) {
@@ -102,7 +104,7 @@ fun PagesPane(
                                 contentDescription = null
                             )
                             Text(
-                                if (page.isCropped) "Full photo" else "Crop page",
+                                stringResource(if (page.isCropped) R.string.scan_page_full else R.string.scan_page_crop),
                                 Modifier.padding(start = 4.dp)
                             )
                         }
@@ -126,7 +128,7 @@ fun PagesPane(
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Default.AddAPhoto, contentDescription = null)
-                    Text("Add page", Modifier.padding(start = 6.dp))
+                    Text(stringResource(R.string.scan_page_add), Modifier.padding(start = 6.dp))
                 }
 
                 OutlinedButton(
@@ -136,7 +138,7 @@ fun PagesPane(
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Default.UploadFile, contentDescription = null)
-                    Text(if (state.isImporting) "Adding…" else "Upload", Modifier.padding(start = 6.dp))
+                    Text(stringResource(if (state.isImporting) R.string.scan_adding else R.string.scan_upload), Modifier.padding(start = 6.dp))
                 }
             }
 
@@ -148,7 +150,7 @@ fun PagesPane(
                     .fillMaxWidth()
                     .height(50.dp)
             ) {
-                Text("Read PO", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.scan_read_po), fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -170,7 +172,7 @@ private fun PageImage(page: ScanPage) {
         contentAlignment = Alignment.Center
     ) {
         bitmap?.let {
-            Image(it, contentDescription = "Scanned page", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+            Image(it, contentDescription = stringResource(R.string.scan_page_image), contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
         }
         if (page.isPreparing || bitmap == null) CircularProgressIndicator()
     }
@@ -201,14 +203,14 @@ fun ProcessingPane(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            if (isChecking) "Double-checking the values" else "Reading the purchase order",
+            stringResource(if (isChecking) R.string.scan_checking else R.string.scan_reading),
             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         LinearProgressIndicator(progress = { (page - 0.5f) / pageCount }, modifier = Modifier.fillMaxWidth())
         Text(
-            "Page $page of $pageCount",
+            stringResource(R.string.scan_page_progress, page, pageCount),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        OutlinedButton(onClick = onCancel, shape = RoundedCornerShape(12.dp)) { Text("Cancel") }
+        OutlinedButton(onClick = onCancel, shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.action_cancel)) }
     }
 }

@@ -1,5 +1,7 @@
 package com.example.jmd.features.poscan
 
+import com.example.core.localization.UiText
+import com.example.jmd.R
 import com.example.jmd.features.poscan.OcrFixtures.Line
 import com.example.jmd.features.poscan.OcrFixtures.extractor
 import com.example.jmd.features.poscan.OcrFixtures.page
@@ -157,7 +159,7 @@ class PoIntegrityTest {
 
         assertThat(found.value).isEqualTo("14537600")
         assertThat(found.status).isEqualTo(FieldStatus.REVIEW)
-        assertThat(found.note).contains("145376")
+        assertThat(found.note).isEqualTo(UiText(R.string.review_note_amount_in_words, "145376"))
     }
 
     // ── PO number ───────────────────────────────────────────────
@@ -288,7 +290,7 @@ class PoIntegrityTest {
 
         assertThat(number.value).isEqualTo("332101240042")
         assertThat(number.status).isEqualTo(FieldStatus.REVIEW)
-        assertThat(number.note).contains("33210124004")
+        assertThat(number.note).isEqualTo(UiText(R.string.review_note_also_read, "33210124004"))
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.example.jmd.features.invoice.presentation.create_bill.state
 
+import com.example.core.localization.UiText
+
 data class OrderFormState(
     val invoiceNumber: String = "",
     val invoiceDate: String = "",
@@ -17,8 +19,8 @@ data class OrderFormState(
     val challanFollowsInvoice: Boolean = true,
 
     // validation fields
-    val invoiceNumberError: String? = null,
-    val challanNumberError: String? = null,
-    val poNumberError: String? = null,
-    val poDateError: String? = null
+    val invoiceNumberError: UiText? = null,
+    val challanNumberError: UiText? = null,
+    val poNumberError: UiText? = null,
+    val poDateError: UiText? = null
 )

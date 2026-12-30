@@ -8,7 +8,9 @@ import android.graphics.Paint
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.core.localization.UiText
 import com.example.core.states.StateRepository
+import com.example.jmd.R
 import com.example.jmd.features.poscan.domain.PoField
 import com.example.jmd.features.poscan.extraction.PoExtractor
 import com.example.jmd.features.poscan.extraction.PoValidator
@@ -247,16 +249,16 @@ class PoScanPipelineTest {
     @Test
     fun damagedAndUnsupportedFilesAreRejected() {
 
-        fun importing(content: String): String? {
+        fun importing(content: String): UiText {
             val file = File(context.cacheDir, "bad_upload").apply { writeText(content) }
             try {
-                return assertThrows(ImportException::class.java) { files.import(Uri.fromFile(file), 5) }.message
+                return assertThrows(ImportException::class.java) { files.import(Uri.fromFile(file), 5) }.text
             } finally {
                 file.delete()
             }
         }
 
-        assertEquals("This PDF is damaged and could not be read.", importing("%PDF-1.4 broken content"))
-        assertTrue(importing("just some plain text")!!.startsWith("Unsupported file"))
+        assertEquals(UiText(R.string.scan_error_pdf_damaged), importing("%PDF-1.4 broken content"))
+        assertEquals(UiText(R.string.scan_error_file_type), importing("just some plain text"))
     }
 }

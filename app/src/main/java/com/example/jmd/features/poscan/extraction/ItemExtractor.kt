@@ -1,5 +1,7 @@
 package com.example.jmd.features.poscan.extraction
 
+import com.example.core.localization.UiText
+import com.example.jmd.R
 import com.example.jmd.features.poscan.domain.Extracted
 import com.example.jmd.features.poscan.domain.FieldStatus
 import com.example.jmd.features.poscan.domain.OcrBox
@@ -283,8 +285,8 @@ class ItemExtractor(
     private fun plNumber(code: Extracted): Extracted {
         val hasGap = code.value.any(Char::isWhitespace)
         val digits = code.value.takeIf { hasGap || PoValues.looksMisread(it) }?.let(PoValues::poNumber) ?: return code
-        if (hasGap) return code.copy(value = digits).flag(FieldStatus.REVIEW, "The number was read in two parts, please check")
-        return code.copy(value = digits).flag(FieldStatus.REVIEW, "An unclear character was read as a digit, please check")
+        if (hasGap) return code.copy(value = digits).flag(FieldStatus.REVIEW, UiText(R.string.review_note_two_parts))
+        return code.copy(value = digits).flag(FieldStatus.REVIEW, UiText(R.string.review_note_char_as_digit))
     }
 
     /** Groups the parts of each item. The first value of a kind is used, as a delivery schedule may repeat it. */

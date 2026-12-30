@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Camera -->
+    <string name="scan_permission_title">Camera permission is needed to scan</string>
+    <string name="scan_permission_text">You can also upload a photo or PDF of the PO.</string>
+    <string name="scan_permission_allow">Allow camera</string>
+    <string name="scan_camera_failed_title">The camera could not be started</string>
+    <string name="scan_camera_failed_text">Close other apps using the camera, or upload a photo or PDF of the PO.</string>
+    <string name="scan_try_again">Try again</string>
+    <string name="scan_close">Close scanner</string>
+    <string name="scan_auto_on">Auto capture on</string>
+    <string name="scan_auto_off">Auto capture off</string>
+    <string name="scan_torch_on">Turn torch on</string>
+    <string name="scan_torch_off">Turn torch off</string>
+    <string name="scan_torch_short">Torch on</string>
+    <string name="scan_upload">Upload</string>
+    <string name="scan_upload_file">Upload photo or PDF</string>
+    <string name="scan_take_photo">Take photo</string>
+    <string name="scan_pages_count">Pages (%1$s)</string>
+    <string name="scan_guide_capturing">Capturing… hold still.</string>
+    <string name="scan_guide_start">Point the camera at the purchase order.</string>
+    <string name="scan_guide_corners">Fit all four corners in the frame.</string>
+    <string name="scan_guide_hold">Looks good. Hold still…</string>
+    <string name="scan_guide_tap">Looks good. Tap the button to capture.</string>
+
+    <!-- Picture problems -->
+    <string name="scan_issue_low_light">Lighting is insufficient. Please enable torch or move to a brighter location.</string>
+    <string name="scan_issue_too_dark">Document is too dark. Move to a brighter location.</string>
+    <string name="scan_issue_overexposed">Excessive brightness detected. Reduce exposure.</string>
+    <string name="scan_issue_too_close">Please move your camera slightly farther away to capture all four corners.</string>
+    <string name="scan_issue_no_corners">Document corners are not fully visible.</string>
+    <string name="scan_issue_outside_frame">Document is partially outside the frame.</string>
+    <string name="scan_issue_too_far">Document is too far away. Please move your camera closer.</string>
+    <string name="scan_issue_tilted">Document is tilted. Align all four corners.</string>
+    <string name="scan_issue_moving">Hold the camera still.</string>
+    <string name="scan_issue_not_focused">Camera is not focused. Hold your device steady and wait for autofocus.</string>
+    <string name="scan_issue_blurry">Image is blurry. Please hold your camera steady and capture again.</string>
+    <string name="scan_issue_glare">Glare detected. Please change the camera angle.</string>
+    <string name="scan_issue_low_resolution">Image resolution is too low.</string>
+    <string name="scan_issue_shadow">Shadow on the document. Move it into even light.</string>
+    <string name="scan_issue_unreadable">Text is hard to read. Please retake this page.</string>
+
+    <!-- Pages -->
+    <string name="scan_pages_title">Scanned Pages</string>
+    <string name="scan_page_number">Page %1$s</string>
+    <string name="scan_page_remove">Remove page %1$s</string>
+    <string name="scan_page_image">Scanned page</string>
+    <string name="scan_page_retake">Retake</string>
+    <string name="scan_page_rotate">Rotate</string>
+    <string name="scan_page_full">Full photo</string>
+    <string name="scan_page_crop">Crop page</string>
+    <string name="scan_page_add">Add page</string>
+    <string name="scan_adding">Adding…</string>
+    <string name="scan_read_po">Read PO</string>
+    <string name="scan_reading">Reading the purchase order</string>
+    <string name="scan_checking">Double-checking the values</string>
+    <string name="scan_page_progress">Page %1$s of %2$s</string>
+    <string name="scan_discard_title">Discard this scan?</string>
+    <string name="scan_discard_text">The scanned pages will be deleted.</string>
+    <string name="scan_discard">Discard</string>
+
+    <!-- Messages -->
+    <string name="scan_error_max_pages">Up to %1$s pages can be scanned.</string>
+    <string name="scan_error_photo">The photo could not be taken. Please try again.</string>
+    <string name="scan_error_file">The file could not be read.</string>
+    <string name="scan_error_file_open">The file could not be opened.</string>
+    <string name="scan_error_file_type">Unsupported file. Please choose a JPG, PNG or PDF.</string>
+    <string name="scan_error_file_size">The file is larger than 25 MB.</string>
+    <string name="scan_error_pdf_pages">This PDF has %1$s pages. Up to %2$s more can be added.</string>
+    <string name="scan_error_pdf_password">This PDF is password protected.</string>
+    <string name="scan_error_pdf_damaged">This PDF is damaged and could not be read.</string>
+    <string name="scan_error_image_damaged">This image is damaged and could not be read.</string>
+    <string name="scan_error_rotate">The page could not be rotated.</string>
+    <string name="scan_error_no_text">No text was found. Please retake the photo.</string>
+    <string name="scan_error_timeout">Reading the PO took too long. Please try again.</string>
+    <string name="scan_error_reading">The PO could not be read. Please try again.</string>
+</resources>

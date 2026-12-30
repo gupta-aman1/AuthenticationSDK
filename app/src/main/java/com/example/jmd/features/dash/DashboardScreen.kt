@@ -37,11 +37,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.jmd.R
 import com.example.jmd.features.invoice.domain.repository.model.Invoice
+import com.example.jmd.features.language.LanguageDropdown
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -73,30 +77,32 @@ fun DashboardScreen(
             // ── Quick actions ───────────────────────────────────
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
 
-                SectionHeading("Quick Actions")
+                SectionHeading(stringResource(R.string.dashboard_quick_actions))
 
                 ActionCard(
-                    title = "Create Invoice",
-                    subtitle = "Naya bill banayein",
+                    title = stringResource(R.string.invoice_create),
+                    subtitle = stringResource(R.string.dashboard_create_invoice_hint),
                     icon = Icons.Default.AddCircleOutline,
                     highlighted = true,
                     onClick = onCreateInvoice
                 )
 
                 ActionCard(
-                    title = "Create Invoice – Automated by Scanning PO",
-                    subtitle = "PO scan karein, form apne aap bharega",
+                    title = stringResource(R.string.dashboard_scan_po),
+                    subtitle = stringResource(R.string.dashboard_scan_po_hint),
                     icon = Icons.Default.DocumentScanner,
                     highlighted = false,
                     onClick = onScanPo
                 )
 
                 ActionCard(
-                    title = "View Invoices",
+                    title = stringResource(R.string.dashboard_view_invoices),
                     subtitle = if (state.totalInvoices == 0) {
-                        "Abhi tak koi invoice nahi"
+                        stringResource(R.string.dashboard_no_invoices)
                     } else {
-                        "${state.totalInvoices} saved invoice${if (state.totalInvoices > 1) "s" else ""}"
+                        pluralStringResource(
+                            R.plurals.dashboard_saved_invoices, state.totalInvoices, state.totalInvoices
+                        )
                     },
                     icon = Icons.AutoMirrored.Filled.ReceiptLong,
                     highlighted = false,
@@ -109,7 +115,7 @@ fun DashboardScreen(
 
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
 
-                    SectionHeading("Recent Invoices")
+                    SectionHeading(stringResource(R.string.dashboard_recent_invoices))
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -180,45 +186,53 @@ private fun DashboardHeader(state: DashboardState) {
                 Column(modifier = Modifier.weight(1f)) {
 
                     Text(
-                        text = "Namaste 👋",
+                        text = stringResource(R.string.dashboard_greeting),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f)
                     )
 
                     Text(
-                        text = "Dashboard",
+                        text = stringResource(R.string.dashboard_title),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
 
-                if (state.financialYear.isNotBlank()) {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
 
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(
-                                MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f)
+                    LanguageDropdown(contentColor = MaterialTheme.colorScheme.onPrimary)
+
+                    if (state.financialYear.isNotBlank()) {
+
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(
+                                    MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f)
+                                )
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+
+                            Icon(
+                                imageVector = Icons.Default.CalendarMonth,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(14.dp)
                             )
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
 
-                        Icon(
-                            imageVector = Icons.Default.CalendarMonth,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(14.dp)
-                        )
-
-                        Text(
-                            text = "FY ${state.financialYear}",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
+                            Text(
+                                text = stringResource(R.string.dashboard_financial_year, state.financialYear),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
                     }
                 }
             }
@@ -226,7 +240,7 @@ private fun DashboardHeader(state: DashboardState) {
             Spacer(Modifier.height(18.dp))
 
             Text(
-                text = "Total Business",
+                text = stringResource(R.string.dashboard_total_business),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f)
             )
@@ -256,13 +270,13 @@ private fun DashboardHeader(state: DashboardState) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
 
                 HeaderStat(
-                    label = "Total Invoices",
+                    label = stringResource(R.string.dashboard_total_invoices),
                     value = state.totalInvoices.toString(),
                     modifier = Modifier.weight(1f)
                 )
 
                 HeaderStat(
-                    label = "This Month",
+                    label = stringResource(R.string.dashboard_this_month),
                     value = state.thisMonthInvoices.toString(),
                     caption = formatInr(state.thisMonthValue),
                     modifier = Modifier.weight(1f)

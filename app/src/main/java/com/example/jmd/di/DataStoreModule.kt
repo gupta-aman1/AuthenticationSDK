@@ -1,5 +1,6 @@
 package com.example.jmd.di
 import android.content.Context
+import com.example.core.datastore.LanguageDataStore
 import com.example.core.datastore.SessionDataStore
 import dagger.Module
 import dagger.Provides
@@ -19,4 +20,11 @@ object DataStoreModule {
         @ApplicationContext context: Context
     ): SessionDataStore =
         SessionDataStore(context)
+
+    @Provides
+    @Singleton
+    fun provideLanguageDataStore(
+        @ApplicationContext context: Context
+    ): LanguageDataStore =
+        LanguageDataStore(context)
 }

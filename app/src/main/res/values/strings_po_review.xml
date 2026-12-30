@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_title">Review PO Details</string>
+    <string name="review_duplicate_title">Invoice already exists</string>
+    <string name="review_duplicate_text">PO %1$s is already used on invoice %2$s. Create another one?</string>
+    <string name="review_duplicate_confirm">Create another</string>
+    <string name="review_duplicate_notice">An invoice already exists for this PO: %1$s.</string>
+    <string name="review_check_red">Please check the fields marked in red against the PO.</string>
+    <string name="review_customer_found">Existing customer found</string>
+    <string name="review_customer_found_hint">Tap to use saved details for the buyer</string>
+    <string name="review_buyer">Buyer</string>
+    <string name="review_buyer_hint">Who the invoice is billed to</string>
+    <string name="review_consignee">Consignee</string>
+    <string name="review_consignee_hint">Where the goods are delivered</string>
+    <string name="review_link_gstin">Set as Buyer GSTIN</string>
+    <string name="review_link_address">Set as Buyer Address</string>
+    <string name="review_link_state">Set as Buyer State</string>
+    <string name="review_item">Item %1$s</string>
+    <string name="review_item_code">Item code: %1$s</string>
+    <string name="review_item_remove">Remove item %1$s</string>
+    <string name="review_item_add">Add item</string>
+    <string name="review_item_amount">Amount printed on PO</string>
+    <string name="review_gst_hint">Applies to the whole invoice</string>
+    <string name="review_confirm">Fill invoice form</string>
+    <string name="review_other">Other PO details</string>
+    <string name="review_other_hint">For reference, not added to the invoice</string>
+    <string name="review_other_field">%1$s · %2$s%%</string>
+    <string name="review_signature_note">Signature details are printed text only and are not verified.</string>
+    <string name="review_not_found">Not found on PO</string>
+    <string name="review_confidence">%1$s%% sure</string>
+    <string name="review_please_check">Please check (%1$s%% sure)</string>
+
+    <!-- Values the user has to enter -->
+    <string name="review_enter_po_number">PO number could not be read clearly, please enter it</string>
+    <string name="review_enter_designation">Signature designation not found, please enter it</string>
+    <string name="review_enter_organisation">Organisation name not found in the PO heading, please enter it</string>
+    <string name="review_enter_city">City not found above the PIN code, please add it</string>
+    <string name="review_enter_description">Description could not be read, please enter it</string>
+    <string name="review_enter_quantity">Quantity could not be read, please enter it</string>
+    <string name="review_enter_rate">Rate could not be read, please enter it</string>
+
+    <!-- State from the PIN code -->
+    <string name="review_state_searching">Finding the state of PIN %1$s…</string>
+    <string name="review_state_pin_unclear">The PIN code on the PO is not clear. Please select the state.</string>
+    <string name="review_state_from_pin">Selected from PIN %1$s. Please check.</string>
+    <string name="review_state_other_city">PIN %1$s is in %2$s, %3$s, but the address says %4$s. Please select the state.</string>
+    <string name="review_state_conflict">PIN %1$s is in more than one state (%2$s). Please select it.</string>
+    <string name="review_state_not_found">No state was found for PIN %1$s. Please select it.</string>
+    <string name="review_state_unavailable">The state could not be looked up. Please select it.</string>
+
+    <!-- Warnings about the whole PO -->
+    <string name="review_warn_mixed_gst">Items have different GST rates, but an invoice supports one. Create separate invoices or choose a rate.</string>
+    <string name="review_warn_gst_unavailable">The PO\'s GST rate (%1$s%%) is not available in the invoice form.</string>
+    <string name="review_warn_page_unreadable">Page %1$s is hard to read, so values may be missing. Go back and retake it.</string>
+    <string name="review_warn_missing_pages">This PO has %1$s pages, but only %2$s scanned. Details on the missing pages are not included.</string>
+    <string name="review_warn_other_supplier">This PO is addressed to %1$s, but the invoice will be issued by %2$s.</string>
+    <string name="review_warn_no_items">No items could be read. Please add them manually.</string>
+    <string name="review_warn_total">The items add up to ₹%1$s including tax, but the PO total is ₹%2$s. Check the quantities, rates and tax.</string>
+    <string name="review_warn_rows">The item rows were hard to separate. Check that every item is listed once.</string>
+
+    <!-- Doubts about one value -->
+    <string name="review_note_total">Does not match the calculated total</string>
+    <string name="review_note_amount">Quantity × rate does not match the printed amount</string>
+    <string name="review_note_digit_unclear">A digit was unclear, please check</string>
+    <string name="review_note_two_parts">The number was read in two parts, please check</string>
+    <string name="review_note_char_as_digit">An unclear character was read as a digit, please check</string>
+    <string name="review_note_char_before">A character before the number was unclear, please check</string>
+    <string name="review_note_same_as_tender">Same as the tender number, please check</string>
+    <string name="review_note_letter_or_digit">A letter may be a misread digit, please check</string>
+    <string name="review_note_amount_in_words">The amount in words is %1$s, please check</string>
+    <string name="review_note_heading_unclear">The PO heading was unclear, please check</string>
+    <string name="review_note_many_organisations">The heading names more than one organisation, please check</string>
+    <string name="review_note_two_lines">The name covers two lines, please check</string>
+    <string name="review_note_gstin_check">GSTIN check digit does not match</string>
+    <string name="review_note_city_no_pin">No PIN code beside the city, please check</string>
+    <string name="review_note_many_designations">The PO is signed with different designations, please check</string>
+    <string name="review_note_not_designation">This may not be a designation, please check</string>
+    <string name="review_note_also_read">Also read as %1$s, please check</string>
+    <string name="review_note_also_read_two">Also read as %1$s or %2$s, please check</string>
+
+    <!-- Details of a PO -->
+    <string name="po_field_reference">PO Reference</string>
+    <string name="po_field_tender_number">Tender Number</string>
+    <string name="po_field_contract_number">Contract Number</string>
+    <string name="po_field_type">PO Type</string>
+    <string name="po_field_order_status">Order Status</string>
+    <string name="po_field_delivery_date">Delivery Date</string>
+    <string name="po_field_gst_rate" formatted="false">GST Rate (%)</string>
+    <string name="po_field_discount">Discount</string>
+    <string name="po_field_cgst">CGST</string>
+    <string name="po_field_sgst">SGST</string>
+    <string name="po_field_igst">IGST</string>
+    <string name="po_field_freight">Freight Charges</string>
+    <string name="po_field_other_charges">Other Charges</string>
+    <string name="po_field_total_value">Total Order Value</string>
+    <string name="po_field_organisation">Organisation</string>
+    <string name="po_field_payment_terms">Payment Terms</string>
+    <string name="po_field_delivery_terms">Delivery Terms</string>
+    <string name="po_field_inspection_agency">Inspection Agency</string>
+    <string name="po_field_warranty">Warranty Period</string>
+    <string name="po_field_security_deposit">Security Deposit</string>
+    <string name="po_field_signed_by">Digitally Signed By</string>
+    <string name="po_field_signer_designation">Signature Designation</string>
+    <string name="po_field_signature_date">Signature Date</string>
+</resources>

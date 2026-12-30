@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -65,6 +66,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.jmd.R
 import com.example.jmd.features.poscan.camera.DocumentCamera
 import com.example.jmd.features.poscan.camera.LiveFrame
 import com.example.jmd.features.poscan.imaging.Quad
@@ -116,9 +118,9 @@ fun CameraPane(
     ) {
         when {
             !hasPermission -> CameraUnavailable(
-                title = "Camera permission is needed to scan",
-                text = "You can also upload a photo or PDF of the PO.",
-                actionLabel = "Allow camera",
+                title = stringResource(R.string.scan_permission_title),
+                text = stringResource(R.string.scan_permission_text),
+                actionLabel = stringResource(R.string.scan_permission_allow),
                 onAction = {
                     // After a permanent denial Android no longer shows the dialog.
                     if (wasAsked) {
@@ -137,9 +139,9 @@ fun CameraPane(
             )
 
             cameraFailed -> CameraUnavailable(
-                title = "The camera could not be started",
-                text = "Close other apps using the camera, or upload a photo or PDF of the PO.",
-                actionLabel = "Try again",
+                title = stringResource(R.string.scan_camera_failed_title),
+                text = stringResource(R.string.scan_camera_failed_text),
+                actionLabel = stringResource(R.string.scan_try_again),
                 onAction = { cameraFailed = false },
                 onUpload = onUpload,
                 onClose = onClose
@@ -231,13 +233,13 @@ private fun LiveCamera(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             IconButton(onClick = onClose) {
-                Icon(Icons.Default.Close, contentDescription = "Close scanner", tint = Color.White)
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.scan_close), tint = Color.White)
             }
 
             FilterChip(
                 selected = autoCapture,
                 onClick = { autoCapture = !autoCapture },
-                label = { Text(if (autoCapture) "Auto capture on" else "Auto capture off") },
+                label = { Text(stringResource(if (autoCapture) R.string.scan_auto_on else R.string.scan_auto_off)) },
                 colors = FilterChipDefaults.filterChipColors(labelColor = Color.White)
             )
 
@@ -245,7 +247,9 @@ private fun LiveCamera(
                 IconButton(onClick = ::toggleTorch) {
                     Icon(
                         imageVector = if (torchOn) Icons.Default.FlashOn else Icons.Default.FlashOff,
-                        contentDescription = if (torchOn) "Turn torch off" else "Turn torch on",
+                        contentDescription = stringResource(
+                            if (torchOn) R.string.scan_torch_off else R.string.scan_torch_on
+                        ),
                         tint = if (torchOn) Color.Yellow else Color.White
                     )
                 }
@@ -301,7 +305,7 @@ private fun LiveCamera(
                     } else {
                         Icon(Icons.Default.UploadFile, contentDescription = null, tint = Color.White)
                     }
-                    Text("Upload", color = Color.White, modifier = Modifier.padding(start = 6.dp))
+                    Text(stringResource(R.string.scan_upload), color = Color.White, modifier = Modifier.padding(start = 6.dp))
                 }
             }
 
@@ -318,7 +322,7 @@ private fun LiveCamera(
                 } else {
                     Icon(
                         Icons.Default.CameraAlt,
-                        contentDescription = "Take photo",
+                        contentDescription = stringResource(R.string.scan_take_photo),
                         tint = Color.Black,
                         modifier = Modifier.size(32.dp)
                     )
@@ -328,7 +332,7 @@ private fun LiveCamera(
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                 if (pageCount > 0) {
                     TextButton(onClick = onShowPages) {
-                        Text("Pages ($pageCount)", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.scan_pages_count, pageCount), color = Color.White, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -366,12 +370,12 @@ private fun GuidanceBar(
     val issue = frame?.guidance
 
     val text = when {
-        isCapturing -> "Capturing… hold still."
-        frame == null -> "Point the camera at the purchase order."
-        issue != null -> issue.message
-        !frame.isAcceptable -> "Fit all four corners in the frame."
-        autoCapture -> "Looks good. Hold still…"
-        else -> "Looks good. Tap the button to capture."
+        isCapturing -> stringResource(R.string.scan_guide_capturing)
+        frame == null -> stringResource(R.string.scan_guide_start)
+        issue != null -> stringResource(issue.message)
+        !frame.isAcceptable -> stringResource(R.string.scan_guide_corners)
+        autoCapture -> stringResource(R.string.scan_guide_hold)
+        else -> stringResource(R.string.scan_guide_tap)
     }
 
     Row(
@@ -389,7 +393,7 @@ private fun GuidanceBar(
         )
 
         if (issue == ScanIssue.LOW_LIGHT && onTorch != null) {
-            TextButton(onClick = onTorch) { Text("Torch on", color = Color.Yellow) }
+            TextButton(onClick = onTorch) { Text(stringResource(R.string.scan_torch_short), color = Color.Yellow) }
         }
     }
 }
@@ -406,7 +410,7 @@ private fun CameraUnavailable(
     Box(modifier = Modifier.fillMaxSize()) {
 
         IconButton(onClick = onClose, modifier = Modifier.padding(8.dp)) {
-            Icon(Icons.Default.Close, contentDescription = "Close scanner", tint = Color.White)
+            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.scan_close), tint = Color.White)
         }
 
         Column(
@@ -426,7 +430,7 @@ private fun CameraUnavailable(
             Text(text, color = Color.White.copy(alpha = 0.8f), textAlign = TextAlign.Center)
             Button(onClick = onAction, shape = RoundedCornerShape(12.dp)) { Text(actionLabel) }
             OutlinedButton(onClick = onUpload, shape = RoundedCornerShape(12.dp)) {
-                Text("Upload photo or PDF", color = Color.White)
+                Text(stringResource(R.string.scan_upload_file), color = Color.White)
             }
         }
     }

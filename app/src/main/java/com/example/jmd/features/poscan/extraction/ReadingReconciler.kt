@@ -1,5 +1,7 @@
 package com.example.jmd.features.poscan.extraction
 
+import com.example.core.localization.UiText
+import com.example.jmd.R
 import com.example.jmd.features.poscan.domain.Extracted
 import com.example.jmd.features.poscan.domain.FieldStatus
 import com.example.jmd.features.poscan.domain.PoDocument
@@ -53,7 +55,7 @@ object ReadingReconciler {
             items = items(readings.map { it.items }),
             printedPageCount = readings.firstNotNullOfOrNull { it.printedPageCount },
             warnings = listOfNotNull(
-                "The item rows were hard to separate. Check that every item is listed once."
+                UiText(R.string.review_warn_rows)
                     .takeIf { readings.map { it.items.size }.filter { it > 0 }.distinct().size > 1 }
             )
         )
@@ -154,14 +156,17 @@ object ReadingReconciler {
                     group.single().confidence <= best.confidence
         }
 
-        return if (rivals.isEmpty()) {
-            best
-        } else {
-            best.flag(
-                maxOf(best.status, FieldStatus.REVIEW),
-                "Also read as ${rivals.take(2).joinToString(" or ") { it.first().value }}, please check"
-            )
-        }
+        if (rivals.isEmpty()) return best
+
+        val others = rivals.take(2).map { it.first().value }
+        return best.flag(
+            maxOf(best.status, FieldStatus.REVIEW),
+            if (others.size == 1) {
+                UiText(R.string.review_note_also_read, others[0])
+            } else {
+                UiText(R.string.review_note_also_read_two, others[0], others[1])
+            }
+        )
     }
 
     private fun key(value: Extracted, kind: Kind): String = value.value.uppercase(Locale.ENGLISH)

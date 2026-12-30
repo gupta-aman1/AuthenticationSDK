@@ -18,8 +18,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.example.jmd.R
 import com.example.jmd.features.invoice.presentation.create_bill.state.InvoiceFormState
 import com.example.jmd.features.invoice.presentation.view_bill.ViewBillListViewModel
 import com.example.jmd.features.invoice.presentation.viewmodel.InvoiceViewModel
@@ -124,7 +126,7 @@ fun InvoiceHtmlPreviewScreen(
                     }
                 }
             ) {
-                Text("Print Invoice")
+                Text(stringResource(R.string.invoice_print))
             }
         }
     }

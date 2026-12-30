@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="state_jammu_and_kashmir">Jammu and Kashmir</string>
+    <string name="state_himachal_pradesh">Himachal Pradesh</string>
+    <string name="state_punjab">Punjab</string>
+    <string name="state_chandigarh">Chandigarh</string>
+    <string name="state_uttarakhand">Uttarakhand</string>
+    <string name="state_haryana">Haryana</string>
+    <string name="state_delhi">Delhi</string>
+    <string name="state_rajasthan">Rajasthan</string>
+    <string name="state_uttar_pradesh">Uttar Pradesh</string>
+    <string name="state_bihar">Bihar</string>
+    <string name="state_sikkim">Sikkim</string>
+    <string name="state_arunachal_pradesh">Arunachal Pradesh</string>
+    <string name="state_nagaland">Nagaland</string>
+    <string name="state_manipur">Manipur</string>
+    <string name="state_mizoram">Mizoram</string>
+    <string name="state_tripura">Tripura</string>
+    <string name="state_meghalaya">Meghalaya</string>
+    <string name="state_assam">Assam</string>
+    <string name="state_west_bengal">West Bengal</string>
+    <string name="state_jharkhand">Jharkhand</string>
+    <string name="state_odisha">Odisha</string>
+    <string name="state_chhattisgarh">Chhattisgarh</string>
+    <string name="state_madhya_pradesh">Madhya Pradesh</string>
+    <string name="state_gujarat">Gujarat</string>
+    <string name="state_dadra_nagar_haveli_daman_diu">Dadra and Nagar Haveli and Daman and Diu</string>
+    <string name="state_maharashtra">Maharashtra</string>
+    <string name="state_andhra_pradesh">Andhra Pradesh</string>
+    <string name="state_karnataka">Karnataka</string>
+    <string name="state_goa">Goa</string>
+    <string name="state_lakshadweep">Lakshadweep</string>
+    <string name="state_kerala">Kerala</string>
+    <string name="state_tamil_nadu">Tamil Nadu</string>
+    <string name="state_puducherry">Puducherry</string>
+    <string name="state_andaman_and_nicobar">Andaman and Nicobar Islands</string>
+    <string name="state_telangana">Telangana</string>
+    <string name="state_andhra_pradesh_old">Andhra Pradesh (Old)</string>
+    <string name="state_ladakh">Ladakh</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_title">Profile</string>
+    <string name="profile_phone">Phone</string>
+    <string name="profile_bio">Bio</string>
+    <string name="profile_refresh">Refresh Data</string>
+    <string name="profile_error_load">The profile could not be loaded. Please try again.</string>
+</resources>

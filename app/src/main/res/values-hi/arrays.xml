@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same order as additional_charge_types in values/arrays.xml. -->
+    <string-array name="additional_charge_type_names">
+        <item>माल भाड़ा</item>
+        <item>पैकेजिंग</item>
+        <item>बीमा</item>
+        <item>हैंडलिंग</item>
+        <item>परिवहन</item>
+        <item>लोडिंग / अनलोडिंग</item>
+        <item>अन्य</item>
+    </string-array>
+</resources>

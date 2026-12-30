@@ -40,10 +40,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.core.localization.UiText
+import com.example.core.localization.asString
+import com.example.jmd.R
 import com.example.jmd.features.invoice.domain.repository.model.AdditionalCharge
 import com.example.jmd.features.invoice.domain.InvoiceField
 import com.example.jmd.features.invoice.domain.InvoiceProblem
@@ -79,6 +85,8 @@ fun ItemStep(
     onProblemShown: () -> Unit = {}
 ) {
 
+    val resources = LocalResources.current
+
     var itemName by remember { mutableStateOf("") }
     var hsn by remember { mutableStateOf("") }
     var qty by remember { mutableStateOf("") }
@@ -110,7 +118,7 @@ fun ItemStep(
     }
 
     /** Edit ho rahe item ki kami, jab tak user use bhar na de. */
-    fun errorFor(field: InvoiceField, isFilled: Boolean): String? =
+    fun errorFor(field: InvoiceField, isFilled: Boolean): UiText? =
         problems.firstOrNull { it.field == field && it.itemIndex == editingIndex }
             ?.takeUnless { isFilled }?.message
 
@@ -144,39 +152,35 @@ fun ItemStep(
 
         // ── 1. Add item ─────────────────────────────────────────
         SectionCard(
-            title = if (isEditing) "Edit Item" else "Add Item",
-            subtitle = if (isEditing) {
-                "Badlav karke Update dabayein"
-            } else {
-                "Ek ek karke saare items jodein"
-            },
+            title = stringResource(if (isEditing) R.string.item_edit else R.string.item_add),
+            subtitle = stringResource(if (isEditing) R.string.item_edit_hint else R.string.item_add_hint),
             badge = "1"
         ) {
 
             FormField(
-                label = "Item Name",
+                label = stringResource(R.string.item_name),
                 value = itemName,
                 onValueChange = { itemName = it },
-                placeholder = "MS Angle 50x50",
-                error = errorFor(InvoiceField.ITEM_DESCRIPTION, itemName.isNotBlank())
+                placeholder = stringResource(R.string.example_item),
+                error = errorFor(InvoiceField.ITEM_DESCRIPTION, itemName.isNotBlank())?.asString()
             )
 
             FormField(
-                label = "HSN / SAC",
+                label = stringResource(R.string.field_hsn_sac),
                 value = hsn,
                 onValueChange = { hsn = it },
                 placeholder = "7216",
-                error = errorFor(InvoiceField.ITEM_HSN, hsn.isNotBlank()),
+                error = errorFor(InvoiceField.ITEM_HSN, hsn.isNotBlank())?.asString(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 
                 FormField(
-                    label = "Qty",
+                    label = stringResource(R.string.item_qty),
                     value = qty,
                     onValueChange = { qty = it },
-                    error = errorFor(InvoiceField.ITEM_QUANTITY, (qty.toDoubleOrNull() ?: 0.0) > 0.0),
+                    error = errorFor(InvoiceField.ITEM_QUANTITY, (qty.toDoubleOrNull() ?: 0.0) > 0.0)?.asString(),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number
                     ),
@@ -184,11 +188,11 @@ fun ItemStep(
                 )
 
                 FormField(
-                    label = "Unit",
+                    label = stringResource(R.string.field_unit),
                     value = unit,
                     onValueChange = { unit = it.uppercase() },
                     placeholder = "NOS",
-                    error = errorFor(InvoiceField.ITEM_UNIT, unit.isNotBlank()),
+                    error = errorFor(InvoiceField.ITEM_UNIT, unit.isNotBlank())?.asString(),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Text,
                         capitalization = KeyboardCapitalization.Characters
@@ -197,10 +201,10 @@ fun ItemStep(
                 )
 
                 FormField(
-                    label = "Rate",
+                    label = stringResource(R.string.field_rate),
                     value = price,
                     onValueChange = { price = it },
-                    error = errorFor(InvoiceField.ITEM_RATE, (price.toDoubleOrNull() ?: 0.0) > 0.0),
+                    error = errorFor(InvoiceField.ITEM_RATE, (price.toDoubleOrNull() ?: 0.0) > 0.0)?.asString(),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number
                     ),
@@ -220,7 +224,7 @@ fun ItemStep(
                             .height(48.dp)
                     ) {
                         Text(
-                            text = "Cancel",
+                            text = stringResource(R.string.action_cancel),
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -263,7 +267,7 @@ fun ItemStep(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = if (isEditing) "Update Item" else "Add Item",
+                        text = stringResource(if (isEditing) R.string.item_update else R.string.item_add),
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(start = 8.dp)
                     )
@@ -273,11 +277,11 @@ fun ItemStep(
 
         // ── 2. Added items ──────────────────────────────────────
         SectionCard(
-            title = "Items Added",
+            title = stringResource(R.string.items_added),
             subtitle = if (items.isEmpty()) {
-                "Abhi tak koi item nahi"
+                stringResource(R.string.items_none)
             } else {
-                "${items.size} item${if (items.size > 1) "s" else ""} jode gaye"
+                pluralStringResource(R.plurals.items_added_count, items.size, items.size)
             },
             badge = "2"
         ) {
@@ -285,7 +289,7 @@ fun ItemStep(
             if (items.isEmpty()) {
 
                 EmptyHint(
-                    text = "Upar se item add karein",
+                    text = stringResource(R.string.items_none_hint),
                     icon = Icons.Default.Inventory2
                 )
 
@@ -300,7 +304,8 @@ fun ItemStep(
                         isEditing = editingIndex == index,
                         problem = problems.filter { it.itemIndex == index }
                             .takeIf { it.isNotEmpty() }
-                            ?.joinToString(prefix = "Please fill: ") { it.field.label },
+                            ?.joinToString { resources.getString(it.field.label) }
+                            ?.let { stringResource(R.string.item_please_fill, it) },
                         onEdit = { startEditing(index) },
                         onRemove = {
                             onRemoveItem(index)
@@ -317,8 +322,8 @@ fun ItemStep(
 
         // ── 4. Tax + totals ─────────────────────────────────────
         SectionCard(
-            title = "Tax & Total",
-            subtitle = "GST rate chunein",
+            title = stringResource(R.string.tax_and_total),
+            subtitle = stringResource(R.string.gst_rate_hint),
             badge = "4",
             modifier = Modifier.showWhen(
                 problemToShow?.field == InvoiceField.GST_RATE,
@@ -327,7 +332,7 @@ fun ItemStep(
         ) {
 
             Text(
-                text = "GST Rate",
+                text = stringResource(R.string.gst_rate),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -348,7 +353,7 @@ fun ItemStep(
 
             if (selectedTax == null || problems.any { it.field == InvoiceField.GST_RATE }) {
                 Text(
-                    text = "Invoice generate karne se pehle rate chunna zaroori hai",
+                    text = stringResource(R.string.gst_rate_required),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -357,25 +362,25 @@ fun ItemStep(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             SummaryRow(
-                label = "Subtotal",
+                label = stringResource(R.string.subtotal),
                 value = "₹ ${"%.2f".format(subtotal)}"
             )
 
             if (charges.isNotEmpty()) {
 
                 SummaryRow(
-                    label = "Additional Charges",
+                    label = stringResource(R.string.charges),
                     value = "₹ ${"%.2f".format(charges.totalAmount())}"
                 )
 
                 SummaryRow(
-                    label = "Taxable Amount",
+                    label = stringResource(R.string.taxable_amount),
                     value = "₹ ${"%.2f".format(taxableValue)}"
                 )
             }
 
             SummaryRow(
-                label = "GST (${selectedTax ?: 0}%)",
+                label = stringResource(R.string.gst_amount, selectedTax ?: 0),
                 value = "₹ ${"%.2f".format(tax)}"
             )
 
@@ -387,13 +392,13 @@ fun ItemStep(
                 Column(modifier = Modifier.weight(1f)) {
 
                     Text(
-                        text = "Round Off",
+                        text = stringResource(R.string.round_off),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Text(
-                        text = "Total ko poore rupees me kar dega",
+                        text = stringResource(R.string.round_off_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -408,7 +413,7 @@ fun ItemStep(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             SummaryRow(
-                label = "Total",
+                label = stringResource(R.string.total),
                 value = "₹ ${"%.2f".format(total)}",
                 emphasized = true
             )

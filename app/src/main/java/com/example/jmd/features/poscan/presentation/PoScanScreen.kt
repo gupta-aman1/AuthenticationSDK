@@ -22,13 +22,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.jmd.R
 import com.example.jmd.features.invoice.presentation.create_bill.state.InvoicePrefill
+import com.example.jmd.features.language.LanguageIconButton
 
 /**
  * Scan → pages → reading → review. [onContinue] receives the confirmed values;
@@ -43,6 +48,7 @@ fun PoScanScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources by rememberUpdatedState(LocalResources.current)
 
     var confirmDiscard by remember { mutableStateOf(false) }
     var confirmDuplicate by remember { mutableStateOf(false) }
@@ -53,7 +59,7 @@ fun PoScanScreen(
     val upload = { picker.launch(arrayOf("image/*", "application/pdf")) }
 
     LaunchedEffect(viewModel) {
-        viewModel.messages.collect { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+        viewModel.messages.collect { Toast.makeText(context, it.resolve(resources), Toast.LENGTH_LONG).show() }
     }
 
     val goBack: () -> Unit = {
@@ -86,15 +92,18 @@ fun PoScanScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        if (state.stage == ScanStage.REVIEW) "Review PO Details" else "Scanned Pages",
+                        stringResource(
+                            if (state.stage == ScanStage.REVIEW) R.string.review_title else R.string.scan_pages_title
+                        ),
                         fontWeight = FontWeight.SemiBold
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = goBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
+                actions = { LanguageIconButton() },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 )
@@ -148,9 +157,9 @@ fun PoScanScreen(
 
     if (confirmDiscard) {
         ConfirmDialog(
-            title = "Discard this scan?",
-            text = "The scanned pages will be deleted.",
-            confirmLabel = "Discard",
+            title = stringResource(R.string.scan_discard_title),
+            text = stringResource(R.string.scan_discard_text),
+            confirmLabel = stringResource(R.string.scan_discard),
             onConfirm = onClose,
             onDismiss = { confirmDiscard = false }
         )
@@ -159,10 +168,12 @@ fun PoScanScreen(
     if (confirmDuplicate) {
         val review = state.review
         ConfirmDialog(
-            title = "Invoice already exists",
-            text = "PO ${review?.poNumber?.value.orEmpty()} is already used on invoice " +
-                    "${review?.existingInvoices.orEmpty().joinToString()}. Create another one?",
-            confirmLabel = "Create another",
+            title = stringResource(R.string.review_duplicate_title),
+            text = stringResource(
+                R.string.review_duplicate_text,
+                review?.poNumber?.value.orEmpty(), review?.existingInvoices.orEmpty().joinToString()
+            ),
+            confirmLabel = stringResource(R.string.review_duplicate_confirm),
             onConfirm = {
                 confirmDuplicate = false
                 review?.let { onContinue(PoReviewMapper.toPrefill(it)) }
@@ -185,6 +196,6 @@ private fun ConfirmDialog(
         title = { Text(title) },
         text = { Text(text) },
         confirmButton = { TextButton(onClick = onConfirm) { Text(confirmLabel) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
     )
 }

@@ -6,6 +6,8 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import com.example.core.localization.UiText
+import com.example.jmd.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
 import java.io.File
@@ -14,7 +16,7 @@ import java.util.UUID
 import kotlin.concurrent.thread
 
 /** A problem with a chosen file, worded for the user. */
-class ImportException(message: String) : IOException(message)
+class ImportException(val text: UiText) : IOException("The chosen file cannot be used")
 
 /**
  * Private storage for one scan. Files live in no-backup app storage, so POs
@@ -44,7 +46,7 @@ class ScanFileStore @Inject constructor(@ApplicationContext private val context:
             return when (kindOf(copy)) {
                 Kind.PDF -> renderPdf(copy, maxPages)
                 Kind.IMAGE -> listOf(newFile(".jpg").also { copy.copyTo(it) })
-                Kind.OTHER -> throw ImportException("Unsupported file. Please choose a JPG, PNG or PDF.")
+                Kind.OTHER -> throw ImportException(UiText(R.string.scan_error_file_type))
             }
         } finally {
             copy.delete()
@@ -57,7 +59,7 @@ class ScanFileStore @Inject constructor(@ApplicationContext private val context:
             context.contentResolver.openInputStream(uri)
         } catch (_: Exception) {
             null
-        } ?: throw ImportException("The file could not be opened.")
+        } ?: throw ImportException(UiText(R.string.scan_error_file_open))
 
         input.use { source ->
             target.outputStream().use { sink ->
@@ -67,7 +69,7 @@ class ScanFileStore @Inject constructor(@ApplicationContext private val context:
                     val read = source.read(buffer)
                     if (read < 0) break
                     total += read
-                    if (total > MAX_BYTES) throw ImportException("The file is larger than 25 MB.")
+                    if (total > MAX_BYTES) throw ImportException(UiText(R.string.scan_error_file_size))
                     sink.write(buffer, 0, read)
                 }
             }
@@ -99,7 +101,7 @@ class ScanFileStore @Inject constructor(@ApplicationContext private val context:
             PdfRenderer(descriptor).use { renderer ->
 
                 if (renderer.pageCount > maxPages) {
-                    throw ImportException("This PDF has ${renderer.pageCount} pages. Up to $maxPages more can be added.")
+                    throw ImportException(UiText(R.string.scan_error_pdf_pages, renderer.pageCount, maxPages))
                 }
 
                 (0 until renderer.pageCount).map { index ->
@@ -126,9 +128,9 @@ class ScanFileStore @Inject constructor(@ApplicationContext private val context:
     } catch (e: ImportException) {
         throw e
     } catch (_: SecurityException) {
-        throw ImportException("This PDF is password protected.")
+        throw ImportException(UiText(R.string.scan_error_pdf_password))
     } catch (_: Exception) {
-        throw ImportException("This PDF is damaged and could not be read.")
+        throw ImportException(UiText(R.string.scan_error_pdf_damaged))
     }
 
     companion object {

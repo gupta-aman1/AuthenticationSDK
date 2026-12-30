@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_greeting">नमस्ते 👋</string>
+    <string name="dashboard_title">डैशबोर्ड</string>
+    <string name="dashboard_financial_year">वित्त वर्ष %1$s</string>
+    <string name="dashboard_total_business">कुल कारोबार</string>
+    <string name="dashboard_total_invoices">कुल इनवॉइस</string>
+    <string name="dashboard_this_month">इस महीने</string>
+    <string name="dashboard_quick_actions">त्वरित कार्य</string>
+    <string name="dashboard_create_invoice_hint">नया बिल बनाएँ</string>
+    <string name="dashboard_scan_po">इनवॉइस बनाएँ – PO स्कैन करके अपने आप</string>
+    <string name="dashboard_scan_po_hint">PO स्कैन करें, फ़ॉर्म अपने आप भर जाएगा</string>
+    <string name="dashboard_view_invoices">इनवॉइस देखें</string>
+    <string name="dashboard_no_invoices">अभी तक कोई इनवॉइस नहीं</string>
+    <plurals name="dashboard_saved_invoices">
+        <item quantity="one">%1$s सेव किया गया इनवॉइस</item>
+        <item quantity="other">%1$s सेव किए गए इनवॉइस</item>
+    </plurals>
+    <string name="dashboard_recent_invoices">हाल के इनवॉइस</string>
+</resources>

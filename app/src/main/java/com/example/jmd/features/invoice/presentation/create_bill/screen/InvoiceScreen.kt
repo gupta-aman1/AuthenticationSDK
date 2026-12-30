@@ -13,10 +13,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.example.core.states.UiEvent
+import com.example.jmd.R
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceStep
 import com.example.jmd.features.invoice.presentation.create_bill.component.AdditionalChargesSection
 import com.example.jmd.features.invoice.presentation.create_bill.component.BottomBar
@@ -27,6 +32,7 @@ import com.example.jmd.features.invoice.presentation.create_bill.screen.step.Cus
 import com.example.jmd.features.invoice.presentation.create_bill.screen.step.ItemStep
 import com.example.jmd.features.invoice.presentation.create_bill.screen.step.OrderFormContent
 import com.example.jmd.features.invoice.presentation.viewmodel.InvoiceViewModel
+import com.example.jmd.features.language.LanguageIconButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -38,6 +44,8 @@ fun InvoiceScreen(
     val state = viewModel.formState
     val uistate = viewModel.uistate
     val context = LocalContext.current
+    // Events are collected for as long as the screen is open, in whichever language is selected by then.
+    val resources by rememberUpdatedState(LocalResources.current)
     val isEditMode = viewModel.isEditMode
     val problems = viewModel.highlightedProblems
     val problemToShow = viewModel.problemToShow
@@ -59,10 +67,11 @@ fun InvoiceScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = if (isEditMode) "Edit Invoice" else "Create Invoice",
+                        text = stringResource(if (isEditMode) R.string.invoice_edit else R.string.invoice_create),
                         fontWeight = FontWeight.SemiBold
                     )
                 },
+                actions = { LanguageIconButton() },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 )
@@ -220,9 +229,9 @@ fun InvoiceScreen(
                         // sirf ek baar chalta hai, isliye capture ki hui value
                         // edit-load hone se pehle ki purani ho sakti hai.
                         if (viewModel.isEditMode) {
-                            "Invoice updated!"
+                            resources.getString(R.string.invoice_updated)
                         } else {
-                            "Invoice saved! ID: ${event.invoiceId}"
+                            resources.getString(R.string.invoice_saved_with_id, event.invoiceId)
                         },
                         Toast.LENGTH_SHORT
                     ).show()
@@ -233,7 +242,7 @@ fun InvoiceScreen(
                 is UiEvent.ShowSuccess -> {
                     Toast.makeText(
                         context,
-                        "Invoice saved!",
+                        event.message.resolve(resources),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -241,7 +250,7 @@ fun InvoiceScreen(
                 is UiEvent.ShowError -> {
                     Toast.makeText(
                         context,
-                        event.message,
+                        event.message.resolve(resources),
                         Toast.LENGTH_SHORT
                     ).show()
                 }

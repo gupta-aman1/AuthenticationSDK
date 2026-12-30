@@ -4,6 +4,8 @@ import android.content.Context
 import android.util.Log
 import androidx.compose.runtime.mutableStateOf
 
+import com.example.core.localization.UiText
+import com.example.jmd.R
 import com.example.jmd.features.invoice.data.mapper.InvoiceMapper
 import com.example.jmd.features.invoice.domain.InvoiceProblem
 import com.example.jmd.features.invoice.domain.InvoiceValidator
@@ -96,8 +98,6 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
 
     companion object {
         private const val TAG = "InvoiceViewModel"
-        private const val SAVE_ERROR_MESSAGE = "Could not save invoice"
-        private const val NUMBER_ERROR_MESSAGE = "Could not load the next invoice number"
         private const val GSTIN_SEARCH_MIN_LENGTH = 2
 
         /** Rupees, zyada se zyada 2 decimal ke saath. */
@@ -299,13 +299,14 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
 
         launchSafe(
             onError = { message ->
-                viewModelScope.launch { _event.emit(UiEvent.ShowError(message)) }
+                Log.e(TAG, "Invoice load failed: $message")
+                viewModelScope.launch { _event.emit(UiEvent.ShowError(UiText(R.string.error_invoice_load))) }
             }
         ) {
             val data = repository.getInvoiceById(invoiceId)
 
             if (data == null) {
-                _event.emit(UiEvent.ShowError("Invoice not found"))
+                _event.emit(UiEvent.ShowError(UiText(R.string.error_invoice_not_found)))
                 return@launchSafe
             }
 
@@ -340,7 +341,7 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
         launchSafe(
             onError = { message ->
                 Log.e(TAG, "Invoice number suggestion failed: $message")
-                viewModelScope.launch { _event.emit(UiEvent.ShowError(NUMBER_ERROR_MESSAGE)) }
+                viewModelScope.launch { _event.emit(UiEvent.ShowError(UiText(R.string.error_next_number))) }
             }
         ) {
             suggestInvoiceNumber(replaceCurrent = false)
@@ -373,9 +374,9 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
         updateOrder {
             it.copy(
                 invoiceNumberError =
-                    if (it.invoiceNumber.isBlank()) "Invoice number required" else null,
+                    if (it.invoiceNumber.isBlank()) UiText(R.string.error_invoice_number_required) else null,
                 challanNumberError =
-                    if (it.challanNumber.isBlank()) "Challan number required" else null
+                    if (it.challanNumber.isBlank()) UiText(R.string.error_challan_number_required) else null
             )
         }
 
@@ -394,11 +395,10 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
 
         val message = if (!isEditMode && taken == suggestedInvoiceNumber) {
             suggestInvoiceNumber(replaceCurrent = true)
-            "$taken is already used. New number: ${formState.order.invoiceNumber}. " +
-                    "Please check and save again"
+            UiText(R.string.error_number_replaced, taken, formState.order.invoiceNumber)
         } else {
-            updateOrder { it.copy(invoiceNumberError = "This invoice number is already used") }
-            "Invoice number $taken is already used"
+            updateOrder { it.copy(invoiceNumberError = UiText(R.string.error_invoice_number_used)) }
+            UiText(R.string.error_number_taken, taken)
         }
 
         formState = formState.copy(step = InvoiceStep.ORDER_DETAILS)
@@ -494,12 +494,12 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
         val form = formState.chargeForm
         val amount = form.amount.trim()
 
-        val typeError = if (form.type == null) "Select charge type" else null
+        val typeError = if (form.type == null) UiText(R.string.error_charge_type_required) else null
 
         val amountError = when {
-            amount.isEmpty() -> "Enter charge amount"
-            (amount.toDoubleOrNull() ?: 1.0) <= 0.0 -> "Amount must be more than 0"
-            !CHARGE_AMOUNT.matches(amount) -> "Enter a valid amount, like 1000 or 1000.50"
+            amount.isEmpty() -> UiText(R.string.error_charge_amount_required)
+            (amount.toDoubleOrNull() ?: 1.0) <= 0.0 -> UiText(R.string.error_charge_amount_zero)
+            !CHARGE_AMOUNT.matches(amount) -> UiText(R.string.error_charge_amount_invalid)
             else -> null
         }
 
@@ -589,11 +589,13 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
                 // Likha hua charge chupchaap bill se chhoot na jaye
                 if (formState.chargeForm.isPending) {
 
-                    val message = if (formState.chargeForm.isEditing) {
-                        "Tap Update to save this change, or Cancel"
-                    } else {
-                        "Tap Add Charge to include this amount, or clear it"
-                    }
+                    val message = UiText(
+                        if (formState.chargeForm.isEditing) {
+                            R.string.error_charge_not_updated
+                        } else {
+                            R.string.error_charge_not_added
+                        }
+                    )
 
                     updateChargeForm { it.copy(amountError = message) }
 
@@ -723,19 +725,19 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
         updateCustomer { customer ->
 
             val nameError =
-                if (customer.name.isBlank()) "Name required" else null
+                if (customer.name.isBlank()) UiText(R.string.error_name_required) else null
 
             val phoneError =
-                if (customer.phone.length < 10) "Invalid phone" else null
+                if (customer.phone.length < 10) UiText(R.string.error_phone_invalid) else null
 
             val addError =
-                if (customer.address.isEmpty()) "Invalid Address" else null
+                if (customer.address.isEmpty()) UiText(R.string.error_address_invalid) else null
 
             val stateError =
-                if (customer.state == null) "Select state" else null
+                if (customer.state == null) UiText(R.string.error_state_required) else null
 
             val gstinError =
-                if (customer.gstin.length != 15) "Invalid GSTIN" else null
+                if (customer.gstin.length != 15) UiText(R.string.error_gstin_invalid) else null
 
             if (nameError != null || phoneError != null || addError != null ||
                 stateError != null || gstinError != null
@@ -766,19 +768,19 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
                 val cons = customer.consigneeState
 
                 val nameError =
-                    if (cons.Consgineename.isBlank()) "Required" else null
+                    if (cons.Consgineename.isBlank()) UiText(R.string.error_required) else null
 
                 val phoneError =
-                    if (cons.Consgineephone.length < 10) "Invalid" else null
+                    if (cons.Consgineephone.length < 10) UiText(R.string.error_not_valid) else null
 
                 val addError =
-                    if (cons.Consigneeaddress.isEmpty()) "Invalid Address" else null
+                    if (cons.Consigneeaddress.isEmpty()) UiText(R.string.error_address_invalid) else null
 
                 val gstinError =
-                    if (cons.ConsigneeGstin.isEmpty()) "Invalid GSTIN" else null
+                    if (cons.ConsigneeGstin.isEmpty()) UiText(R.string.error_gstin_invalid) else null
 
                 val stateError =
-                    if (cons.Consigneestate == null) "Select state" else null
+                    if (cons.Consigneestate == null) UiText(R.string.error_state_required) else null
 
                 if (nameError != null || phoneError != null || addError != null || gstinError != null || stateError != null) {
                     isValid = false
@@ -811,7 +813,9 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
         // ✅ SINGLE coroutine entry point
         launchSafe(
             onError = { message ->
-                _Uistate.value = UiState(error = message)
+                Log.e(TAG, "Invoice save failed: $message")
+                _Uistate.value = UiState(error = UiText(R.string.error_invoice_save))
+                viewModelScope.launch { _event.emit(UiEvent.ShowError(UiText(R.string.error_invoice_save))) }
             }
         ) {
             _Uistate.value = UiState(isLoading = true)
@@ -849,7 +853,7 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
                     _Uistate.value = UiState(isLoading = false)
 
                     _event.emit(
-                        UiEvent.ShowError(SAVE_ERROR_MESSAGE)
+                        UiEvent.ShowError(UiText(R.string.error_invoice_save))
                     )
 //                    _Uistate.value = UiState(error = result.message)
 //                    _event.emit(UiEvent.ShowSuccess("Error"))
@@ -858,7 +862,7 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
                 else -> {
                     _Uistate.value = UiState(isLoading = false)
                     System.out.println(result.toString())
-                    _event.emit(UiEvent.ShowSuccess("Err"))
+                    _event.emit(UiEvent.ShowError(UiText(R.string.error_invoice_save)))
                 }
             }
         }

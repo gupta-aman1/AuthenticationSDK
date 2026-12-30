@@ -14,7 +14,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.core.localization.UiText
+import com.example.core.localization.asString
+import com.example.jmd.R
 import com.example.jmd.features.invoice.domain.InvoiceField
 import com.example.jmd.features.invoice.domain.InvoiceProblem
 import com.example.jmd.features.invoice.presentation.create_bill.state.CustomerFormState
@@ -30,23 +34,27 @@ fun MissingFieldsDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Some mandatory invoice details are missing") },
+        title = { Text(stringResource(R.string.missing_title)) },
         text = {
             // A bill with many items can have a long list.
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text("Please review the following fields:")
-                problems.forEach { Text("•  ${it.label}") }
+                Text(stringResource(R.string.missing_text))
+                problems.forEach { Text("•  ${it.label.asString()}") }
             }
         },
         confirmButton = {
-            TextButton(onClick = onFill) { Text("Yes, Fill Mandatory Fields") }
+            TextButton(onClick = onFill) { Text(stringResource(R.string.missing_fill)) }
         },
         dismissButton = {
             TextButton(onClick = onGenerateAnyway) {
-                Text(if (isEditMode) "No, Update Invoice Anyway" else "No, Generate Invoice Anyway")
+                Text(
+                    stringResource(
+                        if (isEditMode) R.string.missing_update_anyway else R.string.missing_generate_anyway
+                    )
+                )
             }
         }
     )
@@ -70,6 +78,7 @@ fun Modifier.showWhen(isTarget: Boolean, onShown: () -> Unit): Modifier {
 }
 
 fun CustomerFormState.withProblems(problems: List<InvoiceProblem>) = copy(
+    gstinError = problems.messageFor(InvoiceField.BUYER_GSTIN) ?: gstinError,
     nameError = problems.messageFor(InvoiceField.BUYER_NAME) ?: nameError,
     addressError = problems.messageFor(InvoiceField.BUYER_ADDRESS) ?: addressError,
     stateError = problems.messageFor(InvoiceField.BUYER_STATE) ?: stateError,
@@ -85,4 +94,4 @@ fun OrderFormState.withProblems(problems: List<InvoiceProblem>) = copy(
     poDateError = problems.messageFor(InvoiceField.PO_DATE)
 )
 
-private fun List<InvoiceProblem>.messageFor(field: InvoiceField) = firstOrNull { it.field == field }?.message
+private fun List<InvoiceProblem>.messageFor(field: InvoiceField): UiText? = firstOrNull { it.field == field }?.message

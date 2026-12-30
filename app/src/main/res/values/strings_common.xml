@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="language">Language</string>
+    <string name="language_english">English</string>
+    <string name="language_hindi">Hindi</string>
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_update">Update</string>
+    <string name="action_expand">Expand</string>
+    <string name="action_collapse">Collapse</string>
+    <string name="action_edit_named">Edit %1$s</string>
+    <string name="action_remove_named">Remove %1$s</string>
+
+    <!-- Fields used on more than one screen -->
+    <string name="field_address">Address</string>
+    <string name="field_description">Description</string>
+    <string name="field_gstin">GSTIN</string>
+    <string name="field_hsn_sac">HSN / SAC</string>
+    <string name="field_phone">Phone</string>
+    <string name="field_po_date">PO Date</string>
+    <string name="field_po_number">PO Number</string>
+    <string name="field_quantity">Quantity</string>
+    <string name="field_rate">Rate</string>
+    <string name="field_state">State</string>
+    <string name="field_state_placeholder">Select state</string>
+    <string name="field_unit">Unit</string>
+    <string name="gst_rate">GST Rate</string>
+    <string name="purchase_order">Purchase Order</string>
+    <string name="buyer_name">Buyer Name</string>
+    <string name="consignee_name">Consignee Name</string>
+</resources>

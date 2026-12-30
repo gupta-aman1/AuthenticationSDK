@@ -7,6 +7,7 @@ import com.example.core.states.StateRepository
 import com.example.core.states.UiEvent
 import com.example.jmd.MainDispatcherRule
 import com.example.jmd.database.entity.AppDatabase
+import com.example.jmd.doubles.inEnglish
 import com.example.jmd.features.invoice.data.repository.InvoiceRepositoryImpl
 import com.example.jmd.features.invoice.domain.repository.InvoiceRepository
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceItem
@@ -247,7 +248,7 @@ class NewInvoiceDefaultsTest {
         assertEquals(listOf("INV-001"), savedNumbers())
         assertDefaults(second, previous = "INV-001", next = "INV-002")
         assertEquals(InvoiceStep.ORDER_DETAILS, second.formState.step)
-        assertTrue((events.single() as UiEvent.ShowError).message.contains("INV-002"))
+        assertTrue((events.single() as UiEvent.ShowError).message.inEnglish().contains("INV-002"))
 
         second.generateeInvoice()
         advanceUntilIdle()

@@ -37,9 +37,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.core.localization.asString
 import com.example.jmd.R
 import com.example.jmd.features.invoice.domain.repository.model.AdditionalCharge
 import com.example.jmd.features.invoice.domain.repository.model.totalAmount
@@ -60,22 +62,22 @@ fun AdditionalChargesSection(
 ) {
 
     SectionCard(
-        title = "Additional Charges",
-        subtitle = "Optional — GST in par bhi lagega",
+        title = stringResource(R.string.charges),
+        subtitle = stringResource(R.string.charges_hint),
         badge = badge
     ) {
 
         ChargeTypeDropdown(
             selectedType = form.type,
             onTypeSelected = onTypeSelected,
-            error = form.typeError
+            error = form.typeError?.asString()
         )
 
         FormField(
-            label = "Charge Amount",
+            label = stringResource(R.string.charge_amount),
             value = form.amount,
             onValueChange = onAmountChange,
-            error = form.amountError,
+            error = form.amountError?.asString(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
         )
 
@@ -91,7 +93,7 @@ fun AdditionalChargesSection(
                         .height(48.dp)
                 ) {
                     Text(
-                        text = "Cancel",
+                        text = stringResource(R.string.action_cancel),
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -110,7 +112,9 @@ fun AdditionalChargesSection(
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
-                    text = if (form.isEditing) "Update" else "Add Charge",
+                    text = stringResource(
+                        if (form.isEditing) R.string.action_update else R.string.charge_add
+                    ),
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(start = 8.dp)
                 )
@@ -130,11 +134,21 @@ fun AdditionalChargesSection(
             }
 
             SummaryRow(
-                label = "Additional Charges Total",
+                label = stringResource(R.string.charges_total),
                 value = "₹ ${"%.2f".format(charges.totalAmount())}"
             )
         }
     }
+}
+
+/**
+ * The type is saved and printed on the bill in English. Only its name on the
+ * screen is translated; a type without a translation is shown as it is.
+ */
+@Composable
+private fun chargeTypeName(type: String): String {
+    val index = stringArrayResource(R.array.additional_charge_types).indexOf(type)
+    return stringArrayResource(R.array.additional_charge_type_names).getOrNull(index) ?: type
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -154,11 +168,11 @@ private fun ChargeTypeDropdown(
     ) {
 
         OutlinedTextField(
-            value = selectedType ?: "",
+            value = selectedType?.let { chargeTypeName(it) } ?: "",
             onValueChange = {},
             readOnly = true,
-            label = { Text("Charge Type") },
-            placeholder = { Text("Select Charge Type") },
+            label = { Text(stringResource(R.string.charge_type)) },
+            placeholder = { Text(stringResource(R.string.charge_type_placeholder)) },
             isError = error != null,
             supportingText = error?.let { { Text(it) } },
             trailingIcon = {
@@ -186,7 +200,7 @@ private fun ChargeTypeDropdown(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = type,
+                            text = chargeTypeName(type),
                             fontWeight = if (isSelected) {
                                 FontWeight.SemiBold
                             } else {
@@ -218,6 +232,8 @@ private fun ChargeCard(
     onRemove: () -> Unit
 ) {
 
+    val typeName = chargeTypeName(charge.type)
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -239,7 +255,7 @@ private fun ChargeCard(
         ) {
 
             Text(
-                text = charge.type,
+                text = typeName,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f)
@@ -254,7 +270,7 @@ private fun ChargeCard(
 
             Icon(
                 imageVector = Icons.Default.Edit,
-                contentDescription = "Edit ${charge.type}",
+                contentDescription = stringResource(R.string.action_edit_named, typeName),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .clip(CircleShape)
@@ -265,7 +281,7 @@ private fun ChargeCard(
 
             Icon(
                 imageVector = Icons.Default.DeleteOutline,
-                contentDescription = "Remove ${charge.type}",
+                contentDescription = stringResource(R.string.action_remove_named, typeName),
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier
                     .clip(CircleShape)

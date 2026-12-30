@@ -12,7 +12,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.jmd.R
 
 @Composable
 fun OrderStep(
@@ -28,7 +30,7 @@ fun OrderStep(
     ) {
 
         Text(
-            text = "PO Details",
+            text = stringResource(R.string.purchase_order),
             style = MaterialTheme.typography.titleLarge
         )
 
@@ -37,7 +39,7 @@ fun OrderStep(
         OutlinedTextField(
             value = "PO-1455",
             onValueChange ={} ,
-            label = { Text("Customer Name") },
+            label = { Text(stringResource(R.string.customer_name)) },
             modifier = Modifier.fillMaxWidth()
         )
     }

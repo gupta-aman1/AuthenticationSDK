@@ -19,16 +19,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.authentication.R
+import com.example.core.localization.asString
 import com.example.core.states.UiEvent
 import kotlinx.coroutines.flow.collect
 
@@ -46,6 +51,7 @@ fun LoginScreen(
     val state by viewModel.state
     val token by viewModel.token
     val context = LocalContext.current
+    val resources by rememberUpdatedState(LocalResources.current)
 
 
 
@@ -60,7 +66,7 @@ fun LoginScreen(
                 }
                 is UiEvent.ShowError -> {
                     Toast
-                        .makeText(context, event.message, Toast.LENGTH_SHORT)
+                        .makeText(context, event.message.resolve(resources), Toast.LENGTH_SHORT)
                         .show()
                 }
 
@@ -79,7 +85,7 @@ fun LoginScreen(
     ) {
 
         Text(
-            text = "Login Token -"+token,
+            text = stringResource(R.string.login_token, token),
             style = MaterialTheme.typography.headlineMedium
         )
 
@@ -92,7 +98,7 @@ fun LoginScreen(
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
-            label = { Text("Email") },
+            label = { Text(stringResource(R.string.login_email)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -102,7 +108,7 @@ fun LoginScreen(
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
-            label = { Text("Password") },
+            label = { Text(stringResource(R.string.login_password)) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
@@ -113,7 +119,7 @@ fun LoginScreen(
         // 🔹 Error message (state driven)
         state.error?.let { error ->
             Text(
-                text = error,
+                text = error.asString(),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -135,7 +141,7 @@ fun LoginScreen(
                     color = MaterialTheme.colorScheme.onPrimary
                 )
             } else {
-                Text("Login")
+                Text(stringResource(R.string.login_button))
             }
         }
     }

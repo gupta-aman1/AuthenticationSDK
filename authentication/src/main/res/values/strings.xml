@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="login_token">Login Token -%1$s</string>
+    <string name="login_email">Email</string>
+    <string name="login_password">Password</string>
+    <string name="login_button">Login</string>
+    <string name="login_error_empty">Email and password cannot be empty</string>
+    <string name="login_error_failed">Login failed. Please check your email and password.</string>
+    <string name="login_error_network">No internet connection</string>
+    <string name="login_error_unexpected">Something went wrong. Please try again.</string>
+</resources>

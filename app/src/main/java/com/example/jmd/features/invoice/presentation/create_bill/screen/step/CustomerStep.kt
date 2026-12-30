@@ -36,11 +36,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.core.localization.asString
 import com.example.core.model.StateModel
+import com.example.jmd.R
 import com.example.jmd.features.invoice.domain.InvoiceField
 import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
 import com.example.jmd.features.invoice.presentation.create_bill.component.FormField
@@ -80,19 +84,20 @@ fun CustomerStep(
 
         // ── 1. Buyer ────────────────────────────────────────────
         SectionCard(
-            title = "Buyer Details",
-            subtitle = "Bill kiske naam par banega",
+            title = stringResource(R.string.buyer_details),
+            subtitle = stringResource(R.string.buyer_details_hint),
             badge = "1"
         ) {
 
             FormField(
-                label = "Customer GSTIN",
+                label = stringResource(R.string.customer_gstin),
                 value = state.gstin,
                 onValueChange = { onGstinChange(it.uppercase()) },
                 placeholder = "09AAACJ1234A1Z5",
-                helper = "GSTIN type karein — purane customers apne aap dikhenge",
-                error = state.gstinError,
+                helper = stringResource(R.string.customer_gstin_hint),
+                error = state.gstinError?.asString(),
                 leadingIcon = Icons.Default.Badge,
+                modifier = Modifier.showWhen(fieldToShow == InvoiceField.BUYER_GSTIN, onFieldShown),
                 trailingContent = {
                     Icon(
                         imageVector = Icons.Default.Search,
@@ -115,31 +120,31 @@ fun CustomerStep(
             }
 
             FormField(
-                label = "Customer Name",
+                label = stringResource(R.string.customer_name),
                 value = state.name,
                 onValueChange = onNameChange,
-                placeholder = "Ram Traders",
-                error = state.nameError,
+                placeholder = stringResource(R.string.example_customer_name),
+                error = state.nameError?.asString(),
                 leadingIcon = Icons.Default.Person,
                 modifier = Modifier.showWhen(fieldToShow == InvoiceField.BUYER_NAME, onFieldShown)
             )
 
             FormField(
-                label = "Phone Number",
+                label = stringResource(R.string.customer_phone),
                 value = state.phone,
                 onValueChange = onPhoneChange,
                 placeholder = "9876543210",
-                error = state.phoneError,
+                error = state.phoneError?.asString(),
                 leadingIcon = Icons.Default.Phone,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
             )
 
             FormField(
-                label = "Address",
+                label = stringResource(R.string.field_address),
                 value = state.address,
                 onValueChange = onAddressChange,
-                placeholder = "Plot 12, Industrial Area",
-                error = state.addressError,
+                placeholder = stringResource(R.string.example_address),
+                error = state.addressError?.asString(),
                 leadingIcon = Icons.Default.Home,
                 singleLine = false,
                 minLines = 2,
@@ -150,25 +155,25 @@ fun CustomerStep(
                 stateList = stateList,
                 selectedState = state.state,
                 onStateSelected = onStateSelected,
-                error = state.stateError,
+                error = state.stateError?.asString(),
                 modifier = Modifier.showWhen(fieldToShow == InvoiceField.BUYER_STATE, onFieldShown)
             )
         }
 
         // ── 2. Consignee ────────────────────────────────────────
         SectionCard(
-            title = "Consignee Details",
-            subtitle = "Maal kahan bhejna hai (Ship to)",
+            title = stringResource(R.string.consignee_details),
+            subtitle = stringResource(R.string.consignee_details_hint),
             badge = "2",
             expanded = !state.isSameAsBuyer,
             content = {
 
                 FormField(
-                    label = "Consignee GSTIN",
+                    label = stringResource(R.string.consignee_gstin),
                     value = state.consigneeState.ConsigneeGstin,
                     onValueChange = { onConsigneeGstinChange(it.uppercase()) },
                     placeholder = "09AAACJ1234A1Z5",
-                    error = state.consigneeState.gstinError,
+                    error = state.consigneeState.gstinError?.asString(),
                     leadingIcon = Icons.Default.Badge,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Characters,
@@ -177,28 +182,28 @@ fun CustomerStep(
                 )
 
                 FormField(
-                    label = "Consignee Name",
+                    label = stringResource(R.string.consignee_name),
                     value = state.consigneeState.Consgineename,
                     onValueChange = onConsigneeNameChange,
-                    error = state.consigneeState.nameError,
+                    error = state.consigneeState.nameError?.asString(),
                     leadingIcon = Icons.Default.Person,
                     modifier = Modifier.showWhen(fieldToShow == InvoiceField.CONSIGNEE_NAME, onFieldShown)
                 )
 
                 FormField(
-                    label = "Consignee Phone",
+                    label = stringResource(R.string.consignee_phone),
                     value = state.consigneeState.Consgineephone,
                     onValueChange = onConsigneePhoneChange,
-                    error = state.consigneeState.phoneError,
+                    error = state.consigneeState.phoneError?.asString(),
                     leadingIcon = Icons.Default.Phone,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
                 )
 
                 FormField(
-                    label = "Consignee Address",
+                    label = stringResource(R.string.consignee_address),
                     value = state.consigneeState.Consigneeaddress,
                     onValueChange = onConsigneeAddressChange,
-                    error = state.consigneeState.addressError,
+                    error = state.consigneeState.addressError?.asString(),
                     leadingIcon = Icons.Default.Home,
                     singleLine = false,
                     minLines = 2,
@@ -209,7 +214,7 @@ fun CustomerStep(
                     stateList = stateList,
                     selectedState = state.consigneeState.Consigneestate,
                     onStateSelected = onConsigneeStateSelected,
-                    error = state.consigneeState.stateError,
+                    error = state.consigneeState.stateError?.asString(),
                     modifier = Modifier.showWhen(fieldToShow == InvoiceField.CONSIGNEE_STATE, onFieldShown)
                 )
             }
@@ -272,7 +277,7 @@ private fun SameAsBuyerToggle(
             Column(modifier = Modifier.weight(1f)) {
 
                 Text(
-                    text = "Consignee same as buyer",
+                    text = stringResource(R.string.consignee_same_as_buyer),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
                     color = if (checked) {
@@ -283,11 +288,9 @@ private fun SameAsBuyerToggle(
                 )
 
                 Text(
-                    text = if (checked) {
-                        "Buyer ki details copy ho gayi hain"
-                    } else {
-                        "Alag address ke liye upar bharein"
-                    },
+                    text = stringResource(
+                        if (checked) R.string.consignee_same_on else R.string.consignee_same_off
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (checked) {
                         MaterialTheme.colorScheme.onPrimaryContainer
@@ -321,7 +324,7 @@ private fun CustomerSuggestionList(
     ) {
 
         Text(
-            text = "${suggestions.size} saved customer mile — tap karke select karein",
+            text = pluralStringResource(R.plurals.customer_suggestions, suggestions.size, suggestions.size),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSecondaryContainer,

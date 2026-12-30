@@ -1,5 +1,7 @@
 package com.example.jmd.features.poscan.extraction
 
+import com.example.core.localization.UiText
+import com.example.jmd.R
 import com.example.jmd.features.poscan.domain.Extracted
 import com.example.jmd.features.poscan.domain.FieldStatus
 import com.example.jmd.features.poscan.domain.PoDocument
@@ -19,33 +21,26 @@ class PoValidator @Inject constructor() {
         val printedPageCount = document.printedPageCount
 
         if (printedPageCount != null && printedPageCount > scannedPages) {
-            warnings += "This PO has $printedPageCount pages, but only $scannedPages scanned. " +
-                    "Details on the missing pages are not included."
+            warnings += UiText(R.string.review_warn_missing_pages, printedPageCount, scannedPages)
         }
 
         document.supplier.name?.let { supplier ->
             if (!SellerIdentity.matches(supplier.value, document.supplier.gstin?.value)) {
-                warnings += "This PO is addressed to ${supplier.value}, " +
-                        "but the invoice will be issued by ${SellerIdentity.NAME}."
+                warnings += UiText(R.string.review_warn_other_supplier, supplier.value, SellerIdentity.NAME)
             }
         }
 
         val items = document.items.map(::checkAmount)
-        if (items.isEmpty()) warnings += "No items could be read. Please add them manually."
+        if (items.isEmpty()) warnings += UiText(R.string.review_warn_no_items)
 
         val total = document.fields[PoField.TOTAL_VALUE]
         val calculated = calculatedTotal(document, items)
         val stated = total?.number()
 
         val fields = if (calculated != null && stated != null && calculated.none { close(it, stated) }) {
-            warnings += String.format(
-                Locale.ENGLISH,
-                "The items add up to ₹%.2f including tax, but the PO total is ₹%.2f. " +
-                        "Check the quantities, rates and tax.",
-                calculated.last(), stated
-            )
+            warnings += UiText(R.string.review_warn_total, rupees(calculated.last()), rupees(stated))
             document.fields +
-                    (PoField.TOTAL_VALUE to total.flag(FieldStatus.REVIEW, "Does not match the calculated total"))
+                    (PoField.TOTAL_VALUE to total.flag(FieldStatus.REVIEW, UiText(R.string.review_note_total)))
         } else {
             document.fields
         }
@@ -62,7 +57,7 @@ class PoValidator @Inject constructor() {
         val gst = item.gstRate?.number() ?: 0.0
         if (close(stated, expected) || close(stated, expected * (1 + gst / 100))) return item
 
-        val note = "Quantity × rate does not match the printed amount"
+        val note = UiText(R.string.review_note_amount)
         return item.copy(
             quantity = item.quantity?.flag(FieldStatus.REVIEW, note),
             rate = item.rate?.flag(FieldStatus.REVIEW, note),
@@ -97,6 +92,8 @@ class PoValidator @Inject constructor() {
         val rate = item.rate?.number() ?: return null
         return quantity * rate
     }
+
+    private fun rupees(amount: Double) = String.format(Locale.ENGLISH, "%.2f", amount)
 
     private fun Extracted.number(): Double? = PoValues.number(value)
 

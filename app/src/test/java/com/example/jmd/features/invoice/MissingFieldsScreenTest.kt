@@ -56,6 +56,7 @@ class MissingFieldsScreenTest {
 
     /** Opens the last step of a bill and presses Generate. */
     private fun generate(
+        buyerGstin: String = "09AAACJ1234A1Z9",
         consigneeAddress: String = "PATNA",
         poDate: String = "19/6/2025",
         items: List<InvoiceItem> = listOf(item),
@@ -66,7 +67,7 @@ class MissingFieldsScreenTest {
         viewModel.prefillFromPo(
             InvoicePrefill(
                 CustomerFormState(
-                    name = "AMM", address = "KANPUR", state = up,
+                    name = "AMM", address = "KANPUR", gstin = buyerGstin, state = up,
                     consigneeState = ConsigneeFormState(
                         Consgineename = "STORES", Consigneeaddress = consigneeAddress, Consigneestate = up
                     )
@@ -106,6 +107,23 @@ class MissingFieldsScreenTest {
 
         compose.onNodeWithText("Next").performClick()
         compose.onNodeWithText("Required").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `Yes marks a missing buyer GSTIN`() {
+        generate(buyerGstin = "")
+        compose.onNodeWithText("•  Buyer GSTIN").assertIsDisplayed()
+        yes()
+        compose.onNodeWithText("Customer GSTIN").assertIsDisplayed()
+        compose.onNodeWithText("Required").assertIsDisplayed()
+    }
+
+    @Test
+    fun `Yes explains a wrong buyer GSTIN`() {
+        generate(buyerGstin = "09AAACJ")
+        compose.onNodeWithText("•  Buyer GSTIN (not valid)").assertIsDisplayed()
+        yes()
+        compose.onNodeWithText("Not a valid 15-character GSTIN").assertIsDisplayed()
     }
 
     @Test

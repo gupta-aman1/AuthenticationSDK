@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Camera -->
+    <string name="scan_permission_title">स्कैन करने के लिए कैमरे की अनुमति चाहिए</string>
+    <string name="scan_permission_text">आप PO की फ़ोटो या PDF भी अपलोड कर सकते हैं।</string>
+    <string name="scan_permission_allow">कैमरे की अनुमति दें</string>
+    <string name="scan_camera_failed_title">कैमरा शुरू नहीं हो सका</string>
+    <string name="scan_camera_failed_text">कैमरा इस्तेमाल कर रहे दूसरे ऐप बंद करें, या PO की फ़ोटो या PDF अपलोड करें।</string>
+    <string name="scan_try_again">फिर से कोशिश करें</string>
+    <string name="scan_close">स्कैनर बंद करें</string>
+    <string name="scan_auto_on">ऑटो कैप्चर चालू</string>
+    <string name="scan_auto_off">ऑटो कैप्चर बंद</string>
+    <string name="scan_torch_on">टॉर्च चालू करें</string>
+    <string name="scan_torch_off">टॉर्च बंद करें</string>
+    <string name="scan_torch_short">टॉर्च चालू करें</string>
+    <string name="scan_upload">अपलोड करें</string>
+    <string name="scan_upload_file">फ़ोटो या PDF अपलोड करें</string>
+    <string name="scan_take_photo">फ़ोटो लें</string>
+    <string name="scan_pages_count">पेज (%1$s)</string>
+    <string name="scan_guide_capturing">फ़ोटो ली जा रही है… स्थिर रखें।</string>
+    <string name="scan_guide_start">कैमरा खरीद आदेश (PO) की ओर करें।</string>
+    <string name="scan_guide_corners">चारों कोने फ़्रेम में लाएँ।</string>
+    <string name="scan_guide_hold">ठीक है। स्थिर रखें…</string>
+    <string name="scan_guide_tap">ठीक है। फ़ोटो लेने के लिए बटन दबाएँ।</string>
+
+    <!-- Picture problems -->
+    <string name="scan_issue_low_light">रोशनी कम है। कृपया टॉर्च चालू करें या ज़्यादा रोशनी वाली जगह पर जाएँ।</string>
+    <string name="scan_issue_too_dark">दस्तावेज़ पर बहुत अँधेरा है। ज़्यादा रोशनी वाली जगह पर जाएँ।</string>
+    <string name="scan_issue_overexposed">रोशनी बहुत ज़्यादा है। रोशनी कम करें।</string>
+    <string name="scan_issue_too_close">चारों कोने लाने के लिए कैमरा थोड़ा दूर करें।</string>
+    <string name="scan_issue_no_corners">दस्तावेज़ के कोने पूरे नहीं दिख रहे।</string>
+    <string name="scan_issue_outside_frame">दस्तावेज़ का कुछ हिस्सा फ़्रेम से बाहर है।</string>
+    <string name="scan_issue_too_far">दस्तावेज़ बहुत दूर है। कृपया कैमरा पास लाएँ।</string>
+    <string name="scan_issue_tilted">दस्तावेज़ तिरछा है। चारों कोने सीधे करें।</string>
+    <string name="scan_issue_moving">कैमरा स्थिर रखें।</string>
+    <string name="scan_issue_not_focused">कैमरा फ़ोकस नहीं हुआ है। फ़ोन स्थिर रखें और ऑटोफ़ोकस का इंतज़ार करें।</string>
+    <string name="scan_issue_blurry">फ़ोटो धुंधली है। कृपया कैमरा स्थिर रखकर फिर से फ़ोटो लें।</string>
+    <string name="scan_issue_glare">चमक आ रही है। कृपया कैमरे का कोण बदलें।</string>
+    <string name="scan_issue_low_resolution">फ़ोटो का रिज़ॉल्यूशन बहुत कम है।</string>
+    <string name="scan_issue_shadow">दस्तावेज़ पर छाया है। इसे एक जैसी रोशनी में रखें।</string>
+    <string name="scan_issue_unreadable">टेक्स्ट पढ़ना मुश्किल है। कृपया इस पेज की फ़ोटो फिर से लें।</string>
+
+    <!-- Pages -->
+    <string name="scan_pages_title">स्कैन किए गए पेज</string>
+    <string name="scan_page_number">पेज %1$s</string>
+    <string name="scan_page_remove">पेज %1$s हटाएँ</string>
+    <string name="scan_page_image">स्कैन किया गया पेज</string>
+    <string name="scan_page_retake">फिर से लें</string>
+    <string name="scan_page_rotate">घुमाएँ</string>
+    <string name="scan_page_full">पूरी फ़ोटो</string>
+    <string name="scan_page_crop">पेज क्रॉप करें</string>
+    <string name="scan_page_add">पेज जोड़ें</string>
+    <string name="scan_adding">जोड़ा जा रहा है…</string>
+    <string name="scan_read_po">PO पढ़ें</string>
+    <string name="scan_reading">खरीद आदेश (PO) पढ़ा जा रहा है</string>
+    <string name="scan_checking">जानकारी दोबारा जाँची जा रही है</string>
+    <string name="scan_page_progress">पेज %1$s / %2$s</string>
+    <string name="scan_discard_title">यह स्कैन हटाना है?</string>
+    <string name="scan_discard_text">स्कैन किए गए पेज मिटा दिए जाएँगे।</string>
+    <string name="scan_discard">हटाएँ</string>
+
+    <!-- Messages -->
+    <string name="scan_error_max_pages">ज़्यादा से ज़्यादा %1$s पेज स्कैन किए जा सकते हैं।</string>
+    <string name="scan_error_photo">फ़ोटो नहीं ली जा सकी। कृपया फिर से कोशिश करें।</string>
+    <string name="scan_error_file">फ़ाइल पढ़ी नहीं जा सकी।</string>
+    <string name="scan_error_file_open">फ़ाइल नहीं खुल सकी।</string>
+    <string name="scan_error_file_type">यह फ़ाइल नहीं चलेगी। कृपया JPG, PNG या PDF चुनें।</string>
+    <string name="scan_error_file_size">फ़ाइल 25 MB से बड़ी है।</string>
+    <string name="scan_error_pdf_pages">इस PDF में %1$s पेज हैं। ज़्यादा से ज़्यादा %2$s और जोड़े जा सकते हैं।</string>
+    <string name="scan_error_pdf_password">इस PDF पर पासवर्ड लगा है।</string>
+    <string name="scan_error_pdf_damaged">यह PDF खराब है और पढ़ी नहीं जा सकी।</string>
+    <string name="scan_error_image_damaged">यह फ़ोटो खराब है और पढ़ी नहीं जा सकी।</string>
+    <string name="scan_error_rotate">पेज घुमाया नहीं जा सका।</string>
+    <string name="scan_error_no_text">कोई टेक्स्ट नहीं मिला। कृपया फ़ोटो फिर से लें।</string>
+    <string name="scan_error_timeout">PO पढ़ने में बहुत समय लगा। कृपया फिर से कोशिश करें।</string>
+    <string name="scan_error_reading">PO पढ़ा नहीं जा सका। कृपया फिर से कोशिश करें।</string>
+</resources>

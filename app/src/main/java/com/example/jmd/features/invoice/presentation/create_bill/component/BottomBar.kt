@@ -22,8 +22,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.jmd.R
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceStep
 
 @Composable
@@ -67,7 +69,7 @@ fun BottomBar(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "Back",
+                            text = stringResource(R.string.action_back),
                             modifier = Modifier.padding(start = 8.dp)
                         )
                     }
@@ -94,9 +96,9 @@ fun BottomBar(
 
                         Text(
                             text = when {
-                                !isLastStep -> "Next"
-                                isEditMode -> "Update Invoice"
-                                else -> "Generate Invoice"
+                                !isLastStep -> stringResource(R.string.invoice_next)
+                                isEditMode -> stringResource(R.string.invoice_update)
+                                else -> stringResource(R.string.invoice_generate)
                             },
                             fontWeight = FontWeight.SemiBold
                         )

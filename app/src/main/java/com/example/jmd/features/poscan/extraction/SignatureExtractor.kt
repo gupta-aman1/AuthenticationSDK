@@ -1,5 +1,7 @@
 package com.example.jmd.features.poscan.extraction
 
+import com.example.core.localization.UiText
+import com.example.jmd.R
 import com.example.jmd.features.poscan.domain.Extracted
 import com.example.jmd.features.poscan.domain.FieldStatus
 import com.example.jmd.features.poscan.domain.PoField
@@ -30,7 +32,7 @@ class SignatureExtractor(private val layouts: List<PageLayout>, private val labe
                 put(
                     PoField.SIGNER_DESIGNATION,
                     if (designations.size == 1) it
-                    else it.flag(FieldStatus.REVIEW, "The PO is signed with different designations, please check")
+                    else it.flag(FieldStatus.REVIEW, UiText(R.string.review_note_many_designations))
                 )
             }
             labels.find(regex("""^Date\b"""), regex("""\d{4}\.\d{2}\.\d{2}"""), PoValues::date)
@@ -64,7 +66,7 @@ class SignatureExtractor(private val layouts: List<PageLayout>, private val labe
             name = name.takeIf { it.isNotBlank() }?.let(::value),
             designation = designation?.let {
                 if (DESIGNATION.matches(it)) value(it)
-                else value(it).flag(FieldStatus.REVIEW, "This may not be a designation, please check")
+                else value(it).flag(FieldStatus.REVIEW, UiText(R.string.review_note_not_designation))
             }
         )
     }

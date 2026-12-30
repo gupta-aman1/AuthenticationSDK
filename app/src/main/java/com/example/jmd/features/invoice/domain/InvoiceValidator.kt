@@ -1,31 +1,36 @@
 package com.example.jmd.features.invoice.domain
 
+import androidx.annotation.StringRes
+import com.example.core.localization.UiText
 import com.example.core.model.StateModel
+import com.example.jmd.R
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceItem
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceStep
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceTax
 import com.example.jmd.features.invoice.presentation.create_bill.state.InvoiceFormState
+import com.example.jmd.features.poscan.extraction.PoValues
 import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Locale
 
 /** Mandatory details of a bill, and the step where each one is entered. */
-enum class InvoiceField(val label: String, val step: InvoiceStep) {
-    BUYER_NAME("Buyer Name", InvoiceStep.CUSTOMER),
-    BUYER_ADDRESS("Buyer Address", InvoiceStep.CUSTOMER),
-    BUYER_STATE("Buyer State", InvoiceStep.CUSTOMER),
-    CONSIGNEE_NAME("Consignee Name", InvoiceStep.CUSTOMER),
-    CONSIGNEE_ADDRESS("Consignee Address", InvoiceStep.CUSTOMER),
-    CONSIGNEE_STATE("Consignee State", InvoiceStep.CUSTOMER),
-    PO_NUMBER("PO Number", InvoiceStep.ORDER_DETAILS),
-    PO_DATE("PO Date", InvoiceStep.ORDER_DETAILS),
-    ITEMS("Items (no item added)", InvoiceStep.ITEMS),
-    ITEM_DESCRIPTION("Description", InvoiceStep.ITEMS),
-    ITEM_HSN("HSN/SAC", InvoiceStep.ITEMS),
-    ITEM_UNIT("Unit", InvoiceStep.ITEMS),
-    ITEM_QUANTITY("Quantity", InvoiceStep.ITEMS),
-    ITEM_RATE("Rate", InvoiceStep.ITEMS),
-    GST_RATE("GST Rate (all items)", InvoiceStep.ITEMS)
+enum class InvoiceField(@param:StringRes val label: Int, val step: InvoiceStep) {
+    BUYER_GSTIN(R.string.problem_buyer_gstin, InvoiceStep.CUSTOMER),
+    BUYER_NAME(R.string.buyer_name, InvoiceStep.CUSTOMER),
+    BUYER_ADDRESS(R.string.problem_buyer_address, InvoiceStep.CUSTOMER),
+    BUYER_STATE(R.string.problem_buyer_state, InvoiceStep.CUSTOMER),
+    CONSIGNEE_NAME(R.string.consignee_name, InvoiceStep.CUSTOMER),
+    CONSIGNEE_ADDRESS(R.string.consignee_address, InvoiceStep.CUSTOMER),
+    CONSIGNEE_STATE(R.string.problem_consignee_state, InvoiceStep.CUSTOMER),
+    PO_NUMBER(R.string.field_po_number, InvoiceStep.ORDER_DETAILS),
+    PO_DATE(R.string.field_po_date, InvoiceStep.ORDER_DETAILS),
+    ITEMS(R.string.problem_no_items, InvoiceStep.ITEMS),
+    ITEM_DESCRIPTION(R.string.field_description, InvoiceStep.ITEMS),
+    ITEM_HSN(R.string.problem_hsn_sac, InvoiceStep.ITEMS),
+    ITEM_UNIT(R.string.field_unit, InvoiceStep.ITEMS),
+    ITEM_QUANTITY(R.string.field_quantity, InvoiceStep.ITEMS),
+    ITEM_RATE(R.string.field_rate, InvoiceStep.ITEMS),
+    GST_RATE(R.string.problem_gst_rate, InvoiceStep.ITEMS)
 }
 
 data class InvoiceProblem(
@@ -38,17 +43,23 @@ data class InvoiceProblem(
     val step get() = field.step
 
     /** "Buyer State", "Item 2 – HSN/SAC" or "PO Number (not valid)". */
-    val label
-        get() = (if (itemIndex == null) "" else "Item ${itemIndex + 1} – ") + field.label +
-                (if (isMissing) "" else " (not valid)")
+    val label: UiText
+        get() {
+            val name = UiText(this.field.label)
+            val place = if (itemIndex == null) name else UiText(R.string.problem_of_item, itemIndex + 1, name)
+            return if (isMissing) place else UiText(R.string.problem_not_valid, place)
+        }
 
     /** Shown under the field. */
-    val message
-        get() = when {
-            isMissing -> "Required"
-            field == InvoiceField.PO_NUMBER -> "Only digits are allowed"
-            else -> "Not valid"
-        }
+    val message: UiText
+        get() = UiText(
+            when {
+                isMissing -> R.string.error_required
+                this.field == InvoiceField.BUYER_GSTIN -> R.string.error_gstin_format
+                this.field == InvoiceField.PO_NUMBER -> R.string.error_only_digits
+                else -> R.string.error_not_valid
+            }
+        )
 }
 
 /**
@@ -61,6 +72,8 @@ object InvoiceValidator {
     fun validate(form: InvoiceFormState): List<InvoiceProblem> = buildList {
 
         val buyer = form.customer
+        val gstin = buyer.gstin.trim().uppercase(Locale.ENGLISH)
+        check(InvoiceField.BUYER_GSTIN, gstin.isEmpty(), PoValues.isValidGstin(gstin))
         text(InvoiceField.BUYER_NAME, buyer.name)
         text(InvoiceField.BUYER_ADDRESS, buyer.address)
         state(InvoiceField.BUYER_STATE, buyer.state, form.stateList)

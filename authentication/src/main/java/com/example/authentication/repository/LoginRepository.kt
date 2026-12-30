@@ -12,6 +12,7 @@ import com.example.core.network.unwrapResponse
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import jakarta.inject.Inject
+import java.io.IOException
 
 class LoginRepository @Inject constructor(
     private val executor: NetworkExecutor,
@@ -23,10 +24,14 @@ class LoginRepository @Inject constructor(
     val isLoggedIn = session.isLoggedIn
     suspend fun login(request: LoginRequest): ApiResult<Unit> {
 
-        val response = executor.execute {
-            KtorClient.client.post(ApiEndpoints.LOGIN) {
-                setBody(request)
+        val response = try {
+            executor.execute {
+                KtorClient.client.post(ApiEndpoints.LOGIN) {
+                    setBody(request)
+                }
             }
+        } catch (e: IOException) {
+            return ApiResult.Error(e.toString(), isNetworkError = true)
         }
         return when (val result = unwrapResponse<LoginResponse>(response)) {
 
@@ -39,7 +44,7 @@ class LoginRepository @Inject constructor(
                 ApiResult.Error(result.message)
 
             is NetworkResult.NetworkError ->
-                ApiResult.Error(result.message)
+                ApiResult.Error(result.message, isNetworkError = true)
         }
     }
 }

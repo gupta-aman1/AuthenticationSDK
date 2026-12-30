@@ -1,9 +1,11 @@
 package com.example.jmd.features.invoice
 
+import com.example.core.localization.UiText
 import com.example.core.network.ApiResult
 import com.example.core.states.StateRepository
 import com.example.core.states.UiEvent
 import com.example.jmd.MainDispatcherRule
+import com.example.jmd.R
 import com.example.jmd.features.invoice.data.local.entity.InvoiceEntity
 import com.example.jmd.features.invoice.data.local.relation.InvoiceWithFullData
 import com.example.jmd.features.invoice.domain.repository.InvoiceRepository
@@ -54,7 +56,7 @@ class InvoiceSaveErrorTest {
         viewModel.generateeInvoice()
         advanceUntilIdle()
 
-        assertEquals(listOf<UiEvent>(UiEvent.ShowError("Could not save invoice")), events)
+        assertEquals(listOf<UiEvent>(UiEvent.ShowError(UiText(R.string.error_invoice_save))), events)
         assertFalse(viewModel.uistate.value.isLoading)
     }
 
@@ -72,7 +74,7 @@ class InvoiceSaveErrorTest {
         viewModel.generateeInvoice()
         advanceUntilIdle()
 
-        assertEquals(listOf<UiEvent>(UiEvent.ShowError("Could not save invoice")), events)
+        assertEquals(listOf<UiEvent>(UiEvent.ShowError(UiText(R.string.error_invoice_save))), events)
         coVerify(exactly = 1) { repository.updateInvoice(7, any()) }
         coVerify(exactly = 0) { repository.createInvoice(any()) }
     }

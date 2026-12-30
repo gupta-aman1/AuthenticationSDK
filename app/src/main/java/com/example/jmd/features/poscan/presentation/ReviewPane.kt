@@ -1,5 +1,6 @@
 package com.example.jmd.features.poscan.presentation
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,12 +33,16 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.core.localization.UiText
+import com.example.core.localization.asString
 import com.example.core.model.StateModel
 import com.example.core.ui.components.DateField
+import com.example.jmd.R
 import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceTax
 import com.example.jmd.features.invoice.presentation.create_bill.component.FormField
@@ -74,18 +79,18 @@ fun ReviewPane(
         ) {
             Notices(review)
 
-            SectionCard(title = "Purchase Order") {
+            SectionCard(title = stringResource(R.string.purchase_order)) {
 
-                ReviewTextField("PO Number", review.poNumber, KeyboardType.Number) { value ->
+                ReviewTextField(stringResource(R.string.field_po_number), review.poNumber, KeyboardType.Number) { value ->
                     // A PO number never contains letters.
                     onChange { it.copy(poNumber = it.poNumber.edit(value.filter { char -> char in '0'..'9' })) }
                 }
 
                 DateField(
-                    label = "PO Date",
+                    label = stringResource(R.string.field_po_date),
                     value = review.poDate.value,
                     onDateSelected = { value -> onChange { it.copy(poDate = it.poDate.edit(value)) } },
-                    error = problemWith(review.poDate)
+                    error = problemWith(review.poDate)?.asString()
                 )
             }
 
@@ -93,11 +98,11 @@ fun ReviewPane(
                 CustomerMatches(review.customerMatches, onUseCustomer)
             }
 
-            PartySection("Buyer", "Who the invoice is billed to", review.buyer, states, { change ->
+            PartySection(R.string.review_buyer, R.string.review_buyer_hint, R.string.buyer_name, review.buyer, states, { change ->
                 onChange { it.copy(buyer = change(it.buyer)) }
             })
 
-            PartySection("Consignee", "Where the goods are delivered", review.consignee, states, { change ->
+            PartySection(R.string.review_consignee, R.string.review_consignee_hint, R.string.consignee_name, review.consignee, states, { change ->
                 onChange { it.copy(consignee = change(it.consignee)) }
             }) {
                 BuyerLinks(review.buyerLinks.keys, onBuyerLinkChange)
@@ -120,10 +125,10 @@ fun ReviewPane(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Default.Add, contentDescription = null)
-                Text("Add item", Modifier.padding(start = 6.dp))
+                Text(stringResource(R.string.review_item_add), Modifier.padding(start = 6.dp))
             }
 
-            SectionCard(title = "GST Rate", subtitle = "Applies to the whole invoice") {
+            SectionCard(title = stringResource(R.string.gst_rate), subtitle = stringResource(R.string.review_gst_hint)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     InvoiceTax.SLABS.forEach { rate ->
                         FilterChip(
@@ -146,7 +151,7 @@ fun ReviewPane(
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .height(50.dp)
         ) {
-            Text("Fill invoice form", fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.review_confirm), fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -155,10 +160,10 @@ fun ReviewPane(
 private fun Notices(review: PoReview) {
 
     val duplicate = review.existingInvoices.takeIf { it.isNotEmpty() }
-        ?.let { "An invoice already exists for this PO: ${it.joinToString()}." }
+        ?.let { UiText(R.string.review_duplicate_notice, it.joinToString()) }
 
     val check = review.fieldsToCheck.takeIf { it > 0 }
-        ?.let { "Please check the fields marked in red against the PO." }
+        ?.let { UiText(R.string.review_check_red) }
 
     val notices = listOfNotNull(duplicate, check) + review.warnings
     if (notices.isEmpty()) return
@@ -173,7 +178,7 @@ private fun Notices(review: PoReview) {
     ) {
         notices.forEach {
             Text(
-                it,
+                it.asString(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onErrorContainer
             )
@@ -184,8 +189,8 @@ private fun Notices(review: PoReview) {
 @Composable
 private fun CustomerMatches(matches: List<CustomerSuggestion>, onUse: (CustomerSuggestion) -> Unit) {
     SectionCard(
-        title = "Existing customer found",
-        subtitle = "Tap to use saved details for the buyer"
+        title = stringResource(R.string.review_customer_found),
+        subtitle = stringResource(R.string.review_customer_found_hint)
     ) {
         matches.forEach { customer ->
             Column(
@@ -209,25 +214,26 @@ private fun CustomerMatches(matches: List<CustomerSuggestion>, onUse: (CustomerS
 
 @Composable
 private fun PartySection(
-    title: String,
-    subtitle: String,
+    @StringRes title: Int,
+    @StringRes subtitle: Int,
+    @StringRes nameLabel: Int,
     party: ReviewParty,
     states: List<StateModel>,
     onChange: ((ReviewParty) -> ReviewParty) -> Unit,
     footer: @Composable () -> Unit = {}
 ) {
-    SectionCard(title = title, subtitle = subtitle) {
+    SectionCard(title = stringResource(title), subtitle = stringResource(subtitle)) {
 
-        ReviewTextField("$title Name", party.name) { value ->
+        ReviewTextField(stringResource(nameLabel), party.name) { value ->
             onChange { it.copy(name = it.name.edit(value)) }
         }
-        ReviewTextField("GSTIN", party.gstin) { value ->
+        ReviewTextField(stringResource(R.string.field_gstin), party.gstin) { value ->
             onChange { it.copy(gstin = it.gstin.edit(value.uppercase())) }
         }
-        ReviewTextField("Phone", party.phone, KeyboardType.Phone) { value ->
+        ReviewTextField(stringResource(R.string.field_phone), party.phone, KeyboardType.Phone) { value ->
             onChange { it.copy(phone = it.phone.edit(value)) }
         }
-        ReviewTextField("Address", party.address, singleLine = false) { value ->
+        ReviewTextField(stringResource(R.string.field_address), party.address, singleLine = false) { value ->
             onChange { it.copy(address = it.address.edit(value)) }
         }
         StateDropdown(
@@ -237,7 +243,7 @@ private fun PartySection(
         )
         party.stateNote?.let {
             Text(
-                it,
+                it.asString(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -263,7 +269,7 @@ private fun BuyerLinks(linked: Set<BuyerLink>, onChange: (BuyerLink, Boolean) ->
                     )
             ) {
                 Checkbox(checked = link in linked, onCheckedChange = null)
-                Text(link.label, Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(link.label), Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -277,48 +283,51 @@ private fun ItemSection(
     onRemove: () -> Unit
 ) {
     SectionCard(
-        title = "Item $number",
-        subtitle = item.code?.let { "Item code: $it" },
+        title = stringResource(R.string.review_item, number),
+        subtitle = item.code?.let { stringResource(R.string.review_item_code, it) },
         headerTrailing = {
             IconButton(onClick = onRemove) {
-                Icon(Icons.Default.Delete, contentDescription = "Remove item $number")
+                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.review_item_remove, number))
             }
         }
     ) {
-        ReviewTextField("Description", item.description, singleLine = false) { value ->
+        ReviewTextField(stringResource(R.string.field_description), item.description, singleLine = false) { value ->
             onChange { it.copy(description = it.description.edit(value)) }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ReviewTextField("HSN / SAC", item.hsn, KeyboardType.Number, Modifier.weight(1f)) { value ->
+            ReviewTextField(stringResource(R.string.field_hsn_sac), item.hsn, KeyboardType.Number, Modifier.weight(1f)) { value ->
                 onChange { it.copy(hsn = it.hsn.edit(value)) }
             }
-            ReviewTextField("Unit", item.unit, modifier = Modifier.weight(1f)) { value ->
+            ReviewTextField(stringResource(R.string.field_unit), item.unit, modifier = Modifier.weight(1f)) { value ->
                 onChange { it.copy(unit = it.unit.edit(value.uppercase())) }
             }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ReviewTextField("Quantity", item.quantity, KeyboardType.Decimal, Modifier.weight(1f)) { value ->
+            ReviewTextField(stringResource(R.string.field_quantity), item.quantity, KeyboardType.Decimal, Modifier.weight(1f)) { value ->
                 onChange { it.copy(quantity = it.quantity.edit(value)) }
             }
-            ReviewTextField("Rate", item.rate, KeyboardType.Decimal, Modifier.weight(1f)) { value ->
+            ReviewTextField(stringResource(R.string.field_rate), item.rate, KeyboardType.Decimal, Modifier.weight(1f)) { value ->
                 onChange { it.copy(rate = it.rate.edit(value)) }
             }
         }
 
-        item.printedAmount?.let { SummaryRow(label = "Amount printed on PO", value = "₹ $it") }
+        item.printedAmount?.let { SummaryRow(label = stringResource(R.string.review_item_amount), value = "₹ $it") }
     }
 }
 
 /** Read from the PO for reference; the invoice has no fields for these. */
 @Composable
 private fun OtherDetails(review: PoReview) {
-    SectionCard(title = "Other PO details", subtitle = "For reference, not added to the invoice") {
+    SectionCard(title = stringResource(R.string.review_other), subtitle = stringResource(R.string.review_other_hint)) {
         review.otherFields.forEach { (field, extracted) ->
             Column {
                 Text(
-                    "${field.label} · ${PageReader.percent(extracted.confidence)}%",
+                    stringResource(
+                        R.string.review_other_field,
+                        stringResource(field.label), PageReader.percent(extracted.confidence)
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = if (extracted.status == FieldStatus.OK) {
                         MaterialTheme.colorScheme.onSurfaceVariant
@@ -330,7 +339,7 @@ private fun OtherDetails(review: PoReview) {
             }
         }
         Text(
-            "Signature details are printed text only and are not verified.",
+            stringResource(R.string.review_signature_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -352,18 +361,19 @@ private fun ReviewTextField(
         onValueChange = onValueChange,
         modifier = modifier,
         helper = when {
-            field.source == null && field.value.isBlank() -> "Not found on PO"
-            field.source != null && !field.isEdited -> "${PageReader.percent(field.source.confidence)}% sure"
+            field.source == null && field.value.isBlank() -> stringResource(R.string.review_not_found)
+            field.source != null && !field.isEdited ->
+                stringResource(R.string.review_confidence, PageReader.percent(field.source.confidence))
             else -> null
         },
-        error = problemWith(field),
+        error = problemWith(field)?.asString(),
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         singleLine = singleLine
     )
 }
 
-private fun problemWith(field: ReviewField): String? = when {
+private fun problemWith(field: ReviewField): UiText? = when {
     !field.needsReview -> null
     field.source == null -> field.missingNote
-    else -> field.source.note ?: "Please check (${PageReader.percent(field.source.confidence)}% sure)"
+    else -> field.source.note ?: UiText(R.string.review_please_check, PageReader.percent(field.source.confidence))
 }

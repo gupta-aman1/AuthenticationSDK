@@ -1,5 +1,7 @@
 package com.example.jmd.features.poscan.imaging
 
+import androidx.annotation.StringRes
+import com.example.jmd.R
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -55,22 +57,22 @@ data class ImageMetrics(
 )
 
 /** Declared in priority order: the first problem found is the one shown. */
-enum class ScanIssue(val message: String, val blocksCapture: Boolean = true) {
-    LOW_LIGHT("Lighting is insufficient. Please enable torch or move to a brighter location."),
-    TOO_DARK("Document is too dark. Move to a brighter location."),
-    OVEREXPOSED("Excessive brightness detected. Reduce exposure."),
-    TOO_CLOSE("Please move your camera slightly farther away to capture all four corners."),
-    NO_CORNERS("Document corners are not fully visible."),
-    OUTSIDE_FRAME("Document is partially outside the frame."),
-    TOO_FAR("Document is too far away. Please move your camera closer."),
-    TILTED("Document is tilted. Align all four corners."),
-    MOVING("Hold the camera still."),
-    NOT_FOCUSED("Camera is not focused. Hold your device steady and wait for autofocus."),
-    BLURRY("Image is blurry. Please hold your camera steady and capture again."),
-    GLARE("Glare detected. Please change the camera angle."),
-    LOW_RESOLUTION("Image resolution is too low."),
-    SHADOW("Shadow on the document. Move it into even light.", blocksCapture = false),
-    UNREADABLE("Text is hard to read. Please retake this page.", blocksCapture = false)
+enum class ScanIssue(@param:StringRes val message: Int, val blocksCapture: Boolean = true) {
+    LOW_LIGHT(R.string.scan_issue_low_light),
+    TOO_DARK(R.string.scan_issue_too_dark),
+    OVEREXPOSED(R.string.scan_issue_overexposed),
+    TOO_CLOSE(R.string.scan_issue_too_close),
+    NO_CORNERS(R.string.scan_issue_no_corners),
+    OUTSIDE_FRAME(R.string.scan_issue_outside_frame),
+    TOO_FAR(R.string.scan_issue_too_far),
+    TILTED(R.string.scan_issue_tilted),
+    MOVING(R.string.scan_issue_moving),
+    NOT_FOCUSED(R.string.scan_issue_not_focused),
+    BLURRY(R.string.scan_issue_blurry),
+    GLARE(R.string.scan_issue_glare),
+    LOW_RESOLUTION(R.string.scan_issue_low_resolution),
+    SHADOW(R.string.scan_issue_shadow, blocksCapture = false),
+    UNREADABLE(R.string.scan_issue_unreadable, blocksCapture = false)
 }
 
 object QualityRules {

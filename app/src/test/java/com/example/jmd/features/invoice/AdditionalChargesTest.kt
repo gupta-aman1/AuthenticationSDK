@@ -8,6 +8,7 @@ import com.example.core.states.StateRepository
 import com.example.core.states.UiEvent
 import com.example.jmd.MainDispatcherRule
 import com.example.jmd.database.entity.AppDatabase
+import com.example.jmd.doubles.inEnglish
 import com.example.jmd.features.invoice.data.local.relation.InvoiceWithFullData
 import com.example.jmd.features.invoice.data.mapper.InvoiceMapper
 import com.example.jmd.features.invoice.data.repository.InvoiceRepositoryImpl
@@ -126,7 +127,7 @@ class AdditionalChargesTest {
     private fun TestScope.errorsOf(viewModel: InvoiceViewModel): List<String> {
         val errors = mutableListOf<String>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.event.collect { if (it is UiEvent.ShowError) errors.add(it.message) }
+            viewModel.event.collect { if (it is UiEvent.ShowError) errors.add(it.message.inEnglish()) }
         }
         return errors
     }

@@ -1,5 +1,7 @@
 package com.example.jmd.features.poscan.extraction
 
+import com.example.core.localization.UiText
+import com.example.jmd.R
 import com.example.jmd.features.poscan.domain.Extracted
 import com.example.jmd.features.poscan.domain.FieldStatus
 
@@ -64,7 +66,7 @@ class LabelExtractor(private val layouts: List<PageLayout>) {
     }
 
     companion object {
-        const val UNCLEAR_FIGURE = "A digit was unclear, please check"
+        val UNCLEAR_FIGURE = UiText(R.string.review_note_digit_unclear)
 
         private val STRAY = Regex("""[A-Za-z8]\s+""")
         private const val SEPARATORS = " :-–=.#"

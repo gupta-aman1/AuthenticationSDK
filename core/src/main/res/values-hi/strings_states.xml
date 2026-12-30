@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="state_jammu_and_kashmir">जम्मू और कश्मीर</string>
+    <string name="state_himachal_pradesh">हिमाचल प्रदेश</string>
+    <string name="state_punjab">पंजाब</string>
+    <string name="state_chandigarh">चंडीगढ़</string>
+    <string name="state_uttarakhand">उत्तराखंड</string>
+    <string name="state_haryana">हरियाणा</string>
+    <string name="state_delhi">दिल्ली</string>
+    <string name="state_rajasthan">राजस्थान</string>
+    <string name="state_uttar_pradesh">उत्तर प्रदेश</string>
+    <string name="state_bihar">बिहार</string>
+    <string name="state_sikkim">सिक्किम</string>
+    <string name="state_arunachal_pradesh">अरुणाचल प्रदेश</string>
+    <string name="state_nagaland">नागालैंड</string>
+    <string name="state_manipur">मणिपुर</string>
+    <string name="state_mizoram">मिज़ोरम</string>
+    <string name="state_tripura">त्रिपुरा</string>
+    <string name="state_meghalaya">मेघालय</string>
+    <string name="state_assam">असम</string>
+    <string name="state_west_bengal">पश्चिम बंगाल</string>
+    <string name="state_jharkhand">झारखंड</string>
+    <string name="state_odisha">ओडिशा</string>
+    <string name="state_chhattisgarh">छत्तीसगढ़</string>
+    <string name="state_madhya_pradesh">मध्य प्रदेश</string>
+    <string name="state_gujarat">गुजरात</string>
+    <string name="state_dadra_nagar_haveli_daman_diu">दादरा और नगर हवेली और दमन और दीव</string>
+    <string name="state_maharashtra">महाराष्ट्र</string>
+    <string name="state_andhra_pradesh">आंध्र प्रदेश</string>
+    <string name="state_karnataka">कर्नाटक</string>
+    <string name="state_goa">गोवा</string>
+    <string name="state_lakshadweep">लक्षद्वीप</string>
+    <string name="state_kerala">केरल</string>
+    <string name="state_tamil_nadu">तमिलनाडु</string>
+    <string name="state_puducherry">पुदुचेरी</string>
+    <string name="state_andaman_and_nicobar">अंडमान और निकोबार द्वीपसमूह</string>
+    <string name="state_telangana">तेलंगाना</string>
+    <string name="state_andhra_pradesh_old">आंध्र प्रदेश (पुराना)</string>
+    <string name="state_ladakh">लद्दाख</string>
+</resources>

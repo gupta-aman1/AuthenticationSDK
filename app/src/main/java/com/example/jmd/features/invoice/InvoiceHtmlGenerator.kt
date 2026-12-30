@@ -219,6 +219,10 @@ class InvoiceHtmlGenerator {
             "{{consignee_gstin}}" to request.consignee.gstin,
             "{{consignee_state}}" to request.consignee.state,
             "{{consignee_state_code}}" to request.consignee.stateId,
+            // Mobile na ho to line hi nahi aati
+            "{{consignee_phone}}" to request.consignee.phone.let {
+                if (it.isBlank()) "" else "<br/>\n            MOBILE: $it"
+            },
 
             "{{po_no}}" to request.purchaseOrderNo,
             "{{po_date}}" to request.purchaseOrderDate,

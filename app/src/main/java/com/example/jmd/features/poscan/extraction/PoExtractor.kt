@@ -63,6 +63,10 @@ class PoExtractor @Inject constructor(
         number.value !in number.evidence ->
             number.flag(FieldStatus.REVIEW, "An unclear character was read as a digit, please check")
 
+        // "No.1 53255358100368": most likely the colon, but it could be the first digit.
+        "1 ${number.value}" in number.evidence ->
+            number.flag(FieldStatus.REVIEW, "A character before the number was unclear, please check")
+
         number.value == tender?.value ->
             number.flag(FieldStatus.REVIEW, "Same as the tender number, please check")
 
@@ -128,7 +132,9 @@ class PoExtractor @Inject constructor(
 
         val PAGE_OF = regex("""^Page\s*\d+\s*(?:/|of)\s*(\d+)""")
 
-        const val PO = """(?:\bP\.?\s?O\b\.?|\bPurchase\s+Order)"""
+        // Also as OCR returns them: "P.0.No.", "P.O.Na.", "P.O.Not"
+        const val PO = """(?:\bP[.,]?\s?[O0]\b[.,]?|\bPurchase\s+Order)"""
+        const val PO_NO = """\s*(?:N[o0aeg]t?|Number|Num|#)\b[.,]?"""
         const val NO = """\s*(?:No|Number|Num|#)\b\.?"""
         const val CODE = """(?=[A-Z/\-]*\d)[A-Z0-9][A-Z0-9/\-]{2,}"""
         const val TAX_AMOUNT = """(?:\s*@?\s*[\d.]+\s*%)?"""
@@ -140,10 +146,10 @@ class PoExtractor @Inject constructor(
 
         // New wordings are normally supported by adding a synonym here.
         val RULES = listOf(
-            Rule(PoField.PO_NUMBER, """$PO$NO|^Order$NO""", PoValues.PO_NUMBER, PoValues::poNumber),
+            Rule(PoField.PO_NUMBER, """$PO$PO_NO|^Order$NO""", PoValues.PO_NUMBER, PoValues::poNumber),
             Rule(
                 PoField.PO_DATE,
-                """(?:$PO|^Order)\s*(?:Date|Dt)\b\.?|$PO$NO.{3,40}?\b(?:dated|date|dt)\b\.?""",
+                """(?:$PO|^Order)\s*(?:Date|Dt)\b\.?|$PO$PO_NO.{3,40}?\b(?:dated|date|dt)\b\.?""",
                 PoValues.DATE, PoValues::date
             ),
             Rule(

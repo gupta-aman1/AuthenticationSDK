@@ -86,7 +86,7 @@ fun ReviewPane(
                 CustomerMatches(review.customerMatches, onUseCustomer)
             }
 
-            PartySection("Buyer", "Who the invoice is billed to", review.buyer, states) { change ->
+            PartySection("Buyer", "Who the invoice is billed to", review.buyer, states, hasPin = true) { change ->
                 onChange { it.copy(buyer = change(it.buyer)) }
             }
 
@@ -204,6 +204,7 @@ private fun PartySection(
     subtitle: String,
     party: ReviewParty,
     states: List<StateModel>,
+    hasPin: Boolean = false,
     onChange: ((ReviewParty) -> ReviewParty) -> Unit
 ) {
     SectionCard(title = title, subtitle = subtitle) {
@@ -220,11 +221,23 @@ private fun PartySection(
         ReviewTextField("Address", party.address, singleLine = false) { value ->
             onChange { it.copy(address = it.address.edit(value)) }
         }
+        if (hasPin) {
+            ReviewTextField("PIN Code (finds the state)", party.pin, KeyboardType.Number) { value ->
+                onChange { it.copy(pin = it.pin.edit(value.filter { char -> char in '0'..'9' }.take(6))) }
+            }
+        }
         StateDropdown(
             stateList = states,
             selectedState = party.state,
-            onStateSelected = { selected -> onChange { it.copy(state = selected) } }
+            onStateSelected = { selected -> onChange { it.copy(state = selected, isStateFromPin = false, stateNote = null) } }
         )
+        party.stateNote?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 

@@ -25,7 +25,7 @@ class LabelExtractor(private val layouts: List<PageLayout>) {
         val rest = match.range.last + 1
 
         read(segment, rest, value, parse, 1f)
-            ?: if (segment.text.drop(rest).any(Char::isLetterOrDigit)) {
+            ?: if (segment.text.drop(rest).count(Char::isLetterOrDigit) > 1) {
                 null
             } else {
                 layout.rightOf(segment)?.let { read(it, 0, value, parse, 0.95f) }
@@ -45,7 +45,11 @@ class LabelExtractor(private val layouts: List<PageLayout>) {
         val start = (from until segment.text.length)
             .firstOrNull { segment.text[it] !in SEPARATORS } ?: return null
 
-        val match = value.find(segment.text, start)?.takeIf { it.range.first == start } ?: return null
+        // A colon can be read as a character of its own: "P.O.No.t 53255358100368".
+        val afterStray = STRAY.matchAt(segment.text, start)?.let { it.range.last + 1 }
+
+        val match = listOfNotNull(start, afterStray)
+            .firstNotNullOfOrNull { at -> value.find(segment.text, at)?.takeIf { it.range.first == at } } ?: return null
         val group = match.groups.drop(1).firstOrNull { it != null }
         val raw = group?.value ?: match.value
 
@@ -62,6 +66,7 @@ class LabelExtractor(private val layouts: List<PageLayout>) {
     companion object {
         const val UNCLEAR_FIGURE = "A digit was unclear, please check"
 
+        private val STRAY = Regex("""[A-Za-z8]\s+""")
         private const val SEPARATORS = " :-–=.#"
     }
 }

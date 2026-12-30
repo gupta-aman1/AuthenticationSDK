@@ -14,6 +14,8 @@ import com.example.jmd.features.poscan.imaging.ImportException
 import com.example.jmd.features.poscan.imaging.PageImageProcessor
 import com.example.jmd.features.poscan.imaging.ScanFileStore
 import com.example.jmd.features.poscan.imaging.ScanIssue
+import com.example.jmd.features.poscan.location.PinCodeStateFinder
+import com.example.jmd.features.poscan.location.StateLookup
 import com.example.jmd.features.poscan.ocr.PageFiles
 import com.example.jmd.features.poscan.ocr.PageReader
 import com.example.jmd.features.poscan.ocr.PoReader
@@ -66,6 +68,7 @@ class PoScanViewModel @Inject constructor(
     private val images: PageImageProcessor,
     private val reader: PoReader,
     private val invoices: InvoiceRepository,
+    private val stateFinder: PinCodeStateFinder,
     stateRepository: StateRepository
 ) : ViewModel() {
 
@@ -81,6 +84,7 @@ class PoScanViewModel @Inject constructor(
     private val imageLock = Mutex()
 
     private var processing: Job? = null
+    private var stateSearch: Job? = null
     private var nextId = 0
 
     // ── Pages ───────────────────────────────────────────────────
@@ -203,6 +207,8 @@ class PoScanViewModel @Inject constructor(
         // Ignores repeat taps while a run is active.
         if (processing?.isActive == true || !state.value.canProcess) return
 
+        stateSearch?.cancel()
+
         val pages = state.value.pages
         _state.update { it.copy(stage = ScanStage.PROCESSING, processingPage = 1, isChecking = false) }
 
@@ -239,6 +245,7 @@ class PoScanViewModel @Inject constructor(
                     )
                 )
                 _state.update { it.copy(stage = ScanStage.REVIEW, review = review) }
+                findBuyerState()
 
             } catch (e: TimeoutCancellationException) {
                 showMessage("Reading the PO took too long. Please try again.")
@@ -287,10 +294,68 @@ class PoScanViewModel @Inject constructor(
     private suspend fun existingInvoices(poNumber: String) =
         if (poNumber.isBlank()) emptyList() else invoices.getInvoiceNumbersByPo(poNumber)
 
+    /** Selects the state of the buyer's PIN code. A state from any other source is never replaced. */
+    private fun findBuyerState() {
+
+        stateSearch?.cancel()
+
+        val buyer = state.value.review?.buyer ?: return
+        if (buyer.state != null && !buyer.isStateFromPin) return
+
+        val pin = buyer.pin.value
+        // A doubtful PIN code could lead to the wrong state, and so to the wrong tax.
+        val canSearch = PinCodeStateFinder.isPinCode(pin) && !buyer.pin.needsReview
+
+        // The state of an earlier PIN code no longer applies.
+        updateBuyer {
+            it.copy(
+                state = null,
+                isStateFromPin = false,
+                stateNote = when {
+                    canSearch -> "Finding the state of PIN $pin…"
+                    pin.isBlank() -> null
+                    else -> "Check the PIN code to find the state, or select it."
+                }
+            )
+        }
+        if (!canSearch) return
+
+        stateSearch = viewModelScope.launch {
+            val result = stateFinder.find(pin)
+            updateBuyer { if (it.state != null || it.pin.value != pin) it else it.withResult(pin, result) }
+        }
+    }
+
+    private fun ReviewParty.withResult(pin: String, result: StateLookup): ReviewParty = when (result) {
+        is StateLookup.Found -> {
+            // The address is "ORGANISATION, CITY".
+            val city = address.value.substringAfterLast(',', "").trim()
+            if (city.isEmpty() || result.covers(city)) {
+                copy(state = result.state, isStateFromPin = true, stateNote = "Selected from PIN $pin. Please check.")
+            } else {
+                copy(
+                    stateNote = "PIN $pin is in ${result.district}, ${result.state.stateName}, but the address says $city. " +
+                            "Please check the PIN code and select the state."
+                )
+            }
+        }
+
+        is StateLookup.Conflicting ->
+            copy(stateNote = "PIN $pin is in more than one state (${result.stateNames.joinToString()}). Please select it.")
+
+        StateLookup.NotFound -> copy(stateNote = "No state was found for PIN $pin. Please check it or select the state.")
+        StateLookup.Unavailable -> copy(stateNote = "The state could not be looked up. Please select it.")
+    }
+
+    private fun updateBuyer(change: (ReviewParty) -> ReviewParty) =
+        updateReview { it.copy(buyer = change(it.buyer)) }
+
     // ── Review ──────────────────────────────────────────────────
 
     fun updateReview(change: (PoReview) -> PoReview) {
+        val pin = state.value.review?.buyer?.pin?.value
         _state.update { current -> current.copy(review = current.review?.let(change)) }
+        if (state.value.review?.buyer?.pin?.value != pin) findBuyerState()
     }
 
     fun updateItem(id: Int, change: (ReviewItem) -> ReviewItem) = updateReview { review ->
@@ -306,18 +371,22 @@ class PoScanViewModel @Inject constructor(
     }
 
     /** Fills the buyer from an earlier invoice; saved customer records are not changed. */
-    fun useCustomer(customer: CustomerSuggestion) = updateReview { review ->
-        review.copy(
-            buyer = ReviewParty(
-                name = review.buyer.name.edit(customer.name),
-                phone = review.buyer.phone.edit(customer.phone),
-                address = review.buyer.address.edit(customer.address),
-                gstin = review.buyer.gstin.edit(customer.gstin),
-                state = states.firstOrNull { it.stateCode == customer.stateId }
-            ),
-            customerMatches = emptyList()
-        )
+    fun useCustomer(customer: CustomerSuggestion) {
+        // The saved customer can be in another state.
+        stateSearch?.cancel()
+        updateReview { it.withBuyer(customer) }
     }
+
+    private fun PoReview.withBuyer(customer: CustomerSuggestion) = copy(
+        buyer = ReviewParty(
+            name = buyer.name.edit(customer.name),
+            phone = buyer.phone.edit(customer.phone),
+            address = buyer.address.edit(customer.address),
+            gstin = buyer.gstin.edit(customer.gstin),
+            state = states.firstOrNull { it.stateCode == customer.stateId }
+        ),
+        customerMatches = emptyList()
+    )
 
     /** Re-checks for duplicates, since the PO number may have been corrected on the review screen. */
     fun confirm(onDuplicate: () -> Unit, onReady: (PoReview) -> Unit) {

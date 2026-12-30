@@ -53,6 +53,7 @@ object InvoiceMapper {
                 state = state.customer.consigneeState.Consigneestate?.stateName ?: "",
                 sameAsBuyer = state.customer.isSameAsBuyer,
                 stateId = state.customer.consigneeState.Consigneestate?.stateCode ?: "",
+                phone = state.customer.consigneeState.Consgineephone.trim(),
             ),
 
             items = state.items.map {
@@ -108,7 +109,8 @@ object InvoiceMapper {
                 gstin = state.consignee?.gstin?.toUpperCase(Locale.current) ?: "",
                 state = state.consignee?.stateName ?: "",
                 sameAsBuyer = true,
-                stateId = state.consignee?.stateId ?: ""
+                stateId = state.consignee?.stateId ?: "",
+                phone = state.consignee?.phone?.trim() ?: ""
             ),
 
             items = state.items.map {

@@ -47,7 +47,8 @@ data class Consignee(
     val gstin: String,
     val state: String,
     val sameAsBuyer: Boolean,
-    val stateId: String
+    val stateId: String,
+    val phone: String = ""
 )
 
 @Serializable

@@ -16,9 +16,15 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 import java.io.File
 import java.io.IOException
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class PoReaderTest {
 
     private val pages = mockk<PageReader>()
@@ -52,6 +58,23 @@ class PoReaderTest {
         assertThat(result.document.fields[PoField.TOTAL_VALUE]?.value).isEqualTo("145376")
         assertThat(result.pages.single().words).hasSize(good.words.size)
         coVerify(exactly = 4) { pages.read(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `diagnostics are off by default and never contain PO content`() = runTest {
+        returning(Reading.CLEANED, good)
+        returning(Reading.SHARPENED, good)
+
+        read()
+        assertThat(ShadowLog.getLogsForTag("PoScan")).isEmpty()
+
+        ShadowLog.setLoggable("PoScan", android.util.Log.DEBUG)
+        read()
+        val log = ShadowLog.getLogsForTag("PoScan").joinToString("\n") { it.msg }
+        assertThat(log).contains("poNumber=OK")
+        listOf("53255358100368", "Arrangement", "332101240042", "7700", "KANPUR").forEach {
+            assertThat(log).doesNotContain(it)
+        }
     }
 
     @Test

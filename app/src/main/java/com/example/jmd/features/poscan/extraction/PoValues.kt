@@ -24,6 +24,7 @@ object PoValues {
     private val CURRENCY = Regex("""(?i)rs\.?|inr|₹|/-""")
 
     private const val MIN_PO_DIGITS = 3
+    private val COLON_READ_AS_ONE = Regex("""^1\s(?=\S{8})""")
     private val INSIDE_DIGITS = Regex("""\d[A-Za-z]{1,2}\d""")
 
     /** 1,45,376 or 145,376 */
@@ -91,7 +92,7 @@ object PoValues {
      * leaving part of the number out would give a wrong number.
      * Callers must flag the result when it differs from the text.
      */
-    fun poNumber(text: String): String? = text.trimEnd('.', ',', ';', ':', ')')
+    fun poNumber(text: String): String? = text.replace(COLON_READ_AS_ONE, "").trimEnd('.', ',', ';', ':', ')')
         .filterNot(Char::isWhitespace)
         .map { if (it in '0'..'9') it else LOOKALIKES[it] ?: return null }
         .joinToString("")

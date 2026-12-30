@@ -1,20 +1,32 @@
 package com.example.jmd.features.poscan
 
 import android.net.Uri
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.example.core.network.ApiResult
 import com.example.core.states.StateRepository
 import com.example.jmd.MainDispatcherRule
+import com.example.jmd.database.entity.AppDatabase
+import com.example.jmd.features.invoice.data.repository.InvoiceRepositoryImpl
 import com.example.jmd.features.invoice.domain.repository.InvoiceRepository
 import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
+import com.example.jmd.features.invoice.presentation.viewmodel.InvoiceViewModel
+import com.example.jmd.utils.JsonParser
 import com.example.jmd.features.poscan.domain.OcrPage
 import com.example.jmd.features.poscan.imaging.ImportException
 import com.example.jmd.features.poscan.imaging.PageImageProcessor
 import com.example.jmd.features.poscan.imaging.ScanFileStore
 import com.example.jmd.features.poscan.imaging.ScanIssue
+import com.example.jmd.features.poscan.location.PinCodeStateFinder
+import com.example.jmd.features.poscan.location.StateLookup
 import com.example.jmd.features.poscan.ocr.PageReader
 import com.example.jmd.features.poscan.ocr.PoReader
 import com.example.jmd.features.poscan.ocr.Reading
+import com.example.jmd.features.poscan.presentation.PoReview
+import com.example.jmd.features.poscan.presentation.PoReviewMapper
 import com.example.jmd.features.poscan.presentation.PoScanState
 import com.example.jmd.features.poscan.presentation.PoScanViewModel
+import com.example.jmd.features.poscan.presentation.ReviewParty
 import com.example.jmd.features.poscan.presentation.ScanStage
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
@@ -22,6 +34,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -50,6 +63,7 @@ class PoScanViewModelTest {
     private val images = mockk<PageImageProcessor>()
     private val reader = mockk<PageReader>()
     private val invoices = mockk<InvoiceRepository>()
+    private val stateFinder = mockk<PinCodeStateFinder>()
 
     private lateinit var viewModel: PoScanViewModel
 
@@ -60,7 +74,8 @@ class PoScanViewModelTest {
         coEvery { reader.read(any(), any(), any(), any()) } returns OcrFixtures.railwayPage()
         coEvery { invoices.searchCustomersByName(any()) } returns emptyList()
         coEvery { invoices.getInvoiceNumbersByPo(any()) } returns emptyList()
-        viewModel = PoScanViewModel(files, images, PoReader(reader, OcrFixtures.extractor), invoices, StateRepository())
+        coEvery { stateFinder.find(any()) } returns StateLookup.NotFound
+        viewModel = PoScanViewModel(files, images, PoReader(reader, OcrFixtures.extractor), invoices, stateFinder, StateRepository())
     }
 
     private suspend fun waitFor(condition: (PoScanState) -> Boolean) =
@@ -200,5 +215,187 @@ class PoScanViewModelTest {
         assertThat(asked).isTrue()
         assertThat(continued).isFalse()
         assertThat(viewModel.state.value.review!!.existingInvoices).containsExactly("INV-9")
+    }
+
+    // ── State of the buyer's PIN code ───────────────────────────────
+
+    private val uttarPradesh get() = viewModel.states.first { it.stateCode == "09" }
+    private val kanpur get() = StateLookup.Found(uttarPradesh, "Kanpur Nagar", setOf("kanpur nagar", "kanpur"))
+
+    private fun enterPin(pin: String) =
+        viewModel.updateReview { it.copy(buyer = it.buyer.copy(pin = it.buyer.pin.edit(pin))) }
+
+    private fun selectState(code: String) = viewModel.updateReview { review ->
+        val chosen = viewModel.states.first { it.stateCode == code }
+        review.copy(buyer = review.buyer.copy(state = chosen, isStateFromPin = false, stateNote = null))
+    }
+
+    private suspend fun scan(): PoReview {
+        capturePage()
+        viewModel.process()
+        return waitFor { it.stage == ScanStage.REVIEW }.review!!
+    }
+
+    private val buyer get() = viewModel.state.value.review!!.buyer
+
+    /** The lookup starts just after the review opens. */
+    private suspend fun waitForNote(text: String) =
+        waitFor { it.stage == ScanStage.REVIEW && it.review?.buyer?.stateNote.orEmpty().contains(text) }
+
+    @Test
+    fun `the state of the PIN code is selected and the address stays the same`() = runBlocking<Unit> {
+        coEvery { stateFinder.find("208004") } returns kanpur
+        scan()
+        waitForNote("Selected from PIN 208004")
+
+        assertThat(buyer.state).isSameInstanceAs(uttarPradesh)
+        assertThat(buyer.address.value).isEqualTo("NORTH CENTRAL RAILWAY, KANPUR")
+        assertThat(viewModel.state.value.review!!.consignee.state).isNull()
+    }
+
+    @Test
+    fun `the review opens while the state is still being looked up`() = runBlocking<Unit> {
+        val answer = CompletableDeferred<StateLookup>()
+        coEvery { stateFinder.find(any()) } coAnswers { answer.await() }
+
+        assertThat(scan().poNumber.value).isEqualTo("53255358100368")
+        waitForNote("Finding the state")
+
+        answer.complete(kanpur)
+        assertThat(waitFor { it.review?.buyer?.state != null }.review!!.buyer.state).isEqualTo(uttarPradesh)
+    }
+
+    @Test
+    fun `an unclear or failed lookup leaves the state to the user`() = runBlocking<Unit> {
+        coEvery { stateFinder.find(any()) } returns StateLookup.Conflicting(listOf("Bihar", "Maharashtra"))
+        scan()
+        waitForNote("(Bihar, Maharashtra). Please select it")
+        assertThat(buyer.state).isNull()
+
+        coEvery { stateFinder.find(any()) } returns StateLookup.Unavailable
+        viewModel.process()
+        waitForNote("could not be looked up")
+        assertThat(buyer.state).isNull()
+        assertThat(viewModel.state.value.review!!.blockingProblem).contains("select the buyer's state")
+
+        viewModel.updateReview { it.copy(buyer = it.buyer.copy(state = uttarPradesh)) }
+        assertThat(viewModel.state.value.review!!.blockingProblem).isNull()
+    }
+
+    /** The buyer after the user did something while the state was still being looked up. */
+    private suspend fun buyerAfterLateAnswer(action: () -> Unit): ReviewParty {
+        val answer = CompletableDeferred<StateLookup>()
+        val asked = CompletableDeferred<Unit>()
+        coEvery { stateFinder.find(any()) } coAnswers { asked.complete(Unit); answer.await() }
+        viewModel.process()
+        asked.await()
+        // Tests run on several threads: lets the ViewModel finish starting the lookup.
+        delay(100)
+
+        action()
+        answer.complete(kanpur)
+        delay(100)
+        return buyer
+    }
+
+    @Test
+    fun `a late answer never replaces what the user did`() = runBlocking<Unit> {
+        scan()
+        val bihar = viewModel.states.first { it.stateName == "Bihar" }
+
+        val selected = buyerAfterLateAnswer { viewModel.updateReview { it.copy(buyer = it.buyer.copy(state = bihar)) } }
+        assertThat(selected.state).isEqualTo(bihar)
+
+        val corrected = buyerAfterLateAnswer { enterPin("20800") }
+        assertThat(corrected.state).isNull()
+
+        val saved = buyerAfterLateAnswer { viewModel.useCustomer(CustomerSuggestion(1, "AMM", "", "KANPUR", "", "", "")) }
+        assertThat(saved.state).isNull()
+
+        assertThat(buyerAfterLateAnswer {}.state).isEqualTo(uttarPradesh)
+    }
+
+    @Test
+    fun `no request is made for a doubtful PIN code`() = runBlocking<Unit> {
+        val faint = OcrFixtures.railwayPage().let { page ->
+            page.copy(lines = page.lines.map { line -> line.map { it.copy(confidence = 0.4f) } })
+        }
+        coEvery { reader.read(any(), any(), any(), any()) } returns faint
+        scan()
+
+        coVerify(exactly = 0) { stateFinder.find(any()) }
+        assertThat(buyer.state).isNull()
+    }
+
+    @Test
+    fun `a missing or incomplete PIN code sends no request`() = runBlocking<Unit> {
+        val withoutPin = OcrFixtures.railwayPage().let { page ->
+            page.copy(lines = page.lines.filterNot { line -> line.any { it.text == "208004" } })
+        }
+        coEvery { reader.read(any(), any(), any(), any()) } returns withoutPin
+        scan()
+
+        // The supplier's own PIN code, 208003, must not be used.
+        assertThat(buyer.pin.value).isEmpty()
+        listOf("2", "20800", "008004", "2080045").forEach(::enterPin)
+        coVerify(exactly = 0) { stateFinder.find(any()) }
+        assertThat(buyer.state).isNull()
+        assertThat(buyer.stateNote).contains("Check the PIN code")
+    }
+
+    @Test
+    fun `changing the PIN code replaces only a state that came from it`() = runBlocking<Unit> {
+        val rajasthan = viewModel.states.first { it.stateName == "Rajasthan" }
+        coEvery { stateFinder.find("208004") } returns kanpur
+        coEvery { stateFinder.find("302006") } returns StateLookup.Found(rajasthan, "Jaipur", setOf("jaipur"))
+        scan()
+        waitForNote("Selected from PIN 208004")
+        delay(100)
+
+        enterPin("30200")
+        assertThat(buyer.state).isNull()
+
+        viewModel.updateReview { it.copy(buyer = it.buyer.copy(address = it.buyer.address.edit("WESTERN RAILWAY, JAIPUR"))) }
+        enterPin("302006")
+        assertThat(buyer.state).isEqualTo(rajasthan)
+
+        selectState("27")
+        enterPin("208004")
+        assertThat(buyer.state?.stateCode).isEqualTo("27")
+    }
+
+    @Test
+    fun `a PIN code of another city selects nothing and says why`() = runBlocking<Unit> {
+        val rajasthan = viewModel.states.first { it.stateName == "Rajasthan" }
+        coEvery { stateFinder.find(any()) } returns StateLookup.Found(rajasthan, "Jaipur", setOf("jaipur"))
+        scan()
+        waitForNote("PIN 208004 is in Jaipur, Rajasthan, but the address says KANPUR")
+
+        assertThat(buyer.state).isNull()
+    }
+
+    @Test
+    fun `moving through the invoice steps makes no new request and the state is saved`() = runBlocking<Unit> {
+        coEvery { stateFinder.find(any()) } returns kanpur
+        val database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java)
+            .allowMainThreadQueries().build()
+        val repository = InvoiceRepositoryImpl(mockk(), mockk(), database.invoiceDao(), JsonParser())
+        val form = InvoiceViewModel(StateRepository(), repository)
+
+        scan()
+        waitForNote("Selected from PIN")
+        form.prefillFromPo(PoReviewMapper.toPrefill(viewModel.state.value.review!!))
+        repeat(2) {
+            form.nextStep()
+            form.previousStep()
+        }
+        val id = (repository.createInvoice(form.formState) as ApiResult.Success).data.toInt()
+        val saved = repository.getInvoiceById(id)!!.customer!!
+        database.close()
+
+        assertThat(saved.stateId).isEqualTo("09")
+        assertThat(saved.stateName).isEqualTo("Uttar Pradesh")
+        assertThat(saved.address).isEqualTo("NORTH CENTRAL RAILWAY, KANPUR")
+        coVerify(exactly = 1) { stateFinder.find(any()) }
     }
 }

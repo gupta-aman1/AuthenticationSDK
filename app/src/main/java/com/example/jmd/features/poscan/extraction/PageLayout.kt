@@ -63,6 +63,29 @@ class PageLayout(page: OcrPage) {
         }
         .minByOrNull { it.box.top }
 
+    /**
+     * Rows of a table, followed from cell to cell. On curved paper the end of a
+     * row can lie as low as the start of the next one, so only neighbours that
+     * are each other's nearest are joined.
+     */
+    fun linkedRows(cells: List<Segment>): List<List<Segment>> {
+
+        fun isLevel(a: Segment, b: Segment) =
+            abs(a.box.centerY - b.box.centerY) < minOf(a.box.height, b.box.height) * NEIGHBOUR_DROP
+
+        val next = cells.associateWith { cell ->
+            cells.filter { it.box.centerX > cell.box.right && isLevel(cell, it) }.minByOrNull { it.box.left }
+        }
+        val previous = cells.associateWith { cell ->
+            cells.filter { it.box.centerX < cell.box.left && isLevel(cell, it) }.maxByOrNull { it.box.right }
+        }
+        fun linked(cell: Segment) = next[cell]?.takeIf { previous[it] === cell }
+
+        return cells.filter { cell -> previous[cell]?.let { linked(it) === cell } != true }
+            .map { first -> generateSequence(first, ::linked).toList() }
+            .sortedBy { it.first().box.centerY }
+    }
+
     private fun splitAtColumnGaps(line: List<OcrWord>, page: Int): List<Segment> {
 
         val sorted = line.sortedBy { it.box.left }
@@ -98,5 +121,6 @@ class PageLayout(page: OcrPage) {
 
     private companion object {
         const val COLUMN_GAP = 1.8f
+        const val NEIGHBOUR_DROP = 0.7f
     }
 }

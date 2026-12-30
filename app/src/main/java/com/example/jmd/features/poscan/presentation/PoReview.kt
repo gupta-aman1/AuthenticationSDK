@@ -42,9 +42,15 @@ data class ReviewParty(
     val phone: ReviewField = ReviewField(),
     val address: ReviewField = ReviewField(),
     val gstin: ReviewField = ReviewField(),
-    val state: StateModel? = null
+    /** Only used to find the state; the invoice has no field for it. */
+    val pin: ReviewField = ReviewField(),
+    val state: StateModel? = null,
+    /** False for a state printed on the PO, saved with a customer or chosen by the user. */
+    val isStateFromPin: Boolean = false,
+    /** Where the state came from, or why it must be selected by hand. */
+    val stateNote: String? = null
 ) {
-    val needsReview get() = listOf(name, phone, address, gstin).any { it.needsReview }
+    val needsReview get() = listOf(name, phone, address, gstin, pin).any { it.needsReview }
 }
 
 data class ReviewItem(
@@ -181,7 +187,8 @@ object PoReviewMapper {
         address = ReviewField.of(
             buyerAddress(document.fields[PoField.ORGANISATION], document.buyer.city),
             missingNote = "Organisation name not found in the PO heading, please enter it"
-        )
+        ),
+        pin = ReviewField.of(document.buyer.pin)
     )
 
     /** "ORGANISATION, CITY". Without a readable city, the user is asked to add it. */
@@ -215,11 +222,11 @@ object PoReviewMapper {
 
     private fun item(index: Int, item: PoItem) = ReviewItem(
         id = index,
-        description = ReviewField.of(item.description),
+        description = ReviewField.of(item.description, missingNote = "Description could not be read, please enter it"),
         hsn = ReviewField.of(item.hsn),
-        quantity = ReviewField.of(item.quantity),
+        quantity = ReviewField.of(item.quantity, missingNote = "Quantity could not be read, please enter it"),
         unit = ReviewField.of(item.unit),
-        rate = ReviewField.of(item.rate),
+        rate = ReviewField.of(item.rate, missingNote = "Rate could not be read, please enter it"),
         code = item.code?.value,
         printedAmount = item.amount?.value
     )

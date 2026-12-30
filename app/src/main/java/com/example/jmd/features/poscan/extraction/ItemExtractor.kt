@@ -5,6 +5,7 @@ import com.example.jmd.features.poscan.domain.FieldStatus
 import com.example.jmd.features.poscan.domain.OcrBox
 import com.example.jmd.features.poscan.domain.OcrWord
 import com.example.jmd.features.poscan.domain.PoItem
+import kotlin.math.abs
 
 /** Reads line items from a column table, or from labelled "Description / Qty / Rate" blocks. */
 class ItemExtractor(
@@ -18,9 +19,10 @@ class ItemExtractor(
 
     // Order matters: the first match wins ("Unit Rate" is a rate, not a unit).
     private enum class Column(pattern: String, val isNumeric: Boolean) {
-        SERIAL("""^(?:S|Sr|Sl|Item|PO)\.?\s*(?:No|Sr|#)?\.?$|^#$""", true),
+        SERIAL("""^(?:S|Sr|Sl|Item|PO)\.?\s*(?:No|Sr|N|#)?\.?$|^#$""", true),
         HSN("""HSN|SAC""", true),
         CODE("""\bPL\b|Item\s*Code|(?:Material|Product|Part)\s*(?:Code|No)""", false),
+        TAX_AMOUNT("""\b(?:[CSI]?GST|Tax)\b.*(?:Amount|Amt|Value)""", true),
         GST("""GST|Tax\s*%|Tax\s*Rate""", true),
         DESCRIPTION("""Description|Particulars|Item\s*Name|\bGoods\b|\bMaterial\b|\bProduct\b""", false),
         QUANTITY("""Qty|Quantity""", true),
@@ -57,7 +59,7 @@ class ItemExtractor(
             if (segments.any { it.text.any(Char::isDigit) }) return@mapNotNull null
 
             val cells = mutableListOf<MutableList<Segment>>()
-            segments.forEach { segment ->
+            segments.flatMap(::splitHeadings).forEach { segment ->
                 val cell = cells.firstOrNull { cell ->
                     cell.any { it.box.overlapsHorizontally(segment.box) }
                 }
@@ -65,61 +67,112 @@ class ItemExtractor(
             }
 
             Header(
-                cells = cells.map { cell ->
-                    val text = cell.joinToString(" ") { it.text }
-                    HeaderCell(
-                        Column.entries.firstOrNull { it.regex.containsMatchIn(text) },
-                        cell.map { it.box }.reduce(OcrBox::union)
-                    )
-                }.sortedBy { it.box.left },
+                cells = cells.sortedBy { cell -> cell.minOf { it.box.left } }.let { sorted ->
+                    val texts = sorted.map { cell -> cell.joinToString(" ") { it.text } }
+                    val columns = columnsOf(texts)
+                    sorted.mapIndexed { i, cell ->
+                        HeaderCell(columns[i], cell.map { it.box }.reduce(OcrBox::union))
+                    }
+                },
                 rowCount = count
             ).takeIf { it.isItemTable }
         }
         .maxByOrNull { it.columns.size }
 
+    /** Narrow columns can be read as one heading: "S.N. Particulars". */
+    private fun splitHeadings(segment: Segment): List<Segment> {
+
+        val split = (1 until segment.words.size).firstOrNull { i ->
+            val before = segment.words.take(i)
+            val after = segment.words.drop(i)
+            val left = columnNamed(before.joinToString(" ") { it.text })
+            val right = columnNamed(after.joinToString(" ") { it.text })
+            left != null && right != null && left != right &&
+                    after.first().box.left - before.last().box.right > segment.box.height * HEADING_GAP
+        } ?: return listOf(segment)
+
+        return listOf(Segment(segment.words.take(split), segment.page)) +
+                splitHeadings(Segment(segment.words.drop(split), segment.page))
+    }
+
+    private fun columnNamed(heading: String) = Column.entries.firstOrNull { it.regex.containsMatchIn(heading) }
+
+    /** A table can show an amount before and after tax. Only the one before tax is the item's own amount. */
+    private fun columnsOf(headings: List<String>): List<Column?> {
+
+        val columns = headings.map(::columnNamed)
+        val amounts = columns.indices.filter { columns[it] == Column.AMOUNT }
+        val basic = amounts.firstOrNull { !WITH_TAX.containsMatchIn(headings[it]) } ?: amounts.firstOrNull()
+
+        return columns.mapIndexed { i, column -> column.takeIf { it != Column.AMOUNT || i == basic } }
+    }
+
     private fun readBody(layout: PageLayout, header: Header, firstRow: Int): List<PoItem> {
 
-        val items = mutableListOf<MutableMap<Column, MutableList<OcrWord>>>()
+        val rows = mutableListOf<BodyRow>()
 
-        for (row in layout.rows.drop(firstRow)) {
+        for (row in layout.linkedRows(layout.rows.drop(firstRow).flatten())) {
 
             if (TABLE_END.containsMatchIn(row.joinToString(" ") { it.text })) break
 
             val cells = mutableMapOf<Column, MutableList<OcrWord>>()
-            row.flatMap { it.words }.forEach { word ->
+            row.filterNot { isHeading(it, header.cells) }.flatMap { it.words }.forEach { word ->
                 columnFor(word, header.cells)?.let { cells.getOrPut(it) { mutableListOf() }.add(word) }
             }
+            rows.add(BodyRow(cells, row.first().box.centerY))
+        }
 
-            val current = items.lastOrNull()
+        return itemsOf(rows).mapNotNull { toItem(it, layout.number) }
+    }
 
-            // A row without its own numbers is a wrapped description of the item above.
-            if (current == null || Column.SERIAL in cells || (cells.hasAmounts() && current.hasAmounts())) {
-                items.add(cells)
-            } else {
-                cells.forEach { (column, words) ->
-                    current.getOrPut(column) { mutableListOf() }.addAll(words)
-                }
+    private class BodyRow(val cells: Map<Column, List<OcrWord>>, val y: Float)
+
+    private fun itemsOf(rows: List<BodyRow>): List<Map<Column, List<OcrWord>>> {
+
+        val figures = rows.filter { it.cells.hasAmounts() }
+        if (figures.isEmpty()) return emptyList()
+
+        val groups = mutableListOf<MutableList<BodyRow>>()
+
+        if (rows.first() !in figures && Column.SERIAL !in rows.first().cells) {
+            // The figures are centred beside a longer description, so its lines belong to the nearest figures.
+            rows.groupByTo(linkedMapOf()) { row -> figures.minBy { abs(it.y - row.y) } }.values.mapTo(groups) { it.toMutableList() }
+        } else {
+            for (row in rows) {
+                val current = groups.lastOrNull()
+                // A second quantity, rate or amount cannot belong to the same item; other rows continue it.
+                val startsItem = current == null || Column.SERIAL in row.cells ||
+                        FIGURES.any { column -> column in row.cells && current.any { column in it.cells } }
+                if (startsItem) groups.add(mutableListOf(row)) else current.add(row)
             }
         }
 
-        return items.mapNotNull { toItem(it, layout.number) }
+        return groups.map { group ->
+            group.flatMap { it.cells.entries }.groupBy({ it.key }, { it.value }).mapValues { it.value.flatten() }
+        }
     }
 
-    private fun Map<Column, *>.hasAmounts() =
-        Column.QUANTITY in this || Column.RATE in this || Column.AMOUNT in this
+    private fun Map<Column, *>.hasAmounts() = FIGURES.any { it in this }
+
+    private fun columnAt(box: OcrBox, header: List<HeaderCell>): Column? = header.indices
+        .first { i -> i == header.lastIndex || box.centerX < (header[i].box.right + header[i + 1].box.left) / 2 }
+        .let { header[it].column }
+
+    /** On curved paper the last line of a wrapped heading can end up below the first item. */
+    private fun isHeading(segment: Segment, header: List<HeaderCell>) = segment.text.none(Char::isDigit) &&
+            segment.words.size <= 2 && columnNamed(segment.text) != null &&
+            columnAt(segment.box, header) != Column.DESCRIPTION
 
     private fun columnFor(word: OcrWord, header: List<HeaderCell>): Column? {
 
-        val index = header.indices.first { i ->
-            i == header.lastIndex ||
-                    word.box.centerX < (header[i].box.right + header[i + 1].box.left) / 2
-        }
-        val column = header[index].column
+        val column = columnAt(word.box, header)
 
         val figure = word.text.trim('%', '.', ',', ')')
-        val isNumber = PoValues.number(figure) != null || PoValues.hasLookalikes(figure)
+        val isNumber = figure.any(Char::isDigit) && PoValues.amount(figure) != null
 
         return when {
+            // "8.8 with nut" starting a wrapped line is not a serial number.
+            column == Column.SERIAL && !SERIAL_NUMBER.matches(word.text) && word.text.any(Char::isLetterOrDigit) -> Column.DESCRIPTION
             column == null || !column.isNumeric || isNumber -> column
             word.text.none(Char::isLetterOrDigit) || CURRENCY.matches(word.text) -> null
             // "16 Nos." printed inside the quantity column
@@ -132,7 +185,10 @@ class ItemExtractor(
     private fun toItem(cells: Map<Column, List<OcrWord>>, page: Int): PoItem? {
 
         fun cell(column: Column): Extracted? = cells[column]?.let { words ->
+            // Table lines are sometimes read as "|". In a figure that could also be a 1, so it is kept there.
             val text = words.joinToString(" ") { it.text }
+                .let { if (column.isNumeric) it else it.replace("|", " ").replace(SPACES, " ").trim() }
+            if (text.isEmpty()) return@let null
             Extracted(
                 value = text,
                 confidence = words.minOf { it.confidence },
@@ -173,40 +229,91 @@ class ItemExtractor(
 
     // ── Labelled blocks ─────────────────────────────────────────
 
+    private class Part(val column: Column, val row: Int, val value: Extracted)
+
+    /**
+     * An item is kept when any of its main parts was read, so that one misread
+     * label costs one field and not the whole item.
+     */
     private fun fromLabels(): List<PoItem> {
 
-        fun all(label: Regex, value: Regex, parse: (String) -> String? = { it }) =
-            layouts.flatMap { layout ->
-                layout.segments.mapNotNull { labels.at(layout, it, label, value, parse) }
+        val parts = layouts.flatMapIndexed { page, layout ->
+            layout.rows.flatMapIndexed { index, row ->
+                row.flatMap { segment -> partsIn(layout, segment, page * ROWS_PER_PAGE + index) }
             }
-
-        val descriptions = layouts.flatMap { layout ->
-            layout.segments.mapNotNull { description(layout, it) }
         }
-        val codes = all(CODE_LABEL, CODE_VALUE)
-        val quantities = all(QTY_LABEL, QTY_VALUE)
-        val rates = all(RATE_LABEL, MONEY_VALUE, { PoValues.amount(it)?.let(PoValues::plain) })
-        val hsn = all(HSN_LABEL, HSN_VALUE)
 
-        // With several items, matching by position is only safe when the counts agree.
-        fun List<Extracted>.forItem(index: Int): Extracted? =
-            if (size == descriptions.size || descriptions.size == 1) getOrNull(index) else null
+        // Without its colon, "Description" only counts beside other labelled values.
+        val hasOthers = parts.any { it.column != Column.DESCRIPTION }
+        val certain = parts.filter { it.column != Column.DESCRIPTION || hasOthers || DESCRIPTION_COLON.containsMatchIn(it.value.evidence) }
 
-        fun Extracted.asNumber() = PoValues.number(value)?.let { copy(value = PoValues.plain(it)) }
+        return blocks(certain)
+            .filter { block -> Column.DESCRIPTION in block || (Column.CODE in block && block.keys.any { it in FIGURES }) }
+            .map { block ->
+                val quantity = block[Column.QUANTITY]
+                PoItem(
+                    description = block[Column.DESCRIPTION],
+                    code = block[Column.CODE],
+                    hsn = block[Column.HSN],
+                    quantity = quantity?.asNumber(),
+                    unit = quantity?.let(::unitAfter),
+                    rate = block[Column.RATE]?.asNumber()
+                )
+            }
+    }
 
-        return descriptions.mapIndexed { index, description ->
+    private fun Extracted.asNumber() = PoValues.number(value)?.let { copy(value = PoValues.plain(it)) }
 
-            val quantity = quantities.forItem(index)
+    private fun partsIn(layout: PageLayout, segment: Segment, row: Int): List<Part> {
 
-            PoItem(
-                description = description,
-                code = codes.forItem(index),
-                hsn = hsn.forItem(index),
-                quantity = quantity?.asNumber(),
-                unit = quantity?.let(::unitAfter),
-                rate = rates.forItem(index)?.asNumber()
-            )
+        fun part(column: Column, label: Regex, value: Regex, parse: (String) -> String? = { it }) =
+            labels.at(layout, segment, label, value, parse)?.let { Part(column, row, it) }
+
+        return listOfNotNull(
+            part(Column.CODE, PL_LABEL, PL_VALUE)?.let { Part(it.column, row, plNumber(it.value)) }
+                ?: part(Column.CODE, CODE_LABEL, CODE_VALUE),
+            part(Column.QUANTITY, QTY_LABEL, QTY_VALUE),
+            description(layout, segment)?.let { Part(Column.DESCRIPTION, row, it) },
+            part(Column.HSN, HSN_LABEL, HSN_VALUE),
+            part(Column.RATE, RATE_LABEL, MONEY_VALUE) { PoValues.amount(it)?.let(PoValues::plain) }
+        )
+    }
+
+    /** Railway PL numbers have digits only, so "33210124O042" has a misread digit. */
+    private fun plNumber(code: Extracted): Extracted {
+        val hasGap = code.value.any(Char::isWhitespace)
+        val digits = code.value.takeIf { hasGap || PoValues.looksMisread(it) }?.let(PoValues::poNumber) ?: return code
+        if (hasGap) return code.copy(value = digits).flag(FieldStatus.REVIEW, "The number was read in two parts, please check")
+        return code.copy(value = digits).flag(FieldStatus.REVIEW, "An unclear character was read as a digit, please check")
+    }
+
+    /** Groups the parts of each item. The first value of a kind is used, as a delivery schedule may repeat it. */
+    private fun blocks(parts: List<Part>): List<Map<Column, Extracted>> {
+
+        val first = firstInBlock(parts)
+        val blocks = mutableListOf<MutableMap<Column, Extracted>>()
+
+        for (part in parts) {
+            val current = blocks.lastOrNull()
+            val startsItem = current == null || when (part.column) {
+                first -> Column.CODE in current || Column.DESCRIPTION in current
+                Column.CODE, Column.DESCRIPTION -> part.column in current
+                else -> false
+            }
+            if (startsItem) blocks.add(mutableMapOf(part.column to part.value)) else current.getOrPut(part.column) { part.value }
         }
+
+        return blocks
+    }
+
+    /** Whether items begin with their code or their description: the two are closest within one item. */
+    private fun firstInBlock(parts: List<Part>): Column {
+
+        fun gap(from: Column, to: Column) = parts.filter { it.column == from }
+            .mapNotNull { start -> parts.firstOrNull { it.column == to && it.row >= start.row }?.let { it.row - start.row } }
+            .ifEmpty { null }?.average() ?: Double.MAX_VALUE
+
+        return if (gap(Column.DESCRIPTION, Column.CODE) < gap(Column.CODE, Column.DESCRIPTION)) Column.DESCRIPTION else Column.CODE
     }
 
     /** The unit printed straight after the quantity ("16 Nos."), if there is one. */
@@ -219,12 +326,12 @@ class ItemExtractor(
 
         val label = DESCRIPTION_LABEL.find(segment.text) ?: return null
         val first = segment.text.drop(label.range.last + 1).trim(' ', ':', '-')
-        if (first.length < 3) return null
+        if (first.length < 3 || TABLE_HEADING.containsMatchIn(first)) return null
 
         val lines = mutableListOf(segment)
         while (lines.size < MAX_DESCRIPTION_LINES) {
             val next = layout.below(lines.last(), maxGapInHeights = 1.2f) ?: break
-            if (PartyExtractor.SECTION_START.containsMatchIn(next.text)) break
+            if (PartyExtractor.SECTION_START.containsMatchIn(next.text) || startsWithLabel(next.text)) break
             if (next.box.left - segment.box.left > segment.box.height * 3) break
             lines.add(next)
         }
@@ -238,9 +345,18 @@ class ItemExtractor(
         )
     }
 
+    private fun startsWithLabel(text: String) = listOf(PL_LABEL, CODE_LABEL, QTY_LABEL, RATE_LABEL, HSN_LABEL)
+        .any { it.find(text)?.range?.first == 0 }
+
     private companion object {
         const val MAX_DESCRIPTION_LINES = 8
         const val MAX_GST = 40.0
+        const val CODE_PATTERN = """(?=[A-Z/\-]*\d)[A-Z0-9][A-Z0-9\-/]{3,}"""
+        const val HEADING_GAP = 0.6f
+        const val ROWS_PER_PAGE = 10_000
+
+        val FIGURES = listOf(Column.QUANTITY, Column.RATE, Column.AMOUNT)
+        val SERIAL_NUMBER = Regex("""\d{1,3}[.)]?""")
 
         fun regex(pattern: String) = Regex(pattern, RegexOption.IGNORE_CASE)
 
@@ -249,10 +365,17 @@ class ItemExtractor(
         )
         val CURRENCY = regex("""Rs\.?|INR|₹""")
         val DESCRIPTION_LABEL = regex(
-            """^(?:Item\s+|Material\s+|Product\s+)?Description(?:\s+of\s+(?:Goods|Items?|Material))?\s*[:\-]"""
+            """^(?:Item\s+|Material\s+|Product\s+)?Description(?:\s+of\s+(?:Goods|Items?|Material))?\b\s*[:\-]?"""
         )
+        val DESCRIPTION_COLON = regex("""^[^:\-]{0,40}Description[^:\-]{0,20}[:\-]""")
+        val TABLE_HEADING = regex("""^(?:Qty|Quantity|Units?|UOM|HSN|Rate|Price|Amount|Value)\b""")
+        val WITH_TAX = regex("""Total|Net\b|Gross|Incl""")
+        val SPACES = Regex("""\s+""")
+        /** Up to 12 digits, which OCR may split at a wide gap. */
+        val PL_VALUE = regex("""(?=[\dA-Z ]{4,13}$)\d[\dA-Z]{1,10}\s\d{1,9}$|${CODE_PATTERN}""")
+        val PL_LABEL = regex("""\bPL\s*(?:No|Number)\b\.?""")
         val CODE_LABEL = regex("""\b(?:PL\s*(?:No|Number)|Item\s*Code|(?:Material|Product)\s*Code)\b\.?""")
-        val CODE_VALUE = regex("""(?=[A-Z/\-]*\d)[A-Z0-9][A-Z0-9\-/]{3,}""")
+        val CODE_VALUE = regex(CODE_PATTERN)
         val QTY_LABEL = regex("""\b(?:(?:Item|Order(?:ed)?|Total)\s*)?(?:Qty|Quantity)\b\.?""")
         val QTY_VALUE = regex("""(${PoValues.NUMBER})""")
         val RATE_LABEL = regex("""\b(?:Basic|Unit)\s+(?:Rate|Price)\b|^Rate\b""")

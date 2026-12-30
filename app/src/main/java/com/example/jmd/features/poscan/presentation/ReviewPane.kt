@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -18,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,14 +29,17 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.core.model.StateModel
 import com.example.core.ui.components.DateField
 import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
+import com.example.jmd.features.invoice.domain.repository.model.InvoiceTax
 import com.example.jmd.features.invoice.presentation.create_bill.component.FormField
 import com.example.jmd.features.invoice.presentation.create_bill.component.SectionCard
 import com.example.jmd.features.invoice.presentation.create_bill.component.StateDropdown
@@ -46,6 +52,7 @@ fun ReviewPane(
     review: PoReview,
     states: List<StateModel>,
     onChange: ((PoReview) -> PoReview) -> Unit,
+    onBuyerLinkChange: (BuyerLink, Boolean) -> Unit,
     onItemChange: (Int, (ReviewItem) -> ReviewItem) -> Unit,
     onAddItem: () -> Unit,
     onRemoveItem: (Int) -> Unit,
@@ -86,12 +93,14 @@ fun ReviewPane(
                 CustomerMatches(review.customerMatches, onUseCustomer)
             }
 
-            PartySection("Buyer", "Who the invoice is billed to", review.buyer, states, hasPin = true) { change ->
+            PartySection("Buyer", "Who the invoice is billed to", review.buyer, states, { change ->
                 onChange { it.copy(buyer = change(it.buyer)) }
-            }
+            })
 
-            PartySection("Consignee", "Where the goods are delivered", review.consignee, states) { change ->
+            PartySection("Consignee", "Where the goods are delivered", review.consignee, states, { change ->
                 onChange { it.copy(consignee = change(it.consignee)) }
+            }) {
+                BuyerLinks(review.buyerLinks.keys, onBuyerLinkChange)
             }
 
             review.items.forEachIndexed { index, item ->
@@ -116,7 +125,7 @@ fun ReviewPane(
 
             SectionCard(title = "GST Rate", subtitle = "Applies to the whole invoice") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PoReviewMapper.TAX_SLABS.forEach { rate ->
+                    InvoiceTax.SLABS.forEach { rate ->
                         FilterChip(
                             selected = review.taxRate == rate,
                             onClick = { onChange { it.copy(taxRate = rate) } },
@@ -204,8 +213,8 @@ private fun PartySection(
     subtitle: String,
     party: ReviewParty,
     states: List<StateModel>,
-    hasPin: Boolean = false,
-    onChange: ((ReviewParty) -> ReviewParty) -> Unit
+    onChange: ((ReviewParty) -> ReviewParty) -> Unit,
+    footer: @Composable () -> Unit = {}
 ) {
     SectionCard(title = title, subtitle = subtitle) {
 
@@ -221,11 +230,6 @@ private fun PartySection(
         ReviewTextField("Address", party.address, singleLine = false) { value ->
             onChange { it.copy(address = it.address.edit(value)) }
         }
-        if (hasPin) {
-            ReviewTextField("PIN Code (finds the state)", party.pin, KeyboardType.Number) { value ->
-                onChange { it.copy(pin = it.pin.edit(value.filter { char -> char in '0'..'9' }.take(6))) }
-            }
-        }
         StateDropdown(
             stateList = states,
             selectedState = party.state,
@@ -237,6 +241,30 @@ private fun PartySection(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+        footer()
+    }
+}
+
+@Composable
+private fun BuyerLinks(linked: Set<BuyerLink>, onChange: (BuyerLink, Boolean) -> Unit) {
+    Column {
+        BuyerLink.entries.forEach { link ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 44.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .toggleable(
+                        value = link in linked,
+                        role = Role.Checkbox,
+                        onValueChange = { onChange(link, it) }
+                    )
+            ) {
+                Checkbox(checked = link in linked, onCheckedChange = null)
+                Text(link.label, Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }

@@ -5,6 +5,8 @@ import android.util.Log
 import androidx.compose.runtime.mutableStateOf
 
 import com.example.jmd.features.invoice.data.mapper.InvoiceMapper
+import com.example.jmd.features.invoice.domain.InvoiceProblem
+import com.example.jmd.features.invoice.domain.InvoiceValidator
 import com.example.jmd.features.invoice.domain.repository.InvoiceRepository
 import com.example.jmd.features.invoice.domain.repository.model.AdditionalCharge
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceItem
@@ -66,6 +68,20 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
         private set
 
     val isEditMode: Boolean get() = editingInvoiceId != null
+
+    /** Generate dabane par jo mandatory fields adhoori mili; khaali = dialog band. */
+    var missingFields by mutableStateOf<List<InvoiceProblem>>(emptyList())
+        private set
+
+    /** Wo field jise screen ko abhi scroll karke dikhana hai. */
+    var problemToShow by mutableStateOf<InvoiceProblem?>(null)
+        private set
+
+    private var isFillingMissingFields by mutableStateOf(false)
+
+    /** "Yes" ke baad adhoori fields tab tak laal rehti hain jab tak user bhar na de. */
+    val highlightedProblems: List<InvoiceProblem>
+        get() = if (isFillingMissingFields) InvoiceValidator.validate(formState) else emptyList()
 
     private var isNewInvoiceStarted = false
 
@@ -399,6 +415,7 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
         gstinSearchJob?.cancel()
 
         editingInvoiceId = null
+        isFillingMissingFields = false
 
         formState = InvoiceFormState(
             stateList = formState.stateList,
@@ -546,6 +563,9 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
 
     fun onNextClick() {
 
+        // Save chal raha ho ya dialog khula ho to dobara tap ka koi asar nahi
+        if (_Uistate.value.isLoading || missingFields.isNotEmpty()) return
+
         when (formState.step) {
 
             InvoiceStep.CUSTOMER -> {
@@ -566,17 +586,6 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
 
             InvoiceStep.ITEMS -> {
 
-                if (formState.items.isEmpty()) {
-                    return // optionally show toast/snackbar later
-                }
-
-                if (formState.selectedTax == null) {
-                    viewModelScope.launch {
-                        _event.emit(UiEvent.ShowError("Please select a Tax Slab"))
-                    }
-                    return
-                }
-
                 // Likha hua charge chupchaap bill se chhoot na jaye
                 if (formState.chargeForm.isPending) {
 
@@ -594,10 +603,9 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
                     return
                 }
 
-                calculateFinalAmount()
-                nextStep()
+                missingFields = InvoiceValidator.validate(formState)
 
-                generateeInvoice()
+                if (missingFields.isEmpty()) saveInvoice()
             }
 
             /*InvoiceStep.PREVIEW -> {
@@ -606,6 +614,41 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
                 //generateeInvoice()
             }*/
         }
+    }
+
+    private fun saveInvoice() {
+        calculateFinalAmount()
+        nextStep()
+
+        generateeInvoice()
+    }
+
+    /** "Yes, Fill Mandatory Fields": pehli adhoori field wale step par le jata hai. */
+    fun fillMissingFields() {
+
+        val first = missingFields.firstOrNull() ?: return
+
+        missingFields = emptyList()
+        isFillingMissingFields = true
+        problemToShow = first
+        formState = formState.copy(step = first.step)
+    }
+
+    /** "No, Generate Invoice Anyway": jo khaali hai wo khaali hi save hota hai. */
+    fun generateAnyway() {
+
+        if (missingFields.isEmpty()) return
+
+        missingFields = emptyList()
+        saveInvoice()
+    }
+
+    fun dismissMissingFields() {
+        missingFields = emptyList()
+    }
+
+    fun onProblemShown() {
+        problemToShow = null
     }
 
     fun onTaxSelected(tax: Int) {
@@ -784,6 +827,7 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
             when (val result = saveResult) {
                 is ApiResult.Success<String> -> {
                     _Uistate.value = UiState(isLoading = false)
+                    isFillingMissingFields = false
                     _event.emit(
                         UiEvent.NavigateToPreview(result.data)
                     )

@@ -21,6 +21,8 @@ import com.example.jmd.features.invoice.domain.repository.model.InvoiceStep
 import com.example.jmd.features.invoice.presentation.create_bill.component.AdditionalChargesSection
 import com.example.jmd.features.invoice.presentation.create_bill.component.BottomBar
 import com.example.jmd.features.invoice.presentation.create_bill.component.InvoiceStepper
+import com.example.jmd.features.invoice.presentation.create_bill.component.MissingFieldsDialog
+import com.example.jmd.features.invoice.presentation.create_bill.component.withProblems
 import com.example.jmd.features.invoice.presentation.create_bill.screen.step.CustomerStep
 import com.example.jmd.features.invoice.presentation.create_bill.screen.step.ItemStep
 import com.example.jmd.features.invoice.presentation.create_bill.screen.step.OrderFormContent
@@ -37,6 +39,18 @@ fun InvoiceScreen(
     val uistate = viewModel.uistate
     val context = LocalContext.current
     val isEditMode = viewModel.isEditMode
+    val problems = viewModel.highlightedProblems
+    val problemToShow = viewModel.problemToShow
+
+    if (viewModel.missingFields.isNotEmpty()) {
+        MissingFieldsDialog(
+            problems = viewModel.missingFields,
+            isEditMode = isEditMode,
+            onFill = viewModel::fillMissingFields,
+            onGenerateAnyway = viewModel::generateAnyway,
+            onDismiss = viewModel::dismissMissingFields
+        )
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -81,8 +95,10 @@ fun InvoiceScreen(
 
                 InvoiceStep.CUSTOMER -> {
                     CustomerStep(
-                        state = state.customer,
+                        state = state.customer.withProblems(problems),
                         stateList = state.stateList,
+                        fieldToShow = problemToShow?.field,
+                        onFieldShown = viewModel::onProblemShown,
 
                         onNameChange = viewModel::onCustomerNameChange,
                         onPhoneChange = viewModel::onCustomerPhoneChange,
@@ -147,8 +163,10 @@ fun InvoiceScreen(
 
                 InvoiceStep.ORDER_DETAILS -> {
                     OrderFormContent(
-                        state = state.order,
-                        onEvent = viewModel::onEvent
+                        state = state.order.withProblems(problems),
+                        onEvent = viewModel::onEvent,
+                        fieldToShow = problemToShow?.field,
+                        onFieldShown = viewModel::onProblemShown
                     )
                 }
 
@@ -167,6 +185,9 @@ fun InvoiceScreen(
                         onAddItem = viewModel::addItem,
                         onUpdateItem = viewModel::updateItem,
                         onRemoveItem = viewModel::removeItemAt,
+                        problems = problems,
+                        problemToShow = problemToShow,
+                        onProblemShown = viewModel::onProblemShown,
                         chargesSection = { badge ->
                             AdditionalChargesSection(
                                 charges = state.charges,

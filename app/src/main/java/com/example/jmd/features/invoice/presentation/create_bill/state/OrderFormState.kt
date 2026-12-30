@@ -18,5 +18,7 @@ data class OrderFormState(
 
     // validation fields
     val invoiceNumberError: String? = null,
-    val challanNumberError: String? = null
+    val challanNumberError: String? = null,
+    val poNumberError: String? = null,
+    val poDateError: String? = null
 )

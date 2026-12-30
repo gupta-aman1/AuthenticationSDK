@@ -55,7 +55,8 @@ class ReviewPaneTest {
                 ReviewPane(
                     review = review,
                     states = states,
-                    onChange = { change -> review = change(review) },
+                    onChange = { change -> review = review.edited(change) },
+                    onBuyerLinkChange = { link, isLinked -> review = review.setBuyerLink(link, isLinked) },
                     onItemChange = { _, _ -> },
                     onAddItem = {},
                     onRemoveItem = {},

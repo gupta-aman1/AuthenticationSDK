@@ -314,7 +314,7 @@ class PoScanViewModel @Inject constructor(
                 stateNote = when {
                     canSearch -> "Finding the state of PIN $pin…"
                     pin.isBlank() -> null
-                    else -> "Check the PIN code to find the state, or select it."
+                    else -> "The PIN code on the PO is not clear. Please select the state."
                 }
             )
         }
@@ -335,7 +335,7 @@ class PoScanViewModel @Inject constructor(
             } else {
                 copy(
                     stateNote = "PIN $pin is in ${result.district}, ${result.state.stateName}, but the address says $city. " +
-                            "Please check the PIN code and select the state."
+                            "Please select the state."
                 )
             }
         }
@@ -343,7 +343,7 @@ class PoScanViewModel @Inject constructor(
         is StateLookup.Conflicting ->
             copy(stateNote = "PIN $pin is in more than one state (${result.stateNames.joinToString()}). Please select it.")
 
-        StateLookup.NotFound -> copy(stateNote = "No state was found for PIN $pin. Please check it or select the state.")
+        StateLookup.NotFound -> copy(stateNote = "No state was found for PIN $pin. Please select it.")
         StateLookup.Unavailable -> copy(stateNote = "The state could not be looked up. Please select it.")
     }
 
@@ -354,8 +354,14 @@ class PoScanViewModel @Inject constructor(
 
     fun updateReview(change: (PoReview) -> PoReview) {
         val pin = state.value.review?.buyer?.pin?.value
-        _state.update { current -> current.copy(review = current.review?.let(change)) }
+        _state.update { current -> current.copy(review = current.review?.edited(change)) }
         if (state.value.review?.buyer?.pin?.value != pin) findBuyerState()
+    }
+
+    fun setBuyerLink(link: BuyerLink, isLinked: Boolean) {
+        updateReview { it.setBuyerLink(link, isLinked) }
+        // The lookup's answer is ignored while another state is set, so ask again.
+        if (link == BuyerLink.STATE && !isLinked && state.value.review?.buyer?.state == null) findBuyerState()
     }
 
     fun updateItem(id: Int, change: (ReviewItem) -> ReviewItem) = updateReview { review ->
@@ -385,14 +391,17 @@ class PoScanViewModel @Inject constructor(
             gstin = buyer.gstin.edit(customer.gstin),
             state = states.firstOrNull { it.stateCode == customer.stateId }
         ),
+        buyerLinks = emptyMap(),
         customerMatches = emptyList()
     )
 
-    /** Re-checks for duplicates, since the PO number may have been corrected on the review screen. */
+    /**
+     * Re-checks for duplicates, since the PO number may have been corrected on the review screen.
+     * Missing details are checked by the invoice form, the same way as for a manual bill.
+     */
     fun confirm(onDuplicate: () -> Unit, onReady: (PoReview) -> Unit) {
 
         val review = state.value.review ?: return
-        review.blockingProblem?.let { return showMessage(it) }
 
         viewModelScope.launch {
             val existing = existingInvoices(review.poNumber.value)

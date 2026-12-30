@@ -24,13 +24,14 @@ fun DateField(
     label: String,
     value: String,
     onDateSelected: (String) -> Unit,
-    error: String? = null
+    error: String? = null,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
 
     // Disabled text field khud click nahi leta, isliye click ek
     // overlay Box par hai — warna picker kabhi kabhi nahi khulta.
-    Box {
+    Box(modifier) {
 
         OutlinedTextField(
             value = value,
@@ -56,7 +57,11 @@ fun DateField(
                 disabledTextColor = MaterialTheme.colorScheme.onSurface,
                 disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 disabledLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                disabledBorderColor = MaterialTheme.colorScheme.outline,
+                disabledBorderColor = if (error != null) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.outline
+                },
                 disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 disabledSupportingTextColor = MaterialTheme.colorScheme.error
             )

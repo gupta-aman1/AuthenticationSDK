@@ -32,6 +32,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,7 +45,11 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.jmd.features.invoice.domain.repository.model.AdditionalCharge
+import com.example.jmd.features.invoice.domain.InvoiceField
+import com.example.jmd.features.invoice.domain.InvoiceProblem
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceItem
+import com.example.jmd.features.invoice.domain.repository.model.InvoiceTax
+import com.example.jmd.features.invoice.presentation.create_bill.component.showWhen
 import com.example.jmd.features.invoice.domain.repository.model.totalAmount
 import com.example.jmd.features.invoice.presentation.create_bill.component.EmptyHint
 import com.example.jmd.features.invoice.presentation.create_bill.component.FormField
@@ -68,7 +73,10 @@ fun ItemStep(
     onAddItem: (InvoiceItem) -> Unit,
     onUpdateItem: (Int, InvoiceItem) -> Unit,
     onRemoveItem: (Int) -> Unit,
-    chargesSection: @Composable (badge: String) -> Unit
+    chargesSection: @Composable (badge: String) -> Unit,
+    problems: List<InvoiceProblem> = emptyList(),
+    problemToShow: InvoiceProblem? = null,
+    onProblemShown: () -> Unit = {}
 ) {
 
     var itemName by remember { mutableStateOf("") }
@@ -91,6 +99,37 @@ fun ItemStep(
         editingIndex = null
     }
 
+    fun startEditing(index: Int) {
+        val item = items[index]
+        itemName = item.name
+        hsn = item.hsn
+        unit = item.unit
+        qty = NumberFormatter.formatQuantity(item.qty)
+        price = NumberFormatter.formatQuantity(item.price)
+        editingIndex = index
+    }
+
+    /** Edit ho rahe item ki kami, jab tak user use bhar na de. */
+    fun errorFor(field: InvoiceField, isFilled: Boolean): String? =
+        problems.firstOrNull { it.field == field && it.itemIndex == editingIndex }
+            ?.takeUnless { isFilled }?.message
+
+    val scrollState = rememberScrollState()
+
+    LaunchedEffect(problemToShow) {
+
+        if (problemToShow == null || problemToShow.field == InvoiceField.GST_RATE) return@LaunchedEffect
+
+        // Adhoora likha hua naya item overwrite na ho
+        val isFormEmpty = listOf(itemName, hsn, qty, unit, price).all { it.isBlank() }
+        val index = problemToShow.itemIndex
+
+        if (index != null && index in items.indices && (isEditing || isFormEmpty)) startEditing(index)
+
+        scrollState.animateScrollTo(0)
+        onProblemShown()
+    }
+
     val canAdd = itemName.isNotBlank() &&
             (qty.toDoubleOrNull() ?: 0.0) > 0.0 &&
             (price.toDoubleOrNull() ?: 0.0) > 0.0
@@ -98,7 +137,7 @@ fun ItemStep(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -118,7 +157,8 @@ fun ItemStep(
                 label = "Item Name",
                 value = itemName,
                 onValueChange = { itemName = it },
-                placeholder = "MS Angle 50x50"
+                placeholder = "MS Angle 50x50",
+                error = errorFor(InvoiceField.ITEM_DESCRIPTION, itemName.isNotBlank())
             )
 
             FormField(
@@ -126,6 +166,7 @@ fun ItemStep(
                 value = hsn,
                 onValueChange = { hsn = it },
                 placeholder = "7216",
+                error = errorFor(InvoiceField.ITEM_HSN, hsn.isNotBlank()),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
             )
 
@@ -135,6 +176,7 @@ fun ItemStep(
                     label = "Qty",
                     value = qty,
                     onValueChange = { qty = it },
+                    error = errorFor(InvoiceField.ITEM_QUANTITY, (qty.toDoubleOrNull() ?: 0.0) > 0.0),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number
                     ),
@@ -146,6 +188,7 @@ fun ItemStep(
                     value = unit,
                     onValueChange = { unit = it.uppercase() },
                     placeholder = "NOS",
+                    error = errorFor(InvoiceField.ITEM_UNIT, unit.isNotBlank()),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Text,
                         capitalization = KeyboardCapitalization.Characters
@@ -157,6 +200,7 @@ fun ItemStep(
                     label = "Rate",
                     value = price,
                     onValueChange = { price = it },
+                    error = errorFor(InvoiceField.ITEM_RATE, (price.toDoubleOrNull() ?: 0.0) > 0.0),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number
                     ),
@@ -254,14 +298,10 @@ fun ItemStep(
                     InvoiceItemCard(
                         item = item,
                         isEditing = editingIndex == index,
-                        onEdit = {
-                            itemName = item.name
-                            hsn = item.hsn
-                            unit = item.unit
-                            qty = NumberFormatter.formatQuantity(item.qty)
-                            price = NumberFormatter.formatQuantity(item.price)
-                            editingIndex = index
-                        },
+                        problem = problems.filter { it.itemIndex == index }
+                            .takeIf { it.isNotEmpty() }
+                            ?.joinToString(prefix = "Please fill: ") { it.field.label },
+                        onEdit = { startEditing(index) },
                         onRemove = {
                             onRemoveItem(index)
                             // list shift ho jaati hai, isliye edit mode reset
@@ -279,7 +319,11 @@ fun ItemStep(
         SectionCard(
             title = "Tax & Total",
             subtitle = "GST rate chunein",
-            badge = "4"
+            badge = "4",
+            modifier = Modifier.showWhen(
+                problemToShow?.field == InvoiceField.GST_RATE,
+                onProblemShown
+            )
         ) {
 
             Text(
@@ -291,7 +335,7 @@ fun ItemStep(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 
-                listOf(5, 12, 18, 28).forEach { rate ->
+                InvoiceTax.SLABS.forEach { rate ->
 
                     TaxChip(
                         rate = rate,
@@ -302,7 +346,7 @@ fun ItemStep(
                 }
             }
 
-            if (selectedTax == null) {
+            if (selectedTax == null || problems.any { it.field == InvoiceField.GST_RATE }) {
                 Text(
                     text = "Invoice generate karne se pehle rate chunna zaroori hai",
                     style = MaterialTheme.typography.bodySmall,
@@ -325,7 +369,7 @@ fun ItemStep(
                 )
 
                 SummaryRow(
-                    label = "Taxable Value",
+                    label = "Taxable Amount",
                     value = "₹ ${"%.2f".format(taxableValue)}"
                 )
             }

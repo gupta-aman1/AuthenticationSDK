@@ -176,6 +176,8 @@ dependencies {
     testImplementation(libs.gson)
     // Robolectric
     testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
 
     implementation(project(":authentication"))
     implementation(project(":core"))

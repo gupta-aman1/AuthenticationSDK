@@ -118,6 +118,7 @@ fun PoScanScreen(
                 review = review,
                 states = viewModel.states,
                 onChange = viewModel::updateReview,
+                onBuyerLinkChange = viewModel::setBuyerLink,
                 onItemChange = viewModel::updateItem,
                 onAddItem = viewModel::addItem,
                 onRemoveItem = viewModel::removeItem,

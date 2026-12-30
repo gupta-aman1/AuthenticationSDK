@@ -22,16 +22,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.core.ui.components.DateField
+import com.example.jmd.features.invoice.domain.InvoiceField
 import com.example.jmd.features.invoice.domain.repository.InvoiceNumberGenerator
 import com.example.jmd.features.invoice.presentation.create_bill.component.FormField
 import com.example.jmd.features.invoice.presentation.create_bill.component.SectionCard
+import com.example.jmd.features.invoice.presentation.create_bill.component.showWhen
 import com.example.jmd.features.invoice.presentation.create_bill.event.InvoiceFormEvent
 import com.example.jmd.features.invoice.presentation.create_bill.state.OrderFormState
 
 @Composable
 fun OrderFormContent(
     state: OrderFormState,
-    onEvent: (InvoiceFormEvent) -> Unit
+    onEvent: (InvoiceFormEvent) -> Unit,
+    fieldToShow: InvoiceField? = null,
+    onFieldShown: () -> Unit = {}
 ) {
 
     Column(
@@ -112,7 +116,7 @@ fun OrderFormContent(
 
         SectionCard(
             title = "Purchase Order",
-            subtitle = "Optional — customer ka PO reference",
+            subtitle = "Customer ka PO reference",
             badge = "3"
         ) {
 
@@ -122,7 +126,9 @@ fun OrderFormContent(
                 onValueChange = {
                     onEvent(InvoiceFormEvent.PoNumberChanged(it))
                 },
-                leadingIcon = Icons.Default.ShoppingCart
+                error = state.poNumberError,
+                leadingIcon = Icons.Default.ShoppingCart,
+                modifier = Modifier.showWhen(fieldToShow == InvoiceField.PO_NUMBER, onFieldShown)
             )
 
             DateField(
@@ -130,7 +136,9 @@ fun OrderFormContent(
                 value = state.poDate,
                 onDateSelected = {
                     onEvent(InvoiceFormEvent.PoDateChanged(it))
-                }
+                },
+                error = state.poDateError,
+                modifier = Modifier.showWhen(fieldToShow == InvoiceField.PO_DATE, onFieldShown)
             )
         }
 

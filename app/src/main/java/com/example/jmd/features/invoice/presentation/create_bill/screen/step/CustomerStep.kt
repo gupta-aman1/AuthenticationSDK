@@ -41,10 +41,12 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.core.model.StateModel
+import com.example.jmd.features.invoice.domain.InvoiceField
 import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
 import com.example.jmd.features.invoice.presentation.create_bill.component.FormField
 import com.example.jmd.features.invoice.presentation.create_bill.component.SectionCard
 import com.example.jmd.features.invoice.presentation.create_bill.component.StateDropdown
+import com.example.jmd.features.invoice.presentation.create_bill.component.showWhen
 import com.example.jmd.features.invoice.presentation.create_bill.state.CustomerFormState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,6 +66,8 @@ fun CustomerStep(
     onConsigneeGstinChange: (String) -> Unit,
     onConsigneeAddressChange: (String) -> Unit,
     onConsigneeStateSelected: (StateModel) -> Unit,
+    fieldToShow: InvoiceField? = null,
+    onFieldShown: () -> Unit = {}
 ) {
 
     Column(
@@ -116,7 +120,8 @@ fun CustomerStep(
                 onValueChange = onNameChange,
                 placeholder = "Ram Traders",
                 error = state.nameError,
-                leadingIcon = Icons.Default.Person
+                leadingIcon = Icons.Default.Person,
+                modifier = Modifier.showWhen(fieldToShow == InvoiceField.BUYER_NAME, onFieldShown)
             )
 
             FormField(
@@ -137,14 +142,16 @@ fun CustomerStep(
                 error = state.addressError,
                 leadingIcon = Icons.Default.Home,
                 singleLine = false,
-                minLines = 2
+                minLines = 2,
+                modifier = Modifier.showWhen(fieldToShow == InvoiceField.BUYER_ADDRESS, onFieldShown)
             )
 
             StateDropdown(
                 stateList = stateList,
                 selectedState = state.state,
                 onStateSelected = onStateSelected,
-                error = state.stateError
+                error = state.stateError,
+                modifier = Modifier.showWhen(fieldToShow == InvoiceField.BUYER_STATE, onFieldShown)
             )
         }
 
@@ -174,7 +181,8 @@ fun CustomerStep(
                     value = state.consigneeState.Consgineename,
                     onValueChange = onConsigneeNameChange,
                     error = state.consigneeState.nameError,
-                    leadingIcon = Icons.Default.Person
+                    leadingIcon = Icons.Default.Person,
+                    modifier = Modifier.showWhen(fieldToShow == InvoiceField.CONSIGNEE_NAME, onFieldShown)
                 )
 
                 FormField(
@@ -193,14 +201,16 @@ fun CustomerStep(
                     error = state.consigneeState.addressError,
                     leadingIcon = Icons.Default.Home,
                     singleLine = false,
-                    minLines = 2
+                    minLines = 2,
+                    modifier = Modifier.showWhen(fieldToShow == InvoiceField.CONSIGNEE_ADDRESS, onFieldShown)
                 )
 
                 StateDropdown(
                     stateList = stateList,
                     selectedState = state.consigneeState.Consigneestate,
                     onStateSelected = onConsigneeStateSelected,
-                    error = state.consigneeState.stateError
+                    error = state.consigneeState.stateError,
+                    modifier = Modifier.showWhen(fieldToShow == InvoiceField.CONSIGNEE_STATE, onFieldShown)
                 )
             }
         )

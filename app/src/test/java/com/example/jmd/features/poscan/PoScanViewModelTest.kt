@@ -22,6 +22,7 @@ import com.example.jmd.features.poscan.location.StateLookup
 import com.example.jmd.features.poscan.ocr.PageReader
 import com.example.jmd.features.poscan.ocr.PoReader
 import com.example.jmd.features.poscan.ocr.Reading
+import com.example.jmd.features.poscan.presentation.BuyerLink
 import com.example.jmd.features.poscan.presentation.PoReview
 import com.example.jmd.features.poscan.presentation.PoReviewMapper
 import com.example.jmd.features.poscan.presentation.PoScanState
@@ -276,10 +277,11 @@ class PoScanViewModelTest {
         viewModel.process()
         waitForNote("could not be looked up")
         assertThat(buyer.state).isNull()
-        assertThat(viewModel.state.value.review!!.blockingProblem).contains("select the buyer's state")
 
-        viewModel.updateReview { it.copy(buyer = it.buyer.copy(state = uttarPradesh)) }
-        assertThat(viewModel.state.value.review!!.blockingProblem).isNull()
+        // Missing details no longer stop here; the invoice form asks for them.
+        var continued = false
+        viewModel.confirm(onDuplicate = {}, onReady = { continued = true })
+        assertThat(continued).isTrue()
     }
 
     /** The buyer after the user did something while the state was still being looked up. */
@@ -340,7 +342,7 @@ class PoScanViewModelTest {
         listOf("2", "20800", "008004", "2080045").forEach(::enterPin)
         coVerify(exactly = 0) { stateFinder.find(any()) }
         assertThat(buyer.state).isNull()
-        assertThat(buyer.stateNote).contains("Check the PIN code")
+        assertThat(buyer.stateNote).contains("PIN code on the PO is not clear")
     }
 
     @Test
@@ -397,5 +399,72 @@ class PoScanViewModelTest {
         assertThat(saved.stateName).isEqualTo("Uttar Pradesh")
         assertThat(saved.address).isEqualTo("NORTH CENTRAL RAILWAY, KANPUR")
         coVerify(exactly = 1) { stateFinder.find(any()) }
+    }
+
+    // ── "Set as Buyer" boxes ────────────────────────────────────────
+
+    private val bihar get() = viewModel.states.first { it.stateName == "Bihar" }
+
+    private fun selectConsigneeState() =
+        viewModel.updateReview { it.copy(consignee = it.consignee.copy(state = bihar)) }
+
+    @Test
+    fun `a ticked consignee state wins over a late lookup, and unticking looks it up again`() = runBlocking<Unit> {
+        scan()
+        selectConsigneeState()
+        val linked = buyerAfterLateAnswer {
+            selectConsigneeState()
+            viewModel.setBuyerLink(BuyerLink.STATE, true)
+        }
+        assertThat(linked.state).isEqualTo(bihar)
+
+        coEvery { stateFinder.find("208004") } returns kanpur
+        viewModel.setBuyerLink(BuyerLink.STATE, false)
+        assertThat(waitForNote("Selected from PIN 208004").review!!.buyer.state).isEqualTo(uttarPradesh)
+    }
+
+    @Test
+    fun `a state found from the PIN code later leaves the box ticked`() = runBlocking<Unit> {
+        scan()
+        val found = buyerAfterLateAnswer { viewModel.setBuyerLink(BuyerLink.STATE, true) }
+        assertThat(found.state).isEqualTo(uttarPradesh)
+        assertThat(viewModel.state.value.review!!.buyerLinks.keys).containsExactly(BuyerLink.STATE)
+
+        selectConsigneeState()
+        assertThat(buyer.state).isEqualTo(bihar)
+    }
+
+    @Test
+    fun `choosing a saved customer unticks the boxes`() = runBlocking<Unit> {
+        scan()
+        selectConsigneeState()
+        viewModel.setBuyerLink(BuyerLink.STATE, true)
+        viewModel.useCustomer(CustomerSuggestion(1, "AMM", "", "KANPUR", "", "09", "Uttar Pradesh"))
+
+        assertThat(viewModel.state.value.review!!.buyerLinks).isEmpty()
+        assertThat(buyer.state).isEqualTo(uttarPradesh)
+    }
+
+    @Test
+    fun `ticked values are saved for the buyer`() = runBlocking<Unit> {
+        val database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java)
+            .allowMainThreadQueries().build()
+        val repository = InvoiceRepositoryImpl(mockk(), mockk(), database.invoiceDao(), JsonParser())
+        val form = InvoiceViewModel(StateRepository(), repository)
+
+        scan()
+        viewModel.updateReview {
+            it.copy(consignee = it.consignee.run { copy(gstin = gstin.edit("10ABCDE1234F1Z5"), address = address.edit("PATNA"), state = bihar) })
+        }
+        BuyerLink.entries.forEach { viewModel.setBuyerLink(it, true) }
+        form.prefillFromPo(PoReviewMapper.toPrefill(viewModel.state.value.review!!))
+        val id = (repository.createInvoice(form.formState) as ApiResult.Success).data.toInt()
+        val saved = repository.getInvoiceById(id)!!
+        database.close()
+
+        val customer = saved.customer!!
+        assertThat(listOf(customer.gstin, customer.address, customer.stateId, customer.stateName))
+            .containsExactly("10ABCDE1234F1Z5", "PATNA", bihar.stateCode, "Bihar").inOrder()
+        assertThat(saved.consignee!!.stateId).isEqualTo(bihar.stateCode)
     }
 }

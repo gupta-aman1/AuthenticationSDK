@@ -102,6 +102,7 @@ class AdditionalChargesTest {
 
     private suspend fun TestScope.saveAndLoad(viewModel: InvoiceViewModel): InvoiceWithFullData {
         viewModel.onNextClick()
+        viewModel.generateAnyway() // these bills have no PO, name or address
         advanceUntilIdle()
         return database.invoiceDao().getLatestInvoice().single()
     }
@@ -233,10 +234,10 @@ class AdditionalChargesTest {
         assertEquals(13_570.0, saved.invoice.total, 0.0)
         assertEquals(
             listOf(
-                "Basic Taxable Value" to "10000.00",
+                "10000.00" to "10000.00",
                 "FREIGHT" to "1000.00",
                 "PACKAGING" to "500.00",
-                "Taxable Value" to "11500.00",
+                "Taxable Amount" to "11500.00",
                 "CGST @ 9 %" to "1035.00",
                 "SGST @ 9 %" to "1035.00",
                 "Total" to "13570.00"
@@ -256,9 +257,9 @@ class AdditionalChargesTest {
         assertEquals(12_390.0, saved.invoice.total, 0.0)
         assertEquals(
             listOf(
-                "Basic Taxable Value" to "10000.00",
+                "10000.00" to "10000.00",
                 "PACKAGING" to "500.00",
-                "Taxable Value" to "10500.00",
+                "Taxable Amount" to "10500.00",
                 "IGST @ 18 %" to "1890.00",
                 "Total" to "12390.00"
             ),
@@ -284,8 +285,7 @@ class AdditionalChargesTest {
         val html = html(saved)
 
         assertTrue(saved.charges.isEmpty())
-        assertFalse(html.contains("Taxable Value"))
-        assertFalse(html.contains("total_label"))
+        assertFalse(html.contains("Taxable Amount"))
         assertEquals(
             listOf("CGST @ 9 %" to "900.00", "SGST @ 9 %" to "900.00", "Total" to "11800.00"),
             summaryRows(html).takeLast(3)
@@ -337,6 +337,19 @@ class AdditionalChargesTest {
         )
     }
 
+    @Test
+    fun `IGST rate is printed without a decimal`() = test {
+        for (slab in listOf(5, 12, 18, 28)) {
+            val viewModel = newBill(maharashtra)
+            viewModel.onTaxSelected(slab)
+
+            val html = html(saveAndLoad(viewModel))
+
+            assertTrue(html.contains("<b><i>$slab %</i></b>"))
+            assertFalse(html.contains("$slab.0 %"))
+        }
+    }
+
     // ---------- EDIT ----------
 
     @Test
@@ -363,6 +376,7 @@ class AdditionalChargesTest {
         edit.nextStep()
         edit.nextStep()
         edit.onNextClick()
+        edit.generateAnyway()
         advanceUntilIdle()
 
         val saved = database.invoiceDao().getInvoiceById(id)!!

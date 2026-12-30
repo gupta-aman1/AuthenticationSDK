@@ -3,6 +3,7 @@ package com.example.jmd.features.poscan.presentation
 import com.example.core.model.StateModel
 import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceItem
+import com.example.jmd.features.invoice.domain.repository.model.InvoiceTax
 import com.example.jmd.features.invoice.presentation.create_bill.state.ConsigneeFormState
 import com.example.jmd.features.invoice.presentation.create_bill.state.CustomerFormState
 import com.example.jmd.features.invoice.presentation.create_bill.state.InvoicePrefill
@@ -50,7 +51,28 @@ data class ReviewParty(
     /** Where the state came from, or why it must be selected by hand. */
     val stateNote: String? = null
 ) {
-    val needsReview get() = listOf(name, phone, address, gstin, pin).any { it.needsReview }
+    // The PIN code is not on the screen, so it cannot be marked there.
+    val needsReview get() = listOf(name, phone, address, gstin).any { it.needsReview }
+}
+
+/** Buyer details that can be copied from the consignee. */
+enum class BuyerLink(val label: String) {
+    GSTIN("Set as Buyer GSTIN"),
+    ADDRESS("Set as Buyer Address"),
+    STATE("Set as Buyer State");
+
+    /** Null when nothing is entered. */
+    fun valueIn(party: ReviewParty): Any? = when (this) {
+        GSTIN -> party.gstin.value.ifBlank { null }
+        ADDRESS -> party.address.value.ifBlank { null }
+        STATE -> party.state
+    }
+
+    fun copy(from: ReviewParty, to: ReviewParty): ReviewParty = when (this) {
+        GSTIN -> to.copy(gstin = from.gstin)
+        ADDRESS -> to.copy(address = from.address)
+        STATE -> to.copy(state = from.state, isStateFromPin = from.isStateFromPin, stateNote = from.stateNote)
+    }
 }
 
 data class ReviewItem(
@@ -64,11 +86,6 @@ data class ReviewItem(
     val code: String? = null,
     val printedAmount: String? = null
 ) {
-    val isComplete
-        get() = description.value.isNotBlank() &&
-                (quantity.value.toDoubleOrNull() ?: 0.0) > 0 &&
-                (rate.value.toDoubleOrNull() ?: 0.0) > 0
-
     val needsReview get() = listOf(description, hsn, quantity, unit, rate).any { it.needsReview }
 }
 
@@ -82,30 +99,57 @@ data class PoReview(
     val otherFields: Map<PoField, Extracted> = emptyMap(),
     val warnings: List<String> = emptyList(),
     val customerMatches: List<CustomerSuggestion> = emptyList(),
-    val existingInvoices: List<String> = emptyList()
+    val existingInvoices: List<String> = emptyList(),
+    /** The ticked "Set as Buyer" boxes, each with the buyer as it was before ticking. */
+    val buyerLinks: Map<BuyerLink, ReviewParty> = emptyMap()
 ) {
     val fieldsToCheck: Int
         get() = listOf(poNumber, poDate).count { it.needsReview } +
                 listOf(buyer, consignee).count { it.needsReview } +
                 items.count { it.needsReview }
 
-    /** What must be fixed before the invoice form can be filled; null when ready. */
-    val blockingProblem: String?
-        get() = when {
-            buyer.name.value.isBlank() -> "Please enter the buyer name."
-            // A blank state would be saved as an inter-state (IGST) bill.
-            buyer.state == null -> "Please select the buyer's state. It decides CGST/SGST or IGST."
-            items.isEmpty() -> "Please add at least one item."
-            items.any { !it.isComplete } -> "Every item needs a description, quantity and rate."
-            else -> null
+    /** Ticking copies the consignee's value; unticking brings back what the buyer had before. */
+    fun setBuyerLink(link: BuyerLink, isLinked: Boolean): PoReview {
+
+        val before = buyerLinks[link]
+
+        return when {
+            isLinked == (before != null) -> this
+            before != null -> copy(
+                // A value the user entered while the consignee was empty is not a copy.
+                buyer = if (link.valueIn(buyer) == link.valueIn(consignee)) link.copy(before, buyer) else buyer,
+                buyerLinks = buyerLinks - link
+            )
+            else -> copy(
+                // An empty consignee field must not erase the buyer's.
+                buyer = if (link.valueIn(consignee) == null) buyer else link.copy(consignee, buyer),
+                buyerLinks = buyerLinks + (link to buyer)
+            )
         }
+    }
+
+    /**
+     * Applies a change and keeps ticked fields equal to the consignee's. Editing
+     * a copied buyer field directly unticks its box, so the user's text stays.
+     */
+    fun edited(change: (PoReview) -> PoReview): PoReview {
+
+        val after = change(this)
+
+        return (buyerLinks.keys intersect after.buyerLinks.keys).fold(after) { review, link ->
+            val source = link.valueIn(review.consignee)
+            when {
+                source != link.valueIn(consignee) -> review.copy(buyer = link.copy(review.consignee, review.buyer))
+                source != null && link.valueIn(review.buyer) != source ->
+                    review.copy(buyerLinks = review.buyerLinks - link)
+                else -> review
+            }
+        }
+    }
 }
 
 /** Converts between the scanned document, the review screen and the existing invoice form. */
 object PoReviewMapper {
-
-    /** The GST slabs offered by the invoice form. */
-    val TAX_SLABS = listOf(5, 12, 18, 28)
 
     fun toReview(document: PoDocument, states: List<StateModel>): PoReview {
 
@@ -113,7 +157,7 @@ object PoReviewMapper {
             .ifEmpty { listOfNotNull(document.fields[PoField.GST_RATE]?.value) }
             .mapNotNull { it.toDoubleOrNull() }
             .distinct()
-        val slab = rates.singleOrNull()?.let { rate -> TAX_SLABS.firstOrNull { it.toDouble() == rate } }
+        val slab = rates.singleOrNull()?.let { rate -> InvoiceTax.SLABS.firstOrNull { it.toDouble() == rate } }
 
         val taxWarning = when {
             rates.size > 1 ->

@@ -149,7 +149,7 @@ class InvoiceHtmlGenerator {
                 <td style="border-right:1px solid black;"></td>
 
                 <td style="text-align:left;border-right:1px solid black;">
-                    <b><i>$selectedTaxSlab %</i></b>
+                    <b><i>${request.taxSlab} %</i></b>
                 </td>
 
                 <td style="border-right:1px solid black;">
@@ -160,14 +160,10 @@ class InvoiceHtmlGenerator {
             }
         }
 
-        // Charges na hon to dono khaali rehte hain aur bill pehle jaisa hi banta hai
+        // Charges na hon to ye khaali rehta hai aur bill pehle jaisa hi banta hai
         val chargeRows = if (request.charges.isNotEmpty()) {
             request.charges.joinToString("") { chargeRow(it.type, it.amount) } +
-                    chargeRow("Taxable Value", taxableValue, isTotal = true)
-        } else ""
-
-        val totalLabel = if (request.charges.isNotEmpty()) {
-            """<div style="text-align:right;"><b><i>Basic Taxable Value</i></b></div>"""
+                    chargeRow("Taxable Amount", taxableValue, isTotal = true)
         } else ""
 
         println("CGST NAME = ${request.taxSlab.toString()}")
@@ -234,7 +230,6 @@ class InvoiceHtmlGenerator {
             "{{weight}}" to request.weightApprox,
 
             "{{total}}" to "%.2f".format(subTotal),
-            "{{total_label}}" to totalLabel,
             "{{AMT_IN_WORDS}}" to NumberToWords.convert(finalTotal),
             "{{cgst}}" to "%.2f".format(cgst),
             "{{sgst}}" to "%.2f".format(sgst),

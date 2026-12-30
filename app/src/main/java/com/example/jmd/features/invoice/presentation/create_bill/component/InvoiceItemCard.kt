@@ -32,7 +32,8 @@ fun InvoiceItemCard(
     item: InvoiceItem,
     onEdit: () -> Unit,
     onRemove: () -> Unit,
-    isEditing: Boolean = false
+    isEditing: Boolean = false,
+    problem: String? = null
 ) {
 
     Card(
@@ -75,6 +76,14 @@ fun InvoiceItemCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                if (problem != null) {
+                    Text(
+                        text = problem,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
 
             Text(

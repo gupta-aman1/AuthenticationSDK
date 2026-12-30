@@ -33,14 +33,16 @@ fun StateDropdown(
     selectedState: StateModel?,
     onStateSelected: (StateModel) -> Unit,
     label: String = "State",
-    error: String? = null
+    error: String? = null,
+    modifier: Modifier = Modifier
 ) {
 
     var expanded by remember { mutableStateOf(false) }
 
     ExposedDropdownMenuBox(
         expanded = expanded,
-        onExpandedChange = { expanded = !expanded }
+        onExpandedChange = { expanded = !expanded },
+        modifier = modifier
     ) {
 
         OutlinedTextField(

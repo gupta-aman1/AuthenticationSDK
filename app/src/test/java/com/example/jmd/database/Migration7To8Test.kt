@@ -66,7 +66,7 @@ class Migration7To8Test {
 
             val html = InvoiceHtmlGenerator().generate(context, InvoiceMapper.toRequestFromDB(old))
             assertThat(html).contains("118.00")
-            assertThat(html).doesNotContain("Taxable Value")
+            assertThat(html).doesNotContain("Taxable Amount")
 
             dao.insertCharges(listOf(InvoiceChargeEntity(invoiceId = 5, type = "FREIGHT", amount = 10.0)))
             assertThat(dao.getInvoiceById(5)!!.charges.map { it.type }).containsExactly("FREIGHT")

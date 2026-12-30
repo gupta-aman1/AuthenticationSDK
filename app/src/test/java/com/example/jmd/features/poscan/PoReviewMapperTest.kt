@@ -3,6 +3,7 @@ package com.example.jmd.features.poscan
 import com.example.core.states.StateRepository
 import com.example.jmd.MainDispatcherRule
 import com.example.jmd.doubles.FakeInvoiceRepository
+import com.example.jmd.features.invoice.domain.InvoiceValidator
 import com.example.jmd.features.invoice.presentation.viewmodel.InvoiceViewModel
 import com.example.jmd.features.poscan.domain.Extracted
 import com.example.jmd.features.poscan.domain.PoDocument
@@ -26,6 +27,13 @@ class PoReviewMapperTest {
 
     private fun railwayReview(): PoReview =
         PoReviewMapper.toReview(OcrFixtures.extractor.extract(listOf(OcrFixtures.railwayPage())), states)
+
+    /** What the invoice form would ask for after "Fill invoice form". */
+    private fun missingFrom(review: PoReview): List<String> {
+        val viewModel = InvoiceViewModel(StateRepository(), FakeInvoiceRepository())
+        viewModel.prefillFromPo(PoReviewMapper.toPrefill(review))
+        return InvoiceValidator.validate(viewModel.formState).map { it.label }
+    }
 
     @Test
     fun `the railway PO fills the invoice form and the existing totals match the PO`() {
@@ -61,7 +69,6 @@ class PoReviewMapperTest {
         assertThat(review.buyer.address.needsReview).isTrue()
         assertThat(review.poNumber.needsReview).isTrue()
         assertThat(review.fieldsToCheck).isEqualTo(2)
-        assertThat(review.blockingProblem).contains("buyer name")
         assertThat(review.buyer.name.edit("GM").needsReview).isFalse()
     }
 
@@ -88,16 +95,17 @@ class PoReviewMapperTest {
         val review = railwayReview()
 
         assertThat(review.buyer.state).isNull()
-        assertThat(review.blockingProblem).contains("state")
-        assertThat(review.copy(buyer = review.buyer.copy(state = uttarPradesh)).blockingProblem).isNull()
+        assertThat(missingFrom(review)).contains("Buyer State")
+        assertThat(missingFrom(review.copy(buyer = review.buyer.copy(state = uttarPradesh)))).doesNotContain("Buyer State")
     }
 
     @Test
-    fun `an item without a rate cannot continue`() {
+    fun `an item without a rate is reported by the invoice form`() {
         val review = railwayReview().let { it.copy(buyer = it.buyer.copy(state = uttarPradesh)) }
         val broken = review.copy(items = review.items.map { it.copy(rate = it.rate.edit("")) })
 
-        assertThat(broken.blockingProblem).contains("rate")
+        assertThat(missingFrom(broken)).contains("Item 1 – Rate")
+        assertThat(missingFrom(review)).doesNotContain("Item 1 – Rate")
     }
 
     @Test

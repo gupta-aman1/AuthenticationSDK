@@ -18,6 +18,9 @@ data class InvoiceTax(
         const val CGST_SGST = "CGST_SGST"
         const val IGST = "IGST"
 
+        /** GST rates a bill can have. */
+        val SLABS = listOf(5, 12, 18, 28)
+
         private const val HOME_STATE_CODE = "09"
 
         fun typeFor(buyerStateId: String): String =

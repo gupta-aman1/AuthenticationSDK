@@ -49,20 +49,24 @@ data class ImageMetrics(
     val overexposedShare: Double,
     val glareShare: Double,
     /** Darkest divided by brightest paper area; low when a shadow falls on the page. */
-    val lightEvenness: Double
+    val lightEvenness: Double,
+    /** The paper runs past the edges of the picture, so its corners cannot be seen. */
+    val fillsFrame: Boolean = false
 )
 
 /** Declared in priority order: the first problem found is the one shown. */
 enum class ScanIssue(val message: String, val blocksCapture: Boolean = true) {
-    LOW_LIGHT("Lighting is insufficient. Please enable torch."),
+    LOW_LIGHT("Lighting is insufficient. Please enable torch or move to a brighter location."),
     TOO_DARK("Document is too dark. Move to a brighter location."),
     OVEREXPOSED("Excessive brightness detected. Reduce exposure."),
+    TOO_CLOSE("Please move your camera slightly farther away to capture all four corners."),
     NO_CORNERS("Document corners are not fully visible."),
     OUTSIDE_FRAME("Document is partially outside the frame."),
-    TOO_FAR("Please move the camera closer to the document."),
+    TOO_FAR("Document is too far away. Please move your camera closer."),
     TILTED("Document is tilted. Align all four corners."),
     MOVING("Hold the camera still."),
-    BLURRY("Image is too blurry. Please hold your camera steady."),
+    NOT_FOCUSED("Camera is not focused. Hold your device steady and wait for autofocus."),
+    BLURRY("Image is blurry. Please hold your camera steady and capture again."),
     GLARE("Glare detected. Please change the camera angle."),
     LOW_RESOLUTION("Image resolution is too low."),
     SHADOW("Shadow on the document. Move it into even light.", blocksCapture = false),
@@ -74,28 +78,43 @@ object QualityRules {
     private const val DARK = 70.0
     private const val OVEREXPOSED_SHARE = 0.55
     private const val GLARE_SHARE = 0.02
-    private const val MIN_SHARPNESS = 60.0
+
+    /** Measured on sample photos: print is unreadable below about 55 and readable from about 100. */
+    private const val MIN_SHARPNESS = 75.0
     private const val MIN_AREA = 0.30f
+    private const val LARGE_AREA = 0.60f
     private const val MIN_STRAIGHTNESS = 0.72f
     private const val MIN_EVENNESS = 0.45
     private const val MIN_LONG_SIDE_PX = 1000
 
     /** Issues in a live camera frame, most important first. */
-    fun liveIssues(metrics: ImageMetrics, isSteady: Boolean, canUseTorch: Boolean): List<ScanIssue> =
+    fun liveIssues(
+        metrics: ImageMetrics,
+        isSteady: Boolean,
+        canUseTorch: Boolean,
+        isFocusing: Boolean = false
+    ): List<ScanIssue> =
         buildList {
             addAll(lightIssues(metrics, canUseTorch))
 
             val quad = metrics.quad
             when {
-                quad == null -> add(ScanIssue.NO_CORNERS)
-                quad.touchesEdge() -> add(ScanIssue.OUTSIDE_FRAME)
+                quad == null -> add(if (metrics.fillsFrame) ScanIssue.TOO_CLOSE else ScanIssue.NO_CORNERS)
+                quad.touchesEdge() ->
+                    add(if (quad.area > LARGE_AREA) ScanIssue.TOO_CLOSE else ScanIssue.OUTSIDE_FRAME)
                 quad.area < MIN_AREA -> add(ScanIssue.TOO_FAR)
                 quad.straightness < MIN_STRAIGHTNESS -> add(ScanIssue.TILTED)
             }
 
             if (metrics.sharpness < MIN_SHARPNESS) {
-                // Blur while the frame moves is motion blur, and needs different advice.
-                add(if (isSteady) ScanIssue.BLURRY else ScanIssue.MOVING)
+                // The cause decides the advice: focusing takes a moment, movement needs a steady hand.
+                add(
+                    when {
+                        isFocusing -> ScanIssue.NOT_FOCUSED
+                        isSteady || metrics.quad == null -> ScanIssue.BLURRY
+                        else -> ScanIssue.MOVING
+                    }
+                )
             }
         }.sorted()
 

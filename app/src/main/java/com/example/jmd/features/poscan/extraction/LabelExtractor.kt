@@ -52,7 +52,7 @@ class LabelExtractor(private val layouts: List<PageLayout>) {
         val parsed = parse(raw.trim()) ?: return null
         val found = segment.extract(group?.range ?: match.range, parsed, factor)
 
-        return if (PoValues.number(parsed) != null && PoValues.hasLookalikes(raw)) {
+        return if (PoValues.number(parsed) != null && PoValues.isUnclear(raw)) {
             found.flag(FieldStatus.REVIEW, UNCLEAR_FIGURE)
         } else {
             found

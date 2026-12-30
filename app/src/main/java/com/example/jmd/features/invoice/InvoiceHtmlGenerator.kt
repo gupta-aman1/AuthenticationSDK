@@ -2,10 +2,10 @@ package com.example.jmd.features.invoice
 
 import android.content.Context
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceRequest
+import com.example.jmd.features.invoice.domain.repository.model.InvoiceTax
+import com.example.jmd.features.invoice.domain.repository.model.totalAmount
 import com.example.jmd.utils.NumberFormatter
 import com.example.jmd.utils.NumberToWords
-import java.math.BigDecimal
-import java.math.RoundingMode
 import kotlin.math.round
 import kotlin.math.roundToInt
 
@@ -63,6 +63,9 @@ class InvoiceHtmlGenerator {
         // ✅ CALCULATIONS
         val subTotal = request.items.sumOf { it.quantity * it.rate }
 
+        // GST items + additional charges dono par lagta hai
+        val taxableValue = subTotal + request.charges.totalAmount()
+
         /*val cgst = if (request.taxType == "CGST_SGST") subTotal * 0.025 else 0.0
         val sgst = if (request.taxType == "CGST_SGST") subTotal * 0.025 else 0.0
         val igst = if (request.taxType == "IGST") subTotal * 0.05 else 0.0
@@ -73,17 +76,14 @@ class InvoiceHtmlGenerator {
 
         val halfTax = selectedTaxSlab / 2.0
 
-        val cgst = if (request.taxType == "CGST_SGST") {
-            (subTotal * (halfTax / 100.0)).roundTo2()
-        } else 0.0
+        val halfTaxLabel = halfTax.toBigDecimal().stripTrailingZeros().toPlainString()
 
-        val sgst = if (request.taxType == "CGST_SGST") {
-            (subTotal * (halfTax / 100.0)).roundTo2()
-        } else 0.0
-
-        val igst = if (request.taxType == "IGST") {
-            (subTotal * (selectedTaxSlab / 100.0)).roundTo2()
-        } else 0.0
+        val result = InvoiceTax.calculate(
+            taxableValue, request.taxSlab, request.taxType, request.isRoundOffEnabled
+        )
+        val cgst = result.cgst
+        val sgst = result.sgst
+        val igst = result.igst
 
         val taxRows = buildString {
 
@@ -94,7 +94,7 @@ class InvoiceHtmlGenerator {
                 <td style="border-right:1px solid black;border-left:1px solid black;"></td>
 
                 <td style="border-right:1px solid black;text-align:right;">
-                    <b><i>CGST @ ${halfTax.toInt()} %</i></b>
+                    <b><i>CGST @ $halfTaxLabel %</i></b>
                 </td>
 
                 <td style="border-right:1px solid black;"></td>
@@ -102,7 +102,7 @@ class InvoiceHtmlGenerator {
                 <td style="border-right:1px solid black;"></td>
 
                 <td style="text-align:left;border-right:1px solid black;">
-                    <b><i>${halfTax.toInt()} %</i></b>
+                    <b><i>$halfTaxLabel %</i></b>
                 </td>
 
                 <td style="border-right:1px solid black;">
@@ -116,7 +116,7 @@ class InvoiceHtmlGenerator {
                 <td style="border-right:1px solid black;border-left:1px solid black;"></td>
 
                 <td style="border-right:1px solid black;text-align:right;">
-                    <b><i>SGST @ ${halfTax.toInt()} %</i></b>
+                    <b><i>SGST @ $halfTaxLabel %</i></b>
                 </td>
 
                 <td style="border-right:1px solid black;"></td>
@@ -124,7 +124,7 @@ class InvoiceHtmlGenerator {
                 <td style="border-right:1px solid black;"></td>
 
                 <td style="text-align:left;border-right:1px solid black;">
-                    <b><i>${halfTax.toInt()} %</i></b>
+                    <b><i>$halfTaxLabel %</i></b>
                 </td>
 
                 <td style="border-right:1px solid black;">
@@ -160,16 +160,21 @@ class InvoiceHtmlGenerator {
             }
         }
 
+        // Charges na hon to dono khaali rehte hain aur bill pehle jaisa hi banta hai
+        val chargeRows = if (request.charges.isNotEmpty()) {
+            request.charges.joinToString("") { chargeRow(it.type, it.amount) } +
+                    chargeRow("Taxable Value", taxableValue, isTotal = true)
+        } else ""
+
+        val totalLabel = if (request.charges.isNotEmpty()) {
+            """<div style="text-align:right;"><b><i>Basic Taxable Value</i></b></div>"""
+        } else ""
+
         println("CGST NAME = ${request.taxSlab.toString()}")
 
 
-        val totalBeforeRoundOff = (subTotal + cgst + sgst + igst).roundTo2()
-        val finalTotal = if (request.isRoundOffEnabled) {
-            Math.round(totalBeforeRoundOff).toDouble()
-        } else {
-            totalBeforeRoundOff
-        }
-        val roundOffValue = finalTotal - totalBeforeRoundOff
+        val finalTotal = result.total
+        val roundOffValue = result.roundOffAmount
 
         val finalFormatted = String.format("%.2f", finalTotal)
 
@@ -225,6 +230,7 @@ class InvoiceHtmlGenerator {
             "{{weight}}" to request.weightApprox,
 
             "{{total}}" to "%.2f".format(subTotal),
+            "{{total_label}}" to totalLabel,
             "{{AMT_IN_WORDS}}" to NumberToWords.convert(finalTotal),
             "{{cgst}}" to "%.2f".format(cgst),
             "{{sgst}}" to "%.2f".format(sgst),
@@ -243,9 +249,34 @@ class InvoiceHtmlGenerator {
         // ✅ ITEMS INSERT
         html = html.replace("{{items}}", itemsHtml)
         html = html.replace("{{empty_rows}}", emptyRows)
-        html = html.replace("{{tax_rows}}", taxRows + roundOffRow)
+        html = html.replace("{{tax_rows}}", chargeRows + taxRows + roundOffRow)
 
         return html
+    }
+
+    /** Tax rows jaisi hi row; [isTotal] par amount ke upar line aati hai. */
+    private fun chargeRow(label: String, amount: Double, isTotal: Boolean = false): String {
+
+        val topBorder = if (isTotal) "border-top:1px solid black;" else ""
+
+        return """
+            <tr>
+                <td style="border-right:1px solid black;border-left:1px solid black;"></td>
+
+                <td style="border-right:1px solid black;text-align:right;">
+                    <b><i>$label</i></b>
+                </td>
+
+                <td style="border-right:1px solid black;"></td>
+                <td style="border-right:1px solid black;"></td>
+                <td style="border-right:1px solid black;"></td>
+                <td style="border-right:1px solid black;"></td>
+
+                <td style="${topBorder}border-right:1px solid black;">
+                    <b>${"%.2f".format(amount)}</b>
+                </td>
+            </tr>
+        """.trimIndent()
     }
 
     private fun String.replaceAll(map: Map<String, String>): String {
@@ -264,8 +295,5 @@ class InvoiceHtmlGenerator {
         } catch (e: Exception) {
             ""
         }
-    }
-    fun Double.roundTo2(): Double {
-        return BigDecimal(this).setScale(2, RoundingMode.HALF_UP).toDouble()
     }
 }

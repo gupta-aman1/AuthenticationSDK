@@ -186,7 +186,13 @@ private fun thumbnail(file: File): ImageBitmap? {
 }
 
 @Composable
-fun ProcessingPane(page: Int, pageCount: Int, onCancel: () -> Unit, modifier: Modifier = Modifier) {
+fun ProcessingPane(
+    page: Int,
+    pageCount: Int,
+    isChecking: Boolean,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -194,7 +200,9 @@ fun ProcessingPane(page: Int, pageCount: Int, onCancel: () -> Unit, modifier: Mo
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Reading the purchase order", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(
+            if (isChecking) "Double-checking the values" else "Reading the purchase order",
+            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         LinearProgressIndicator(progress = { (page - 0.5f) / pageCount }, modifier = Modifier.fillMaxWidth())
         Text(
             "Page $page of $pageCount",

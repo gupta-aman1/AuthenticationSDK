@@ -9,10 +9,14 @@ import com.example.jmd.features.invoice.data.mapper.InvoiceMapper.toDomain
 import com.example.jmd.features.invoice.data.mapper.InvoiceMapper.toEntity
 import com.example.jmd.features.invoice.data.mapper.InvoiceMapper.toSuggestion
 import com.example.jmd.features.invoice.data.remote.InvoiceApi
+import com.example.jmd.features.invoice.domain.repository.InvoiceNumberGenerator
 import com.example.jmd.features.invoice.domain.repository.InvoiceRepository
 import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
 import com.example.jmd.features.invoice.domain.repository.model.Invoice
+import com.example.jmd.features.invoice.domain.repository.model.InvoiceNumberSuggestion
+import com.example.jmd.features.invoice.domain.repository.model.InvoiceTax
 import com.example.jmd.features.invoice.presentation.create_bill.state.InvoiceFormState
+import com.example.jmd.utils.DateFormatter
 import com.example.jmd.utils.JsonParser
 import jakarta.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +29,22 @@ class InvoiceRepositoryImpl @Inject constructor(
     private val parser: JsonParser
 ) : InvoiceRepository {
 
+    override suspend fun suggestInvoiceNumber(): InvoiceNumberSuggestion {
+
+        val financialYearStart = DateFormatter.getCurrentFinancialYearStart()
+        val previous = dao.getLatestInvoiceNumber()
+
+        var next = InvoiceNumberGenerator.next(previous, financialYearStart)
+
+        // Latest number user ne khud chhota rakha ho to agla number pehle se
+        // kisi purane bill ka ho sakta hai
+        while (dao.countInvoicesWithNumber(next.trim()) > 0) {
+            next = InvoiceNumberGenerator.next(next, financialYearStart)
+        }
+
+        return InvoiceNumberSuggestion(previous, next)
+    }
+
     override suspend fun createInvoice(
         state: InvoiceFormState
     ): ApiResult<String> {
@@ -35,12 +55,12 @@ class InvoiceRepositoryImpl @Inject constructor(
 
                 val customer = state.customer.toEntity()
                 val consignee = state.customer.consigneeState.toEntity()
-                val taxType = resolveTaxType(customer.stateId)
+                val taxType = InvoiceTax.typeFor(customer.stateId)
 
                 val invoice = InvoiceEntity(
-                    invoiceNumber = state.order.invoiceNumber,
+                    invoiceNumber = state.order.invoiceNumber.trim(),
                     invoiceDate = state.order.invoiceDate,
-                    challanNumber = state.order.challanNumber,
+                    challanNumber = state.order.challanNumber.trim(),
                     challanDate = state.order.challanDate,
                     poNumber = state.order.poNumber,
                     poDate = state.order.poDate,
@@ -61,7 +81,8 @@ class InvoiceRepositoryImpl @Inject constructor(
                     customer,
                     consignee,
                     invoice,
-                    state.items
+                    state.items,
+                    state.charges
                 )
 
            return ApiResult.Success(id)
@@ -109,7 +130,7 @@ class InvoiceRepositoryImpl @Inject constructor(
                 selectedTax = state.selectedTax ?: 0,
                 subtotal = state.subtotal,
                 tax = state.tax,
-                taxType = resolveTaxType(customer.stateId),
+                taxType = InvoiceTax.typeFor(customer.stateId),
                 isRoundOffEnabled = state.isRoundOffEnabled,
                 roundOffAmount = state.roundOffAmount,
                 total = state.total
@@ -119,7 +140,8 @@ class InvoiceRepositoryImpl @Inject constructor(
                 customer,
                 consignee,
                 invoice,
-                state.items
+                state.items,
+                state.charges
             )
 
             ApiResult.Success(id)
@@ -131,10 +153,6 @@ class InvoiceRepositoryImpl @Inject constructor(
 
     override suspend fun getInvoiceById(invoiceId: Int): InvoiceWithFullData? {
         return dao.getInvoiceById(invoiceId)
-    }
-
-    private fun resolveTaxType(stateId: String): String {
-        return if (stateId == "09") "CGST_SGST" else "IGST"
     }
 
     override suspend fun getLatestInvoice(): InvoiceWithFullData? {

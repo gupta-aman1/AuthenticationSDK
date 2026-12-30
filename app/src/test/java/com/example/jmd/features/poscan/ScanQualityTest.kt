@@ -32,10 +32,12 @@ class ScanQualityTest {
     @Test
     fun `each problem has its own message`() {
         assertThat(firstIssue(good.copy(quad = null))).isEqualTo(ScanIssue.NO_CORNERS)
-        assertThat(firstIssue(good.copy(quad = rectangle(0f, 0.1f, 0.9f, 0.9f)))).isEqualTo(ScanIssue.OUTSIDE_FRAME)
+        assertThat(firstIssue(good.copy(quad = rectangle(0f, 0.1f, 0.5f, 0.9f)))).isEqualTo(ScanIssue.OUTSIDE_FRAME)
         assertThat(firstIssue(good.copy(quad = rectangle(0.3f, 0.3f, 0.7f, 0.7f)))).isEqualTo(ScanIssue.TOO_FAR)
         assertThat(firstIssue(good.copy(sharpness = 10.0))).isEqualTo(ScanIssue.BLURRY)
         assertThat(firstIssue(good.copy(sharpness = 10.0), steady = false)).isEqualTo(ScanIssue.MOVING)
+        assertThat(firstIssue(good.copy(quad = null, fillsFrame = true))).isEqualTo(ScanIssue.TOO_CLOSE)
+        assertThat(firstIssue(good.copy(quad = rectangle(0f, 0f, 0.95f, 0.95f)))).isEqualTo(ScanIssue.TOO_CLOSE)
         assertThat(firstIssue(good.copy(overexposedShare = 0.8, glareShare = 0.8))).isEqualTo(ScanIssue.OVEREXPOSED)
         assertThat(firstIssue(good.copy(glareShare = 0.05))).isEqualTo(ScanIssue.GLARE)
         assertThat(firstIssue(good.copy(lightEvenness = 0.3))).isEqualTo(ScanIssue.SHADOW)
@@ -46,6 +48,16 @@ class ScanQualityTest {
         val slanted = Quad(Corner(0.3f, 0.1f), Corner(0.7f, 0.1f), Corner(0.95f, 0.9f), Corner(0.05f, 0.9f))
 
         assertThat(firstIssue(good.copy(quad = slanted))).isEqualTo(ScanIssue.TILTED)
+    }
+
+    @Test
+    fun `a soft image while the camera is focusing asks the user to wait`() {
+        fun issue(sharpness: Double) = QualityRules
+            .liveIssues(good.copy(sharpness = sharpness), isSteady = true, canUseTorch = false, isFocusing = true)
+            .firstOrNull()
+
+        assertThat(issue(10.0)).isEqualTo(ScanIssue.NOT_FOCUSED)
+        assertThat(issue(400.0)).isNull()
     }
 
     @Test

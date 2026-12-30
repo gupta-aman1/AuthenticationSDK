@@ -5,6 +5,7 @@ import androidx.room.RoomDatabase
 import com.example.jmd.features.invoice.data.local.dao.InvoiceDao
 import com.example.jmd.features.invoice.data.local.entity.ConsigneeEntity
 import com.example.jmd.features.invoice.data.local.entity.CustomerEntity
+import com.example.jmd.features.invoice.data.local.entity.InvoiceChargeEntity
 import com.example.jmd.features.invoice.data.local.entity.InvoiceEntity
 import com.example.jmd.features.invoice.data.local.entity.InvoiceItemEntity
 import com.example.jmd.features.profile.data.local.dao.ProfileDao
@@ -18,9 +19,10 @@ import com.example.jmd.tdd.model.Country
         CustomerEntity::class,
         ConsigneeEntity::class,
         InvoiceItemEntity::class,
+        InvoiceChargeEntity::class,
         Country::class,
         ProfileEntity::class],
-    version = 7
+    version = 8
 )
 abstract class AppDatabase : RoomDatabase() {
 

@@ -21,6 +21,19 @@ object DateFormatter {
     }
 
 
+    /** Aaj ki date, usi "d/M/yyyy" format me jo DateField store karta hai. */
+    fun today(): String {
+        val calendar = java.util.Calendar.getInstance()
+
+        val day = calendar.get(java.util.Calendar.DAY_OF_MONTH)
+        val month = calendar.get(java.util.Calendar.MONTH) + 1
+
+        return "$day/$month/${calendar.get(java.util.Calendar.YEAR)}"
+    }
+
+    /** FY 26-27 ke liye 2026. */
+    fun getCurrentFinancialYearStart(): Int = 2000 + getCurrentFinancialYear().take(2).toInt()
+
     fun getCurrentFinancialYear(): String {
         val calendar = java.util.Calendar.getInstance()
 

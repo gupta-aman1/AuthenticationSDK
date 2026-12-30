@@ -8,6 +8,7 @@ import com.example.jmd.features.poscan.domain.Extracted
 import com.example.jmd.features.poscan.domain.PoDocument
 import com.example.jmd.features.poscan.domain.PoField
 import com.example.jmd.features.poscan.domain.PoItem
+import com.example.jmd.features.poscan.domain.PoParty
 import com.example.jmd.features.poscan.presentation.PoReview
 import com.example.jmd.features.poscan.presentation.PoReviewMapper
 import com.example.jmd.utils.DateFormatter
@@ -34,7 +35,9 @@ class PoReviewMapperTest {
         viewModel.prefillFromPo(PoReviewMapper.toPrefill(review))
         val form = viewModel.formState
 
-        assertThat(form.customer.name).isEqualTo("North Central Railway")
+        assertThat(form.customer.name).isEqualTo("AMM")
+        assertThat(form.customer.address).isEqualTo("NORTH CENTRAL RAILWAY, KANPUR")
+        assertThat(form.customer.phone).isEqualTo("05120000002")
         assertThat(form.customer.state).isEqualTo(uttarPradesh)
         assertThat(form.customer.consigneeState.Consgineename).isEqualTo("OS/MEMU/CNB")
         assertThat(form.order.poNumber).isEqualTo("53255358100368")
@@ -47,6 +50,37 @@ class PoReviewMapperTest {
         assertThat(form.total).isEqualTo(145376.0)
         assertThat(form.stateList).isNotEmpty()
         assertThat(viewModel.isEditMode).isFalse()
+    }
+
+    @Test
+    fun `a missing designation or organisation must be entered by the user`() {
+        val review = PoReviewMapper.toReview(PoDocument(), states)
+
+        assertThat(review.buyer.name.value).isEmpty()
+        assertThat(review.buyer.name.needsReview).isTrue()
+        assertThat(review.buyer.address.needsReview).isTrue()
+        assertThat(review.poNumber.needsReview).isTrue()
+        assertThat(review.fieldsToCheck).isEqualTo(2)
+        assertThat(review.blockingProblem).contains("buyer name")
+        assertThat(review.buyer.name.edit("GM").needsReview).isFalse()
+    }
+
+    @Test
+    fun `the buyer address joins organisation and city and is flagged when either is unclear`() {
+        fun read(value: String, confidence: Float = 0.9f) = Extracted(value, confidence, 1, null, value)
+        fun address(organisation: Extracted, city: Extracted?) = PoReviewMapper.toReview(
+            PoDocument(fields = mapOf(PoField.ORGANISATION to organisation), buyer = PoParty(city = city)), states
+        ).buyer.address
+
+        assertThat(address(read("Western Railway"), read("Jaipur")).value).isEqualTo("WESTERN RAILWAY, JAIPUR")
+        assertThat(address(read("Western Railway"), read("Jaipur")).needsReview).isFalse()
+        assertThat(address(read("Western Railway"), read("Jaipur", 0.5f)).needsReview).isTrue()
+        assertThat(address(read("RAIL COACH FACTORY KAPURTHALA"), read("Kapurthala")).value)
+            .isEqualTo("RAIL COACH FACTORY KAPURTHALA")
+
+        val noCity = address(read("Western Railway"), null)
+        assertThat(noCity.value).isEqualTo("WESTERN RAILWAY")
+        assertThat(noCity.needsReview).isTrue()
     }
 
     @Test

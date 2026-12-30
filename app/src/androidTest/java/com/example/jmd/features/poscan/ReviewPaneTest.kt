@@ -40,7 +40,7 @@ class ReviewPaneTest {
         var review by mutableStateOf(
             PoReviewMapper.toReview(
                 PoDocument(
-                    fields = mapOf(PoField.PO_NUMBER to read("AF/118", confidence = 0.45f)),
+                    fields = mapOf(PoField.PO_NUMBER to read("4500118", confidence = 0.45f)),
                     buyer = PoParty(name = read("Acme Fabricators")),
                     items = listOf(PoItem(description = read("Flat bar"), quantity = read("20"), rate = read("50"))),
                     warnings = listOf("This PO has 3 pages, but only 1 scanned.")
@@ -68,9 +68,9 @@ class ReviewPaneTest {
         compose.onNodeWithText("This PO has 3 pages, but only 1 scanned.").assertIsDisplayed()
         compose.onNodeWithText("Please check (45% sure)").assertIsDisplayed()
 
-        compose.onNodeWithText("AF/118").performTextReplacement("AF/119")
+        compose.onNodeWithText("4500118").performTextReplacement("PO 4500119")
         compose.onNodeWithText("Please check (45% sure)").assertDoesNotExist()
-        assertEquals("AF/119", review.poNumber.value)
+        assertEquals("4500119", review.poNumber.value)
 
         compose.onNodeWithText("Flat bar").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Fill invoice form").performClick()

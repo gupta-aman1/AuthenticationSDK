@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="ClaudeCodeEditorTabs">
-    <option name="activeSessionId" value="293c691d-6658-4a2a-9d39-2c921f950421" />
+    <option name="activeSessionId" value="a134c1f7-d7ca-4e14-8e5a-51d7ca97e3da" />
     <option name="openSessionIds">
       <list>
         <option value="f3c7c860-1963-44b2-8e22-43fe4837b2aa" />
@@ -12,12 +12,14 @@
         <option value="f28df47a-788f-49b2-9d90-48870bd0eb22" />
         <option value="aea8801f-f078-459f-9a08-61aa07b400f6" />
         <option value="293c691d-6658-4a2a-9d39-2c921f950421" />
+        <option value="a134c1f7-d7ca-4e14-8e5a-51d7ca97e3da" />
       </list>
     </option>
     <option name="sessionPaths">
       <map>
         <entry key="293c691d-6658-4a2a-9d39-2c921f950421" value="/sessions/e20d2af8-bf67-49cc-b8fb-4b89de02f9ed" />
         <entry key="70186a63-2a60-4d7f-ba21-727d3a4a0c68" value="/sessions/7c075a32-23e7-412b-b8ab-4aa905caa1c2" />
+        <entry key="a134c1f7-d7ca-4e14-8e5a-51d7ca97e3da" value="/sessions/1916752b-0507-4df6-9e5f-5d491d85c7bc" />
         <entry key="aea8801f-f078-459f-9a08-61aa07b400f6" value="/sessions/63d15fbe-04f5-43a0-9f69-dbc3489a6d50" />
         <entry key="f28df47a-788f-49b2-9d90-48870bd0eb22" value="/sessions/c4bc71e1-0d02-4e35-ada1-147571d8ab3d" />
       </map>
@@ -26,6 +28,7 @@
       <map>
         <entry key="293c691d-6658-4a2a-9d39-2c921f950421" value="PO scanner automated invoice creation" />
         <entry key="70186a63-2a60-4d7f-ba21-727d3a4a0c68" value="hey" />
+        <entry key="a134c1f7-d7ca-4e14-8e5a-51d7ca97e3da" value="Additional charges in invoice tax step" />
         <entry key="aea8801f-f078-459f-9a08-61aa07b400f6" value="tum ek kaam aur kro view invoices jo invoices ki l" />
         <entry key="f28df47a-788f-49b2-9d90-48870bd0eb22" value="tum ek dum figma disigner ki trah ek is app icon b" />
       </map>

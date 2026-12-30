@@ -2,6 +2,7 @@ package com.example.jmd.features.poscan.extraction
 
 import com.example.core.states.StateRepository
 import com.example.jmd.features.poscan.domain.Extracted
+import com.example.jmd.features.poscan.domain.FieldStatus
 import com.example.jmd.features.poscan.domain.OcrPage
 import com.example.jmd.features.poscan.domain.PoDocument
 import com.example.jmd.features.poscan.domain.PoField
@@ -13,11 +14,21 @@ class PoExtractor @Inject constructor(
     private val validator: PoValidator
 ) {
 
-    fun extract(pages: List<OcrPage>): PoDocument {
+    fun extract(pages: List<OcrPage>): PoDocument = combine(listOf(read(pages)), pages.size)
+
+    /** Settles several readings of the same pages into one document, then cross-checks it. */
+    fun combine(readings: List<PoDocument>, scannedPages: Int): PoDocument =
+        validator.validate(ReadingReconciler.combine(readings), scannedPages)
+
+    /** One reading, before any cross-checks. */
+    fun read(pages: List<OcrPage>): PoDocument {
 
         val layouts = pages.map(::PageLayout)
         val labels = LabelExtractor(layouts)
         val parties = PartyExtractor(layouts, states.getStates().map { it.stateName to it.stateCode })
+
+        val buyer = parties.buyer()
+        val words = amountsInWords(layouts)
 
         val fields = buildMap {
             RULES.forEach { rule ->
@@ -26,20 +37,60 @@ class PoExtractor @Inject constructor(
                 }
             }
             gstRate(labels)?.let { put(PoField.GST_RATE, it) }
-            putAll(signature(layouts, labels))
+            putAll(SignatureExtractor(layouts, labels).extract())
+            OrganisationExtractor(layouts).find(buyer.name)?.let { put(PoField.ORGANISATION, it) }
+            this[PoField.PO_NUMBER]?.let { put(PoField.PO_NUMBER, checkPoNumber(it, this[PoField.TENDER_NUMBER])) }
+            this[PoField.TOTAL_VALUE]?.let { put(PoField.TOTAL_VALUE, checkWords(it, words)) }
         }
 
-        return validator.validate(
-            document = PoDocument(
-                fields = fields,
-                supplier = parties.supplier(),
-                buyer = parties.buyer(),
-                consignee = parties.consignee(),
-                items = ItemExtractor(layouts, labels).extract()
-            ),
-            scannedPages = pages.size,
+        return PoDocument(
+            fields = fields,
+            supplier = parties.supplier(),
+            buyer = buyer,
+            consignee = parties.consignee(),
+            items = ItemExtractor(layouts, labels).extract().map { item ->
+                item.copy(
+                    code = item.code?.let(::checkCode),
+                    rate = item.rate?.let { checkWords(it, words) }
+                )
+            },
             printedPageCount = printedPageCount(layouts)
         )
+    }
+
+    private fun checkPoNumber(number: Extracted, tender: Extracted?) = when {
+        // Another reading of the page may still find the digits themselves.
+        number.value !in number.evidence ->
+            number.flag(FieldStatus.REVIEW, "An unclear character was read as a digit, please check")
+
+        number.value == tender?.value ->
+            number.flag(FieldStatus.REVIEW, "Same as the tender number, please check")
+
+        else -> number
+    }
+
+    private fun checkCode(code: Extracted) =
+        if (PoValues.looksMisread(code.value)) code.flag(FieldStatus.REVIEW, "A letter may be a misread digit, please check")
+        else code
+
+    /** Line of text to the amount written in words on it, which may wrap onto the next line. */
+    private fun amountsInWords(layouts: List<PageLayout>): Map<String, Double> = layouts.flatMap { layout ->
+        layout.segments.filter { it.text.contains("Rupees", ignoreCase = true) }.mapNotNull { segment ->
+            val below = layout.below(segment)?.text.orEmpty()
+            AmountInWords.parse("${segment.text} $below")?.let { segment.text to it }
+        }
+    }.toMap()
+
+    /** The words are a second printing of the same amount. They confirm or question it, never replace it. */
+    private fun checkWords(amount: Extracted, words: Map<String, Double>): Extracted {
+        val written = words[amount.evidence] ?: return amount
+        val figure = PoValues.number(amount.value) ?: return amount
+        return when {
+            figure == written -> amount.confirm()
+            // The words may leave out the paise, which proves nothing either way.
+            figure.toLong() == written.toLong() -> amount
+            else -> amount.flag(FieldStatus.REVIEW, "The amount in words is ${PoValues.plain(written)}, please check")
+        }
     }
 
     private fun gstRate(labels: LabelExtractor): Extracted? {
@@ -54,54 +105,6 @@ class PoExtractor @Inject constructor(
 
         return cgst.copy(value = PoValues.plain(cgst.value.toDouble() + sgst.value.toDouble()))
             .withConfidence(minOf(cgst.confidence, sgst.confidence))
-    }
-
-    /** Printed signature text only. It does not prove the signature is cryptographically valid. */
-    private fun signature(
-        layouts: List<PageLayout>,
-        labels: LabelExtractor
-    ): Map<PoField, Extracted> {
-
-        val signed = regex("""Digitally\s+signed\s+by\b""")
-        val end = regex("""^(?:Date|Reason|Location|for\b|\d)""")
-
-        val best = layouts.flatMap { layout ->
-            layout.segments.mapNotNull { segment ->
-
-                val label = signed.find(segment.text) ?: return@mapNotNull null
-
-                val following = generateSequence(layout.below(segment, 1.5f)) { layout.below(it, 1.5f) }
-                    .take(3)
-                    .takeWhile { !end.containsMatchIn(it.text) }
-                    .toList()
-
-                val first = segment.text.drop(label.range.last + 1).trim(' ', ':')
-                val name = (listOf(first) + following.map { it.text })
-                    .filter { it.isNotBlank() }
-                    .joinToString(" ")
-
-                val used = listOf(segment) + following
-
-                name.takeIf { it.isNotBlank() }?.let {
-                    segment.extractAll(it)
-                        .copy(evidence = used.joinToString("\n") { line -> line.text })
-                        .withConfidence(used.minOf { line -> line.extractAll().confidence })
-                }
-            }
-        }
-            // "Name, Designation" is the fuller form when the signature is printed twice.
-            .maxByOrNull { (if (',' in it.value) 1f else 0f) + it.confidence }
-
-        return buildMap {
-            best?.let {
-                put(PoField.SIGNED_BY, it.copy(value = it.value.substringBefore(',').trim()))
-                it.value.substringAfter(',', "").trim().takeIf(String::isNotBlank)?.let { role ->
-                    put(PoField.SIGNER_DESIGNATION, it.copy(value = role))
-                }
-            }
-            labels.find(regex("""^Date\b"""), regex("""\d{4}\.\d{2}\.\d{2}"""), PoValues::date)
-                ?.let { put(PoField.SIGNATURE_DATE, it) }
-        }
     }
 
     private fun printedPageCount(layouts: List<PageLayout>): Int? = layouts
@@ -132,12 +135,12 @@ class PoExtractor @Inject constructor(
         const val NOT_PERCENT = """${PoValues.MONEY}(?![\d.]*\s*%)"""
 
         val amount: (String) -> String? = { text ->
-            PoValues.number(PoValues.repairDigits(text))?.let(PoValues::plain)
+            PoValues.amount(text)?.let(PoValues::plain)
         }
 
         // New wordings are normally supported by adding a synonym here.
         val RULES = listOf(
-            Rule(PoField.PO_NUMBER, """$PO$NO|^Order$NO""", CODE),
+            Rule(PoField.PO_NUMBER, """$PO$NO|^Order$NO""", PoValues.PO_NUMBER, PoValues::poNumber),
             Rule(
                 PoField.PO_DATE,
                 """(?:$PO|^Order)\s*(?:Date|Dt)\b\.?|$PO$NO.{3,40}?\b(?:dated|date|dt)\b\.?""",

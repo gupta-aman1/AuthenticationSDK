@@ -127,7 +127,7 @@ class PartyExtractor(
         return PoParty(
             name = nameLine?.let { it.extractAll(it.text.trim(' ', ',', '.', ':')) },
             address = addressLines.takeIf { it.isNotEmpty() }?.let(::joined),
-            city = city(addressLines),
+            city = cityOfPin(body) ?: city(addressLines)?.flag(FieldStatus.REVIEW, "No PIN code beside the city, please check"),
             state = state(addressLines, gstin),
             pin = match(addressLines, PIN),
             gstin = gstin,
@@ -150,6 +150,57 @@ class PartyExtractor(
         }
     }
 
+    /**
+     * The city printed with the PIN code: on the same line ("Kanpur - 208004") or
+     * on the line above it. Null when that text is not a plain place name.
+     */
+    private fun cityOfPin(lines: List<Segment>): Extracted? {
+
+        val index = lines.indexOfFirst { PIN_LINE.containsMatchIn(it.text) }
+        if (index < 0) return null
+
+        val line = lines[index]
+        val beforePin = line.text.take(PIN_LINE.find(line.text)!!.range.first).replace(PIN_LABEL, "")
+
+        // A line may hold only the state, so the city can be one line further up.
+        return sequenceOf(line to beforePin)
+            .plus((index - 1 downTo maxOf(0, index - 2)).asSequence().map { lines[it] to lines[it].text })
+            // A remaining label ("type : MSE") means the line belongs to something else.
+            .filterNot { (_, text) -> ':' in text }
+            .firstNotNullOfOrNull { (source, text) -> lastPlace(text)?.let { source to it } }
+            ?.let { (source, place) ->
+                if (!isPlace(place)) {
+                    null
+                } else {
+                    val start = source.text.lastIndexOf(place)
+                    source.extract(start until start + place.length, place.replace(Regex("""\s+"""), " "))
+                }
+            }
+    }
+
+    private fun isPlace(text: String) = PLACE_NAME.matches(text) &&
+            !NOT_A_CITY.containsMatchIn(text) && !ORGANISATION.containsMatchIn(text) &&
+            // "Pradesh" alone is the end of a state name that was cut off.
+            states.none { it.first.endsWith(" $text", ignoreCase = true) && it.first !in CITY_STATES }
+
+    /** The last part of an address line once state and country are removed; null if nothing is left. */
+    private fun lastPlace(text: String): String? {
+
+        var parts = text.split(Regex("""[,;:()]|\.\s|\s[-–]|[-–]\s*$"""))
+            .map { it.trim(' ', '.', '-', '–').replace(PLACE_PREFIX, "") }
+            .filter { part -> part.any(Char::isLetter) }
+
+        fun isState(part: String) = part.equals("India", ignoreCase = true) ||
+                states.any { it.first.equals(part, ignoreCase = true) && it.first !in CITY_STATES }
+
+        parts = parts.dropLastWhile(::isState)
+        val last = parts.lastOrNull() ?: return null
+
+        // "Jaipur Rajasthan", without a comma
+        val state = states.firstOrNull { it.first !in CITY_STATES && last.endsWith(" ${it.first}", ignoreCase = true) }
+        return if (state == null) last else last.dropLast(state.first.length).trim()
+    }
+
     private fun city(lines: List<Segment>): Extracted? {
 
         val names = states.joinToString("|") { Regex.escape(it.first) }
@@ -158,7 +209,7 @@ class PartyExtractor(
         )
 
         val city = beforeStateOrPin.find(lines.joinToString(", ") { it.text })
-            ?.groupValues?.get(1)?.trim() ?: return null
+            ?.groupValues?.get(1)?.trim()?.takeIf(::isPlace) ?: return null
 
         return lines.firstOrNull { it.text.contains(city) }?.extractAll(city)
     }
@@ -201,7 +252,7 @@ class PartyExtractor(
             """^(?:Consignee|Ship(?:ped)?\s*To|Deliver(?:y)?\s*(?:To|At|Address))$DETAIL""",
             RegexOption.IGNORE_CASE
         )
-        private val ANY_PARTY = Regex(
+        internal val ANY_PARTY = Regex(
             "${SUPPLIER.pattern}|${BUYER.pattern}|${CONSIGNEE.pattern}", RegexOption.IGNORE_CASE
         )
 
@@ -218,6 +269,19 @@ class PartyExtractor(
         private val OFFICE = Regex("""^(?:Office\s+of|O/o)\b""", RegexOption.IGNORE_CASE)
         private val ORGANISATION = Regex(
             """\b(?:Railways?|Ltd|Limited|Pvt|LLP|Corporation|Corpn|Company|Industries|Enterprises?|Works|Authority|Board|Department|Ministry|Nigam|Municipal|University|Institute|Hospital)\b""",
+            RegexOption.IGNORE_CASE
+        )
+        private val PIN_LINE = Regex("""\b[1-9]\d{2}\s?\d{3}\b""")
+        private val PIN_LABEL = Regex("""\b(?:PIN|Postal)(?:\s*Code)?\s*[:\-.]*\s*$""", RegexOption.IGNORE_CASE)
+        private val PLACE_PREFIX = Regex("""^(?:Distt?|District|City)\b\.?\s*""", RegexOption.IGNORE_CASE)
+        private val PLACE_NAME = Regex("""[A-Za-z][A-Za-z.\- ]{1,29}""")
+
+        /** These union territories are cities as well, so they are not removed as a state. */
+        private val CITY_STATES = setOf("Delhi", "Chandigarh", "Puducherry")
+
+        /** Parts of a street address, which are not the city. */
+        private val NOT_A_CITY = Regex(
+            """\b(?:Road|Rd|Street|St|Marg|Lane|Chauraha|Chowk|Crossing|Near|Opp|Opposite|Behind|Office|Depot|Stores?|Building|Bhawan|Bhavan|Floor|Block|Sector|Phase|Colony|Estate|Area|Compound|Complex|Plot|Gate|Station|Workshop|Shed|Division|Post|Tehsil|Dy|CMM)\b""",
             RegexOption.IGNORE_CASE
         )
         private val PIN = Regex("""\b[1-9]\d{5}\b""")

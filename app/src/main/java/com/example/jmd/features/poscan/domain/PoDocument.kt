@@ -10,9 +10,13 @@ data class Extracted(
     val box: OcrBox?,
     val evidence: String,
     val status: FieldStatus = if (confidence >= REVIEW_BELOW) FieldStatus.OK else FieldStatus.REVIEW,
-    val note: String? = null
+    val note: String? = null,
+    /** The PO prints this value a second time, in words, and both agree. */
+    val isConfirmed: Boolean = false
 ) {
     fun flag(status: FieldStatus, note: String) = copy(status = status, note = note)
+
+    fun confirm() = copy(status = FieldStatus.OK, note = null, isConfirmed = true)
 
     companion object {
         const val REVIEW_BELOW = 0.80f
@@ -37,6 +41,7 @@ enum class PoField(val label: String) {
     FREIGHT("Freight Charges"),
     OTHER_CHARGES("Other Charges"),
     TOTAL_VALUE("Total Order Value"),
+    ORGANISATION("Organisation"),
     PAYMENT_TERMS("Payment Terms"),
     DELIVERY_TERMS("Delivery Terms"),
     INSPECTION_AGENCY("Inspection Agency"),
@@ -76,6 +81,8 @@ data class PoDocument(
     val buyer: PoParty = PoParty(),
     val consignee: PoParty = PoParty(),
     val items: List<PoItem> = emptyList(),
+    /** Total from a footer such as "Page 1/3". */
+    val printedPageCount: Int? = null,
     /** Document-level problems the user should read before continuing. */
     val warnings: List<String> = emptyList()
 )

@@ -40,6 +40,11 @@ fun NavGraphBuilder.invoiceNavGraph(
 
             val viewModel: InvoiceViewModel = hiltViewModel(parentEntry)
 
+            // Manual aur PO scan dono flow isi screen par aate hain
+            LaunchedEffect(Unit) {
+                viewModel.startNewInvoice()
+            }
+
             InvoiceScreen(
                 viewModel = viewModel,
                 onNavigate = { invoiceId,type ->

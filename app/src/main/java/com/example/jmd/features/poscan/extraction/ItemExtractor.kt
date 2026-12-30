@@ -144,9 +144,9 @@ class ItemExtractor(
 
         fun number(column: Column): Extracted? = cell(column)?.let { cell ->
             val text = cell.value.removeSuffix("%")
-            PoValues.number(PoValues.repairDigits(text))?.let {
+            PoValues.amount(text)?.let {
                 val number = cell.copy(value = PoValues.plain(it))
-                if (PoValues.hasLookalikes(text)) {
+                if (PoValues.isUnclear(text)) {
                     number.flag(FieldStatus.REVIEW, LabelExtractor.UNCLEAR_FIGURE)
                 } else {
                     number
@@ -185,7 +185,7 @@ class ItemExtractor(
         }
         val codes = all(CODE_LABEL, CODE_VALUE)
         val quantities = all(QTY_LABEL, QTY_VALUE)
-        val rates = all(RATE_LABEL, MONEY_VALUE, PoValues::repairDigits)
+        val rates = all(RATE_LABEL, MONEY_VALUE, { PoValues.amount(it)?.let(PoValues::plain) })
         val hsn = all(HSN_LABEL, HSN_VALUE)
 
         // With several items, matching by position is only safe when the counts agree.

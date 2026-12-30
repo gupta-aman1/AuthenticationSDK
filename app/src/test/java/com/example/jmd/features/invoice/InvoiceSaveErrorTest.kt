@@ -110,6 +110,7 @@ class InvoiceSaveErrorTest {
         ),
         customer = null,
         consignee = null,
-        items = emptyList()
+        items = emptyList(),
+        charges = emptyList()
     )
 }

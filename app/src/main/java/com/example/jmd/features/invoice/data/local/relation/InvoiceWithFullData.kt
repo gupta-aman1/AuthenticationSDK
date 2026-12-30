@@ -4,6 +4,7 @@ import androidx.room.Embedded
 import androidx.room.Relation
 import com.example.jmd.features.invoice.data.local.entity.ConsigneeEntity
 import com.example.jmd.features.invoice.data.local.entity.CustomerEntity
+import com.example.jmd.features.invoice.data.local.entity.InvoiceChargeEntity
 import com.example.jmd.features.invoice.data.local.entity.InvoiceEntity
 import com.example.jmd.features.invoice.data.local.entity.InvoiceItemEntity
 
@@ -27,5 +28,11 @@ data class InvoiceWithFullData(
         parentColumn = "id",
         entityColumn = "invoiceId"
     )
-    val items: List<InvoiceItemEntity>
+    val items: List<InvoiceItemEntity>,
+
+    @Relation(
+        parentColumn = "id",
+        entityColumn = "invoiceId"
+    )
+    val charges: List<InvoiceChargeEntity>
 )

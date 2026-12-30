@@ -20,7 +20,9 @@ import com.example.jmd.features.poscan.imaging.QualityRules
 import com.example.jmd.features.poscan.imaging.ScanFileStore
 import com.example.jmd.features.poscan.imaging.ScanIssue
 import com.example.jmd.features.poscan.ocr.MlKitOcrEngine
+import com.example.jmd.features.poscan.ocr.PageFiles
 import com.example.jmd.features.poscan.ocr.PageReader
+import com.example.jmd.features.poscan.ocr.PoReader
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -70,7 +72,7 @@ class PoScanPipelineTest {
             cells.forEach { (x, value) -> canvas.drawText(value, x, y, text) }
 
         row(110f, 90f to "ACME FABRICATORS PVT LTD")
-        row(190f, 90f to "Purchase Order No: AF/2025/118", 760f to "PO Date: 05/11/2025")
+        row(190f, 90f to "Purchase Order No: 0025000118", 760f to "PO Date: 05/11/2025")
         row(270f, 90f to "Vendor:", 760f to "Ship To:")
         row(310f, 90f to "JMD Enterprises", 760f to "Acme Plant 2")
         row(350f, 90f to "Dhankutti, Kanpur", 760f to "Pune, Maharashtra - 411001")
@@ -134,6 +136,12 @@ class PoScanPipelineTest {
         return Bitmap.createScaledBitmap(small, width, height, true)
     }
 
+    /** Movement along one direction, which leaves the other direction sharp. */
+    private fun Bitmap.shaken(): Bitmap {
+        val narrow = Bitmap.createScaledBitmap(this, width / 14, height, true)
+        return Bitmap.createScaledBitmap(narrow, width, height, true)
+    }
+
     private fun issues(bitmap: Bitmap) =
         QualityRules.liveIssues(measure(bitmap), isSteady = true, canUseTorch = true)
 
@@ -150,6 +158,54 @@ class PoScanPipelineTest {
     }
 
     @Test
+    fun aDistantPageIsFoundAndCroppedAtFullDetail() {
+
+        // Twice the size that is normally loaded, with the page in one corner.
+        val far = Bitmap.createBitmap(4800, 6400, Bitmap.Config.RGB_565)
+        Canvas(far).apply {
+            drawColor(Color.rgb(70, 60, 50))
+            drawBitmap(page(), null, android.graphics.Rect(600, 700, 2200, 2963), Paint(Paint.FILTER_BITMAP_FLAG))
+        }
+        val original = files.newFile(".jpg").also { images.save(far, it) }
+        far.recycle()
+        val processed = files.newFile("_clean.jpg")
+
+        images.process(original, processed, crop = true)
+
+        val cropped = images.load(processed)
+        assertEquals(1600f, cropped.width.toFloat(), 40f)
+        assertEquals(2263f, cropped.height.toFloat(), 40f)
+    }
+
+    @Test
+    fun aSidewaysPhotoIsCroppedToTheSamePage() {
+
+        val far = Bitmap.createBitmap(6000, 4000, Bitmap.Config.RGB_565)
+        // Stored sideways: the upright page is turned a quarter to the left.
+        val left = Bitmap.createBitmap(page(), 0, 0, 1240, 1754, Matrix().apply { postRotate(-90f) }, true)
+        Canvas(far).apply {
+            drawColor(Color.rgb(70, 60, 50))
+            drawBitmap(left, 900f, 500f, null)
+        }
+        val original = files.newFile(".jpg").also { images.save(far, it) }
+        far.recycle()
+        android.media.ExifInterface(original.path).apply {
+            setAttribute(
+                android.media.ExifInterface.TAG_ORIENTATION,
+                android.media.ExifInterface.ORIENTATION_ROTATE_90.toString()
+            )
+            saveAttributes()
+        }
+        val processed = files.newFile("_clean.jpg")
+
+        images.process(original, processed, crop = true)
+
+        val cropped = images.load(processed)
+        assertEquals(1240f, cropped.width.toFloat(), 40f)
+        assertEquals(1754f, cropped.height.toFloat(), 40f)
+    }
+
+    @Test
     fun aTableFrameIsNotMistakenForThePage() {
         assertNull(measure(page()).quad)
     }
@@ -159,6 +215,10 @@ class PoScanPipelineTest {
         assertTrue(ScanIssue.BLURRY in issues(photo().blurred()))
         assertTrue(ScanIssue.LOW_LIGHT in issues(photo().withColour(0.2f, 0f)))
         assertTrue(ScanIssue.OVEREXPOSED in issues(photo().withColour(1f, 60f)))
+
+        assertTrue(ScanIssue.BLURRY in issues(photo().shaken()))
+        assertTrue(ScanIssue.TOO_FAR in issues(photo(floatArrayOf(700f, 900f, 1200f, 900f, 1200f, 1607f, 700f, 1607f))))
+        assertTrue(ScanIssue.TOO_CLOSE in issues(photo(floatArrayOf(-200f, -200f, 2000f, -200f, 2000f, 2900f, -200f, 2900f))))
 
         val cutOff = floatArrayOf(-200f, 220f, 1530f, 260f, 1600f, 2130f, -220f, 2090f)
         assertFalse(issues(photo(cutOff)).none(ScanIssue::blocksCapture))
@@ -173,10 +233,10 @@ class PoScanPipelineTest {
 
         assertEquals(emptyList<ScanIssue>(), images.process(original, processed, crop = true))
 
-        val page = PageReader(MlKitOcrEngine(), images).read(original, processed, 1)
-        val po = PoExtractor(StateRepository(), PoValidator()).extract(listOf(page))
+        val reader = PoReader(PageReader(MlKitOcrEngine(), images), PoExtractor(StateRepository(), PoValidator()))
+        val po = reader.read(listOf(PageFiles(original, processed))) { _, _ -> }.document
 
-        assertEquals("AF/2025/118", po.fields[PoField.PO_NUMBER]?.value)
+        assertEquals("0025000118", po.fields[PoField.PO_NUMBER]?.value)
         assertEquals("5/11/2025", po.fields[PoField.PO_DATE]?.value)
         assertEquals("35411.8", po.fields[PoField.TOTAL_VALUE]?.value)
         assertEquals(listOf("100", "20"), po.items.map { it.quantity?.value })

@@ -24,7 +24,7 @@ object DatabaseModule {
             context,
             AppDatabase::class.java,
             "invoice_db"
-        ).fallbackToDestructiveMigration().build()
+        ).addMigrations(MIGRATION_7_8).fallbackToDestructiveMigration().build()
     }
 
     @Provides

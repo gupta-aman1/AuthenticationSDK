@@ -13,9 +13,10 @@ import kotlin.math.abs
 /** Cross-checks the extracted values. It flags disagreements and never changes a value. */
 class PoValidator @Inject constructor() {
 
-    fun validate(document: PoDocument, scannedPages: Int, printedPageCount: Int?): PoDocument {
+    fun validate(document: PoDocument, scannedPages: Int): PoDocument {
 
-        val warnings = mutableListOf<String>()
+        val warnings = document.warnings.toMutableList()
+        val printedPageCount = document.printedPageCount
 
         if (printedPageCount != null && printedPageCount > scannedPages) {
             warnings += "This PO has $printedPageCount pages, but only $scannedPages scanned. " +

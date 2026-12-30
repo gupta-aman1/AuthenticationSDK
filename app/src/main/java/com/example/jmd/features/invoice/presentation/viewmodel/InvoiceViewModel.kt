@@ -6,9 +6,13 @@ import androidx.compose.runtime.mutableStateOf
 
 import com.example.jmd.features.invoice.data.mapper.InvoiceMapper
 import com.example.jmd.features.invoice.domain.repository.InvoiceRepository
+import com.example.jmd.features.invoice.domain.repository.model.AdditionalCharge
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceItem
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceStep
+import com.example.jmd.features.invoice.domain.repository.model.InvoiceTax
+import com.example.jmd.features.invoice.domain.repository.model.totalAmount
 import com.example.jmd.features.invoice.presentation.create_bill.event.InvoiceFormEvent
+import com.example.jmd.features.invoice.presentation.create_bill.state.ChargeFormState
 import com.example.jmd.features.invoice.presentation.create_bill.state.CustomerFormState
 import com.example.jmd.features.invoice.presentation.create_bill.state.InvoiceFormState
 import com.example.jmd.features.invoice.presentation.create_bill.state.InvoicePrefill
@@ -29,6 +33,7 @@ import com.example.jmd.features.invoice.InvoiceHtmlGenerator
 import com.example.core.states.UiEvent
 import com.example.core.model.StateModel
 import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
+import com.example.jmd.utils.DateFormatter
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -62,6 +67,11 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
 
     val isEditMode: Boolean get() = editingInvoiceId != null
 
+    private var isNewInvoiceStarted = false
+
+    /** App ka diya hua number; user ne badla ya nahi, ye isi se pata chalta hai. */
+    private var suggestedInvoiceNumber: String? = null
+
 
     init {
 
@@ -71,7 +81,12 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
     companion object {
         private const val TAG = "InvoiceViewModel"
         private const val SAVE_ERROR_MESSAGE = "Could not save invoice"
+        private const val NUMBER_ERROR_MESSAGE = "Could not load the next invoice number"
         private const val GSTIN_SEARCH_MIN_LENGTH = 2
+
+        /** Rupees, zyada se zyada 2 decimal ke saath. */
+        private val CHARGE_AMOUNT = Regex("""\d{1,9}(\.\d{1,2})?""")
+
         private const val GSTIN_SEARCH_DEBOUNCE_MS = 300L
     }
 
@@ -175,6 +190,7 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
     fun onCustomerStateSelected(value: StateModel) {
         updateCustomer { it.copy(state = value) }
         syncConsigneeIfSameAsBuyer()
+        calculateFinalAmount() // CGST/SGST ya IGST state se tay hota hai
     }
 
     private fun syncConsigneeIfSameAsBuyer() {
@@ -238,6 +254,7 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
         }
 
         syncConsigneeIfSameAsBuyer()
+        calculateFinalAmount()
     }
 
     /** Saved stateId ko current dropdown list ke StateModel se match karo. */
@@ -279,9 +296,99 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
             editingInvoiceId = invoiceId
 
             formState = InvoiceMapper.toFormState(data, formState.stateList)
+            calculateFinalAmount()
         }
     }
 
+
+    /**
+     * Naye bill ka number, challan aur dates bharta hai — manual aur PO scan
+     * dono ke liye yahi ek jagah hai. Ek session me ek hi baar chalta hai,
+     * isliye steps me aage-peeche jaane par number nahi badalta. Edit flow
+     * ise call nahi karta.
+     */
+    fun startNewInvoice() {
+
+        if (isNewInvoiceStarted || isEditMode) return
+        isNewInvoiceStarted = true
+
+        val today = DateFormatter.today()
+
+        updateOrder {
+            it.copy(
+                invoiceDate = it.invoiceDate.ifBlank { today },
+                challanDate = it.challanDate.ifBlank { today }
+            )
+        }
+
+        launchSafe(
+            onError = { message ->
+                Log.e(TAG, "Invoice number suggestion failed: $message")
+                viewModelScope.launch { _event.emit(UiEvent.ShowError(NUMBER_ERROR_MESSAGE)) }
+            }
+        ) {
+            suggestInvoiceNumber(replaceCurrent = false)
+        }
+    }
+
+    private suspend fun suggestInvoiceNumber(replaceCurrent: Boolean) {
+
+        val suggestion = repository.suggestInvoiceNumber()
+
+        updateOrder { it.copy(previousInvoiceNumber = suggestion.previous.orEmpty()) }
+
+        // Load hone se pehle user ne number type kar diya ho to wahi rahega
+        if (!replaceCurrent && formState.order.invoiceNumber.isNotBlank()) return
+
+        suggestedInvoiceNumber = suggestion.next
+        updateOrder { it.withInvoiceNumber(suggestion.next) }
+    }
+
+    /** Challan number tab tak saath badalta hai jab tak user use khud na badle. */
+    private fun OrderFormState.withInvoiceNumber(value: String) = copy(
+        invoiceNumber = value,
+        invoiceNumberError = null,
+        challanNumber = if (challanFollowsInvoice) value else challanNumber,
+        challanNumberError = if (challanFollowsInvoice) null else challanNumberError
+    )
+
+    private fun validateOrder(): Boolean {
+
+        updateOrder {
+            it.copy(
+                invoiceNumberError =
+                    if (it.invoiceNumber.isBlank()) "Invoice number required" else null,
+                challanNumberError =
+                    if (it.challanNumber.isBlank()) "Challan number required" else null
+            )
+        }
+
+        return formState.order.invoiceNumberError == null &&
+                formState.order.challanNumberError == null
+    }
+
+    /**
+     * Kuch save nahi hua. App ka diya number tha to naya number bhar dete
+     * hain; user ka apna number (ya edit) ho to use badalna user ka kaam hai.
+     * Dono me user number dekh kar khud dobara save karta hai.
+     */
+    private suspend fun onDuplicateInvoiceNumber() {
+
+        val taken = formState.order.invoiceNumber
+
+        val message = if (!isEditMode && taken == suggestedInvoiceNumber) {
+            suggestInvoiceNumber(replaceCurrent = true)
+            "$taken is already used. New number: ${formState.order.invoiceNumber}. " +
+                    "Please check and save again"
+        } else {
+            updateOrder { it.copy(invoiceNumberError = "This invoice number is already used") }
+            "Invoice number $taken is already used"
+        }
+
+        formState = formState.copy(step = InvoiceStep.ORDER_DETAILS)
+
+        _event.emit(UiEvent.ShowError(message))
+    }
 
     /**
      * PO scan review ke baad form bharta hai. Kuch save nahi hota — user
@@ -296,7 +403,14 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
         formState = InvoiceFormState(
             stateList = formState.stateList,
             customer = prefill.customer,
-            order = prefill.order,
+            // PO sirf apni fields bharta hai. Dobara scan par bhi isi bill ka
+            // number, challan aur dates wahi rehte hain.
+            order = formState.order.copy(
+                poNumber = prefill.order.poNumber,
+                poDate = prefill.order.poDate,
+                transportation = prefill.order.transportation,
+                weightApprox = prefill.order.weightApprox
+            ),
             items = prefill.items,
             selectedTax = prefill.taxRate
         )
@@ -344,6 +458,92 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
     }
 
 
+    private fun updateChargeForm(update: (ChargeFormState) -> ChargeFormState) {
+
+        formState = formState.copy(chargeForm = update(formState.chargeForm))
+    }
+
+    fun onChargeTypeSelected(type: String) {
+        updateChargeForm { it.copy(type = type, typeError = null) }
+    }
+
+    fun onChargeAmountChange(value: String) {
+        updateChargeForm { it.copy(amount = value, amountError = null) }
+    }
+
+    /** Naya charge jodta hai, ya edit ho rahe charge ko update karta hai. */
+    fun saveCharge() {
+
+        val form = formState.chargeForm
+        val amount = form.amount.trim()
+
+        val typeError = if (form.type == null) "Select charge type" else null
+
+        val amountError = when {
+            amount.isEmpty() -> "Enter charge amount"
+            (amount.toDoubleOrNull() ?: 1.0) <= 0.0 -> "Amount must be more than 0"
+            !CHARGE_AMOUNT.matches(amount) -> "Enter a valid amount, like 1000 or 1000.50"
+            else -> null
+        }
+
+        if (form.type == null || amountError != null) {
+
+            updateChargeForm { it.copy(typeError = typeError, amountError = amountError) }
+
+            viewModelScope.launch {
+                _event.emit(UiEvent.ShowError(listOfNotNull(typeError, amountError).first()))
+            }
+            return
+        }
+
+        val charge = AdditionalCharge(form.type, amount.toDouble())
+        val index = form.editingIndex
+
+        formState = formState.copy(
+            charges = if (index == null) {
+                formState.charges + charge
+            } else {
+                formState.charges.toMutableList().apply { set(index, charge) }
+            },
+            chargeForm = ChargeFormState()
+        )
+        calculateFinalAmount()
+    }
+
+    fun editCharge(index: Int) {
+
+        val charge = formState.charges.getOrNull(index) ?: return
+
+        updateChargeForm {
+            ChargeFormState(
+                type = charge.type,
+                amount = charge.amount.toBigDecimal().stripTrailingZeros().toPlainString(),
+                editingIndex = index
+            )
+        }
+    }
+
+    fun cancelChargeEdit() {
+        updateChargeForm { ChargeFormState() }
+    }
+
+    fun removeChargeAt(index: Int) {
+
+        if (index !in formState.charges.indices) return
+
+        formState = formState.copy(
+            charges = formState.charges.toMutableList().apply { removeAt(index) },
+            // list shift ho jaati hai, isliye edit mode reset
+            chargeForm = if (formState.chargeForm.isEditing) {
+                ChargeFormState()
+            } else {
+                formState.chargeForm
+            }
+        )
+        calculateFinalAmount()
+    }
+
+
     fun onNextClick() {
 
         when (formState.step) {
@@ -361,7 +561,7 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
             }
 
             InvoiceStep.ORDER_DETAILS -> {
-                nextStep()
+                if (validateOrder()) nextStep()
             }
 
             InvoiceStep.ITEMS -> {
@@ -373,6 +573,23 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
                 if (formState.selectedTax == null) {
                     viewModelScope.launch {
                         _event.emit(UiEvent.ShowError("Please select a Tax Slab"))
+                    }
+                    return
+                }
+
+                // Likha hua charge chupchaap bill se chhoot na jaye
+                if (formState.chargeForm.isPending) {
+
+                    val message = if (formState.chargeForm.isEditing) {
+                        "Tap Update to save this change, or Cancel"
+                    } else {
+                        "Tap Add Charge to include this amount, or clear it"
+                    }
+
+                    updateChargeForm { it.copy(amountError = message) }
+
+                    viewModelScope.launch {
+                        _event.emit(UiEvent.ShowError(message))
                     }
                     return
                 }
@@ -416,24 +633,19 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
             it.qty * it.price
         }
 
-        val taxPercent = formState.selectedTax ?: 0
-
-        val taxAmount = subtotal * taxPercent / 100
-
-        var total = subtotal + taxAmount
-        var roundOffAmount = 0.0
-
-        if (formState.isRoundOffEnabled) {
-            val roundedTotal = Math.round(total).toDouble()
-            roundOffAmount = roundedTotal - total
-            total = roundedTotal
-        }
+        // GST items + additional charges dono par lagta hai
+        val result = InvoiceTax.calculate(
+            taxableValue = subtotal + formState.charges.totalAmount(),
+            taxSlab = formState.selectedTax ?: 0,
+            taxType = InvoiceTax.typeFor(formState.customer.state?.stateCode ?: ""),
+            isRoundOffEnabled = formState.isRoundOffEnabled
+        )
 
         formState = formState.copy(
             subtotal = subtotal,
-            tax = taxAmount,
-            roundOffAmount = roundOffAmount,
-            total = total
+            tax = result.tax,
+            roundOffAmount = result.roundOffAmount,
+            total = result.total
         )
     }
 
@@ -584,6 +796,12 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
                     // Asli reason log me, user ko simple message
                     Log.e(TAG, "Invoice save failed: ${result.message}")
 
+                    if (result.message == InvoiceRepository.DUPLICATE_INVOICE_NUMBER) {
+                        onDuplicateInvoiceNumber()
+                        _Uistate.value = UiState(isLoading = false)
+                        return@launchSafe
+                    }
+
                     _Uistate.value = UiState(isLoading = false)
 
                     _event.emit(
@@ -692,29 +910,24 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
     fun onEvent(event: InvoiceFormEvent) {
         when (event) {
 
-            // Invoice change hote hi challan hamesha uski value le leta hai.
-            // Challan ko user baad me edit kar sakta hai, par agli baar
-            // invoice badla to wo edit overwrite ho jayega.
             is InvoiceFormEvent.InvoiceNumberChanged -> {
-                updateOrder {
-                    it.copy(
-                        invoiceNumber = event.value,
-                        challanNumber = event.value
-                    )
-                }
+                updateOrder { it.withInvoiceNumber(event.value) }
             }
 
             is InvoiceFormEvent.InvoiceDateChanged -> {
-                updateOrder {
-                    it.copy(
-                        invoiceDate = event.value,
-                        challanDate = event.value
-                    )
-                }
+                updateOrder { it.copy(invoiceDate = event.value) }
             }
 
             is InvoiceFormEvent.ChallanNumberChanged -> {
-                updateOrder { it.copy(challanNumber = event.value) }
+                updateOrder {
+                    it.copy(
+                        challanNumber = event.value,
+                        challanNumberError = null,
+                        // Khaali ya wapas same kar diya to phir se invoice ke saath chalega
+                        challanFollowsInvoice =
+                            event.value.isBlank() || event.value == it.invoiceNumber
+                    )
+                }
             }
 
             is InvoiceFormEvent.ChallanDateChanged -> {

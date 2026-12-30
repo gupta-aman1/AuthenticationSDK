@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Naya charge type jodne ke liye bas yahan ek item add karein. Bill ke saath naam hi save hota hai. -->
+    <string-array name="additional_charge_types">
+        <item>FREIGHT</item>
+        <item>PACKAGING</item>
+        <item>INSURANCE</item>
+        <item>HANDLING</item>
+        <item>TRANSPORTATION</item>
+        <item>LOADING / UNLOADING</item>
+        <item>OTHER</item>
+    </string-array>
+</resources>

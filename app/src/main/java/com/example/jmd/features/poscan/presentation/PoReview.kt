@@ -13,18 +13,27 @@ import com.example.jmd.features.poscan.domain.PoDocument
 import com.example.jmd.features.poscan.domain.PoField
 import com.example.jmd.features.poscan.domain.PoItem
 import com.example.jmd.features.poscan.domain.PoParty
+import java.util.Locale
 
 /** An editable value that remembers what was read from the PO. */
-data class ReviewField(val value: String = "", val source: Extracted? = null) {
+data class ReviewField(
+    val value: String = "",
+    val source: Extracted? = null,
+    /** Shown while the field is empty, for values the user must then enter. */
+    val missingNote: String? = null
+) {
 
     val isEdited get() = value != source?.value.orEmpty()
 
-    val needsReview get() = source != null && !isEdited && source.status != FieldStatus.OK
+    val needsReview
+        get() = if (source == null) missingNote != null && value.isBlank()
+        else !isEdited && source.status != FieldStatus.OK
 
     fun edit(value: String) = copy(value = value)
 
     companion object {
-        fun of(source: Extracted?) = ReviewField(source?.value.orEmpty(), source)
+        fun of(source: Extracted?, missingNote: String? = null) =
+            ReviewField(source?.value.orEmpty(), source, missingNote)
     }
 }
 
@@ -111,13 +120,18 @@ object PoReviewMapper {
         }
 
         return PoReview(
-            poNumber = ReviewField.of(document.fields[PoField.PO_NUMBER]),
+            poNumber = ReviewField.of(
+                document.fields[PoField.PO_NUMBER],
+                missingNote = "PO number could not be read clearly, please enter it"
+            ),
             poDate = ReviewField.of(document.fields[PoField.PO_DATE]),
-            buyer = party(document.buyer, states),
+            buyer = buyer(document, states),
             consignee = party(document.consignee, states),
             items = document.items.mapIndexed(::item),
             taxRate = slab,
-            otherFields = document.fields - setOf(PoField.PO_NUMBER, PoField.PO_DATE),
+            otherFields = document.fields - setOf(
+                PoField.PO_NUMBER, PoField.PO_DATE, PoField.SIGNER_DESIGNATION, PoField.ORGANISATION
+            ),
             warnings = document.warnings + listOfNotNull(taxWarning)
         )
     }
@@ -137,7 +151,7 @@ object PoReviewMapper {
                 Consigneestate = review.consignee.state
             )
         ),
-        // Invoice number and date are the seller's own, so they are left for the user.
+        // Invoice number, challan and dates are the seller's own: InvoiceViewModel.startNewInvoice fills them.
         order = OrderFormState(
             poNumber = review.poNumber.value.trim(),
             poDate = review.poDate.value
@@ -153,6 +167,43 @@ object PoReviewMapper {
         },
         taxRate = review.taxRate
     )
+
+    /**
+     * The bill is made out to the officer who signed the PO: the name is the
+     * signer's designation, and the address is the organisation in the heading
+     * with the city from the "From" section.
+     */
+    private fun buyer(document: PoDocument, states: List<StateModel>) = party(document.buyer, states).copy(
+        name = ReviewField.of(
+            document.fields[PoField.SIGNER_DESIGNATION],
+            missingNote = "Signature designation not found, please enter it"
+        ),
+        address = ReviewField.of(
+            buyerAddress(document.fields[PoField.ORGANISATION], document.buyer.city),
+            missingNote = "Organisation name not found in the PO heading, please enter it"
+        )
+    )
+
+    /** "ORGANISATION, CITY". Without a readable city, the user is asked to add it. */
+    private fun buyerAddress(organisation: Extracted?, city: Extracted?): Extracted? {
+
+        val name = organisation?.run { copy(value = value.trim().uppercase(Locale.ENGLISH)) } ?: return null
+
+        if (city == null) {
+            return name.flag(FieldStatus.REVIEW, "City not found above the PIN code, please add it")
+        }
+
+        val place = city.value.uppercase(Locale.ENGLISH)
+
+        return name.copy(
+            // Some names already end with their city.
+            value = if (name.value.endsWith(place)) name.value else "${name.value}, $place",
+            confidence = minOf(name.confidence, city.confidence),
+            status = maxOf(name.status, city.status),
+            note = name.note ?: city.note,
+            evidence = "${name.evidence}\n${city.evidence}"
+        )
+    }
 
     private fun party(party: PoParty, states: List<StateModel>) = ReviewParty(
         name = ReviewField.of(party.name),

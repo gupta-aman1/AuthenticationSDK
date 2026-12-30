@@ -4,9 +4,11 @@ import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.toUpperCase
 import com.example.jmd.features.invoice.data.local.entity.ConsigneeEntity
 import com.example.jmd.features.invoice.data.local.entity.CustomerEntity
+import com.example.jmd.features.invoice.data.local.entity.InvoiceChargeEntity
 import com.example.jmd.features.invoice.data.local.entity.InvoiceEntity
 import com.example.jmd.features.invoice.data.local.entity.InvoiceItemEntity
 import com.example.jmd.features.invoice.data.local.relation.InvoiceWithFullData
+import com.example.jmd.features.invoice.domain.repository.model.AdditionalCharge
 import com.example.jmd.features.invoice.domain.repository.model.Consignee
 import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
 import com.example.jmd.features.invoice.domain.repository.model.Invoice
@@ -73,7 +75,8 @@ object InvoiceMapper {
             taxSlab = 18,
             isRoundOffEnabled = state.isRoundOffEnabled,
             roundOffAmount = state.roundOffAmount,
-            invoiceTotal = state.total
+            invoiceTotal = state.total,
+            charges = state.charges
         )
     }
 
@@ -129,6 +132,7 @@ object InvoiceMapper {
             isRoundOffEnabled = state.invoice.isRoundOffEnabled,
             roundOffAmount = state.invoice.roundOffAmount,
             invoiceTotal = state.invoice.total,
+            charges = state.charges.map { it.toDomain() }
         )
     }
 
@@ -183,10 +187,12 @@ object InvoiceMapper {
                 poNumber = data.invoice.poNumber,
                 poDate = data.invoice.poDate,
                 transportation = data.invoice.transportation,
-                weightApprox = data.invoice.weightApprox
+                weightApprox = data.invoice.weightApprox,
+                challanFollowsInvoice = data.invoice.challanNumber == data.invoice.invoiceNumber
             ),
             stateList = stateList,
             items = data.items.map { it.toDomain() },
+            charges = data.charges.map { it.toDomain() },
             selectedTax = data.invoice.selectedTax,
             subtotal = data.invoice.subtotal,
             tax = data.invoice.tax,
@@ -262,6 +268,15 @@ object InvoiceMapper {
         price = price,
         unit = unit,
         hsn = hsn
+    )
+
+
+    fun InvoiceChargeEntity.toDomain() = AdditionalCharge(type = type, amount = amount)
+
+    fun AdditionalCharge.toEntity(invoiceId: Int) = InvoiceChargeEntity(
+        invoiceId = invoiceId,
+        type = type,
+        amount = amount
     )
 
 

@@ -33,6 +33,10 @@ class LiveFrameAnalyzer(private val onFrame: (LiveFrame) -> Unit) : ImageAnalysi
     @Volatile
     var canUseTorch = false
 
+    /** Reported by the camera while it searches for focus. */
+    @Volatile
+    var isFocusing = false
+
     private val detector = DocumentDetector()
     private val stability = StabilityTracker()
     private val guidance = GuidanceThrottle()
@@ -50,13 +54,15 @@ class LiveFrameAnalyzer(private val onFrame: (LiveFrame) -> Unit) : ImageAnalysi
                 val metrics = detector.analyse(gray)
                 stability.add(metrics.quad)
 
-                val issues = QualityRules.liveIssues(metrics, stability.isSteady, canUseTorch)
+                val issues = QualityRules.liveIssues(metrics, stability.isSteady, canUseTorch, isFocusing)
                 val acceptable = metrics.quad != null && issues.none(ScanIssue::blocksCapture)
 
                 onFrame(
                     LiveFrame(
                         quad = metrics.quad,
-                        guidance = guidance.update(issues.firstOrNull(), now),
+                        // The message lags a little behind, and must not ask for a torch that is already on.
+                        guidance = guidance.update(issues.firstOrNull(), now)
+                            .let { if (it == ScanIssue.LOW_LIGHT && !canUseTorch) ScanIssue.TOO_DARK else it },
                         isAcceptable = acceptable,
                         isReadyToCapture = acceptable && stability.isReady,
                         aspectRatio = gray.cols() / gray.rows().toFloat()

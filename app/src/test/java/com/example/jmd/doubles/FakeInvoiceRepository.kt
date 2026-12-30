@@ -5,6 +5,7 @@ import com.example.jmd.features.invoice.data.local.relation.InvoiceWithFullData
 import com.example.jmd.features.invoice.domain.repository.InvoiceRepository
 import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
 import com.example.jmd.features.invoice.domain.repository.model.Invoice
+import com.example.jmd.features.invoice.domain.repository.model.InvoiceNumberSuggestion
 import com.example.jmd.features.invoice.presentation.create_bill.state.InvoiceFormState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -12,6 +13,9 @@ import kotlinx.coroutines.flow.flowOf
 class FakeInvoiceRepository(
     private val suggestions: List<CustomerSuggestion> = emptyList()
 ) : InvoiceRepository {
+
+    override suspend fun suggestInvoiceNumber() =
+        InvoiceNumberSuggestion(previous = null, next = "INV-001")
 
     override suspend fun createInvoice(state: InvoiceFormState): ApiResult<String> =
         ApiResult.Success("1")

@@ -28,6 +28,7 @@ data class InvoiceRequest(
     val isRoundOffEnabled: Boolean = false,
     val roundOffAmount: Double = 0.0,
     val invoiceTotal: Double,
+    val charges: List<AdditionalCharge> = emptyList(),
 )
 
 @Serializable

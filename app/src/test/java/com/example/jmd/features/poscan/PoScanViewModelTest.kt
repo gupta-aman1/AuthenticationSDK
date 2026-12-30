@@ -4,12 +4,15 @@ import android.net.Uri
 import com.example.core.states.StateRepository
 import com.example.jmd.MainDispatcherRule
 import com.example.jmd.features.invoice.domain.repository.InvoiceRepository
+import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
 import com.example.jmd.features.poscan.domain.OcrPage
 import com.example.jmd.features.poscan.imaging.ImportException
 import com.example.jmd.features.poscan.imaging.PageImageProcessor
 import com.example.jmd.features.poscan.imaging.ScanFileStore
 import com.example.jmd.features.poscan.imaging.ScanIssue
 import com.example.jmd.features.poscan.ocr.PageReader
+import com.example.jmd.features.poscan.ocr.PoReader
+import com.example.jmd.features.poscan.ocr.Reading
 import com.example.jmd.features.poscan.presentation.PoScanState
 import com.example.jmd.features.poscan.presentation.PoScanViewModel
 import com.example.jmd.features.poscan.presentation.ScanStage
@@ -54,10 +57,10 @@ class PoScanViewModelTest {
     fun setUp() {
         every { files.newFile(any()) } answers { folder.newFile() }
         every { images.process(any(), any(), any()) } returns emptyList()
-        coEvery { reader.read(any(), any(), any()) } returns OcrFixtures.railwayPage()
+        coEvery { reader.read(any(), any(), any(), any()) } returns OcrFixtures.railwayPage()
         coEvery { invoices.searchCustomersByName(any()) } returns emptyList()
         coEvery { invoices.getInvoiceNumbersByPo(any()) } returns emptyList()
-        viewModel = PoScanViewModel(files, images, reader, OcrFixtures.extractor, invoices, StateRepository())
+        viewModel = PoScanViewModel(files, images, PoReader(reader, OcrFixtures.extractor), invoices, StateRepository())
     }
 
     private suspend fun waitFor(condition: (PoScanState) -> Boolean) =
@@ -82,19 +85,19 @@ class PoScanViewModelTest {
     @Test
     fun `repeated taps read the PO only once`() = runBlocking<Unit> {
         val result = CompletableDeferred<OcrPage>()
-        coEvery { reader.read(any(), any(), any()) } coAnswers { result.await() }
+        coEvery { reader.read(any(), any(), any(), any()) } coAnswers { result.await() }
         capturePage()
 
         repeat(3) { viewModel.process() }
         result.complete(OcrFixtures.railwayPage())
         waitFor { it.stage == ScanStage.REVIEW }
 
-        coVerify(exactly = 1) { reader.read(any(), any(), any()) }
+        coVerify(exactly = 1) { reader.read(any(), any(), any(), Reading.CLEANED) }
     }
 
     @Test
     fun `cancelling returns to the pages and allows another try`() = runBlocking<Unit> {
-        coEvery { reader.read(any(), any(), any()) } coAnswers { CompletableDeferred<OcrPage>().await() }
+        coEvery { reader.read(any(), any(), any(), any()) } coAnswers { CompletableDeferred<OcrPage>().await() }
         capturePage()
         viewModel.process()
         viewModel.cancelProcessing()
@@ -105,7 +108,7 @@ class PoScanViewModelTest {
 
     @Test
     fun `an OCR failure keeps the pages and explains what happened`() = runBlocking<Unit> {
-        coEvery { reader.read(any(), any(), any()) } throws IOException("engine unavailable")
+        coEvery { reader.read(any(), any(), any(), any()) } throws IOException("engine unavailable")
         capturePage()
         viewModel.process()
 
@@ -115,7 +118,7 @@ class PoScanViewModelTest {
 
     @Test
     fun `a page without text asks for a new photo`() = runBlocking<Unit> {
-        coEvery { reader.read(any(), any(), any()) } returns OcrPage(1, emptyList())
+        coEvery { reader.read(any(), any(), any(), any()) } returns OcrPage(1, emptyList())
         capturePage()
         viewModel.process()
 
@@ -150,8 +153,36 @@ class PoScanViewModelTest {
         viewModel.process()
         waitFor { it.stage == ScanStage.REVIEW }
 
-        coVerify(exactly = 1) { reader.read(any(), any(), 1) }
-        coVerify(exactly = 1) { reader.read(any(), any(), 3) }
+        coVerify(exactly = 1) { reader.read(any(), any(), 1, Reading.CLEANED) }
+        coVerify(exactly = 1) { reader.read(any(), any(), 3, Reading.CLEANED) }
+    }
+
+    @Test
+    fun `a page that is hard to read asks for a new photo on the review screen`() = runBlocking<Unit> {
+        val faint = OcrFixtures.railwayPage().let { page ->
+            page.copy(lines = page.lines.map { line -> line.map { it.copy(confidence = 0.4f) } })
+        }
+        coEvery { reader.read(any(), any(), any(), any()) } returns faint
+        capturePage()
+        viewModel.process()
+
+        val review = waitFor { it.stage == ScanStage.REVIEW }.review!!
+        assertThat(review.warnings.first()).contains("Page 1 is hard to read")
+        assertThat(review.buyer.name.needsReview).isTrue()
+    }
+
+    @Test
+    fun `only customers of the same organisation are suggested`() = runBlocking<Unit> {
+        fun customer(name: String, address: String) = CustomerSuggestion(1, name, "", address, "", "09", "Uttar Pradesh")
+        val same = customer("AMM", "North Central Railway, Kanpur")
+        val older = customer("North Central Railway", "Kanpur")
+        coEvery { invoices.searchCustomersByName("AMM") } returns listOf(same, customer("AMM", "Western Railway"))
+        coEvery { invoices.searchCustomersByName("NORTH CENTRAL RAILWAY") } returns listOf(older)
+        capturePage()
+        viewModel.process()
+
+        val review = waitFor { it.stage == ScanStage.REVIEW }.review!!
+        assertThat(review.customerMatches).containsExactly(same, older).inOrder()
     }
 
     @Test

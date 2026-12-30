@@ -8,5 +8,15 @@ data class OrderFormState(
     val poNumber: String = "",
     val poDate: String = "",
     val transportation: String = "",
-    val weightApprox: String = ""
+    val weightApprox: String = "",
+
+    // Naye bill me hi set hota hai: null = edit/loading, "" = abhi koi bill saved nahi
+    val previousInvoiceNumber: String? = null,
+
+    // false jab user challan number khud badal de, taaki wo overwrite na ho
+    val challanFollowsInvoice: Boolean = true,
+
+    // validation fields
+    val invoiceNumberError: String? = null,
+    val challanNumberError: String? = null
 )

@@ -2,7 +2,10 @@ package com.example.jmd.features.poscan.imaging
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BitmapRegionDecoder
 import android.graphics.Matrix
+import android.graphics.Rect
+import android.graphics.RectF
 import android.media.ExifInterface
 import jakarta.inject.Inject
 import org.opencv.android.OpenCVLoader
@@ -41,9 +44,14 @@ class PageImageProcessor @Inject constructor() {
         colour.release()
 
         val metrics = detector.analyse(gray)
-        val issues = QualityRules.pageIssues(metrics, max(gray.cols(), gray.rows()))
 
-        val page = if (crop && metrics.quad != null) straighten(gray, metrics.quad) else gray
+        val page = if (crop && metrics.quad != null) {
+            closeUp(original, metrics.quad, gray) ?: straighten(gray, metrics.quad)
+        } else {
+            gray
+        }
+        // Judged after cropping: a distant page has few pixels however large the photo is.
+        val issues = QualityRules.pageIssues(metrics, max(page.cols(), page.rows()))
         evenOutLight(page)
 
         val result = Bitmap.createBitmap(page.cols(), page.rows(), Bitmap.Config.ARGB_8888)
@@ -57,17 +65,34 @@ class PageImageProcessor @Inject constructor() {
         return issues
     }
 
-    /** High-contrast version, tried only when normal recognition does poorly. */
-    fun blackAndWhite(source: Bitmap): Bitmap {
+    /** Enlarged where the print is small, then sharpened. Only a second opinion; never shown or stored. */
+    fun sharpened(file: File): Bitmap = treated(file) { image ->
+
+        val scale = ENLARGED_SIDE / max(image.cols(), image.rows())
+        if (scale > 1) Imgproc.resize(image, image, Size(), scale, scale, Imgproc.INTER_CUBIC)
+
+        val soft = Mat()
+        Imgproc.GaussianBlur(image, soft, Size(0.0, 0.0), 3.0)
+        Core.addWeighted(image, 2.0, soft, -1.0, 0.0, image)
+        soft.release()
+    }
+
+    /** Averaging neighbouring pixels cancels the grain of low-light photos. */
+    fun smoothed(file: File): Bitmap = treated(file) { image ->
+        val scale = SMOOTHED_SIDE / max(image.cols(), image.rows())
+        if (scale < 1) Imgproc.resize(image, image, Size(), scale, scale, Imgproc.INTER_AREA)
+    }
+
+    private fun treated(file: File, treat: (Mat) -> Unit): Bitmap {
 
         loadOpenCv()
 
+        val source = load(file)
         val image = Mat()
         Utils.bitmapToMat(source, image)
+        source.recycle()
         Imgproc.cvtColor(image, image, Imgproc.COLOR_RGBA2GRAY)
-        Imgproc.adaptiveThreshold(
-            image, image, 255.0, Imgproc.ADAPTIVE_THRESH_GAUSSIAN_C, Imgproc.THRESH_BINARY, 41, 15.0
-        )
+        treat(image)
 
         val result = Bitmap.createBitmap(image.cols(), image.rows(), Bitmap.Config.ARGB_8888)
         Utils.matToBitmap(image, result)
@@ -132,14 +157,90 @@ class PageImageProcessor @Inject constructor() {
         0f // PNG and others without EXIF
     }
 
+    /**
+     * The page cut from the full-resolution photo. [loaded] was scaled down to
+     * save memory, which costs a distant page the detail it needs. Null when
+     * the photo has nothing more to give.
+     */
+    private fun closeUp(original: File, quad: Quad, loaded: Mat): Mat? {
+
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(original.path, bounds)
+        val width = bounds.outWidth
+        val height = bounds.outHeight
+        val fullSide = max(width, height)
+        val loadedSide = max(loaded.cols(), loaded.rows())
+        val loadedPageSide = max(
+            (quad.corners.maxOf { it.x } - quad.corners.minOf { it.x }) * loaded.cols(),
+            (quad.corners.maxOf { it.y } - quad.corners.minOf { it.y }) * loaded.rows()
+        )
+        // A near page already has all the detail it needs, and scaling has averaged out its grain.
+        if (loadedPageSide >= ENOUGH_DETAIL_SIDE) return null
+
+        // The page with a small margin, as fractions of the upright photo
+        val left = (quad.corners.minOf { it.x } - CLOSE_UP_MARGIN).coerceAtLeast(0f)
+        val top = (quad.corners.minOf { it.y } - CLOSE_UP_MARGIN).coerceAtLeast(0f)
+        val right = (quad.corners.maxOf { it.x } + CLOSE_UP_MARGIN).coerceAtMost(1f)
+        val bottom = (quad.corners.maxOf { it.y } + CLOSE_UP_MARGIN).coerceAtMost(1f)
+
+        var sample = 1
+        while (fullSide * max(right - left, bottom - top) / sample > MAX_CLOSE_UP_SIDE) sample *= 2
+        if (fullSide / sample < loadedSide * 1.1) return null
+
+        // The file may be stored sideways, so the area is turned back to match it.
+        val degrees = exifRotation(original)
+        val area = when (degrees) {
+            90f -> RectF(top, 1 - right, bottom, 1 - left)
+            180f -> RectF(1 - right, 1 - bottom, 1 - left, 1 - top)
+            270f -> RectF(1 - bottom, left, 1 - top, right)
+            else -> RectF(left, top, right, bottom)
+        }
+        val pixels = Rect(
+            (area.left * width).toInt(), (area.top * height).toInt(),
+            (area.right * width).toInt(), (area.bottom * height).toInt()
+        )
+
+        val part = try {
+            @Suppress("DEPRECATION") // The replacement needs Android 12.
+            val decoder = BitmapRegionDecoder.newInstance(original.path, false)
+            try {
+                decoder?.decodeRegion(pixels, BitmapFactory.Options().apply { inSampleSize = sample })
+            } finally {
+                decoder?.recycle()
+            }
+        } catch (_: IOException) {
+            null // Not a format that can be read in parts
+        } ?: return null
+
+        val upright = if (degrees == 0f) part else rotate(part, degrees)
+        if (upright !== part) part.recycle()
+
+        val gray = Mat()
+        Utils.bitmapToMat(upright, gray)
+        upright.recycle()
+        Imgproc.cvtColor(gray, gray, Imgproc.COLOR_RGBA2GRAY)
+
+        fun Corner.inPart() = Corner((x - left) / (right - left), (y - top) / (bottom - top))
+        val page = straighten(
+            gray,
+            Quad(quad.topLeft.inPart(), quad.topRight.inPart(), quad.bottomRight.inPart(), quad.bottomLeft.inPart())
+        )
+        gray.release()
+
+        return page
+    }
+
     private fun straighten(image: Mat, quad: Quad): Mat {
 
         val points = quad.corners.map { Point(it.x.toDouble() * image.cols(), it.y.toDouble() * image.rows()) }
         val (topLeft, topRight, bottomRight, bottomLeft) = points
 
         fun distance(a: Point, b: Point) = Math.hypot(a.x - b.x, a.y - b.y)
-        val width = max(distance(topLeft, topRight), distance(bottomLeft, bottomRight))
-        val height = max(distance(topLeft, bottomLeft), distance(topRight, bottomRight))
+        val fullWidth = max(distance(topLeft, topRight), distance(bottomLeft, bottomRight))
+        val fullHeight = max(distance(topLeft, bottomLeft), distance(topRight, bottomRight))
+        val scale = minOf(1.0, MAX_SIDE / max(fullWidth, fullHeight))
+        val width = fullWidth * scale
+        val height = fullHeight * scale
 
         val from = MatOfPoint2f(*points.toTypedArray())
         val to = MatOfPoint2f(Point(0.0, 0.0), Point(width, 0.0), Point(width, height), Point(0.0, height))
@@ -177,6 +278,11 @@ class PageImageProcessor @Inject constructor() {
 
     companion object {
         private const val MAX_SIDE = 3200
+        private const val MAX_CLOSE_UP_SIDE = 4200
+        private const val ENOUGH_DETAIL_SIDE = 2200
+        private const val CLOSE_UP_MARGIN = 0.01f
+        private const val ENLARGED_SIDE = 3000.0
+        private const val SMOOTHED_SIDE = 1600.0
 
         /** Safe to call repeatedly; the library is only loaded once. */
         fun loadOpenCv() {

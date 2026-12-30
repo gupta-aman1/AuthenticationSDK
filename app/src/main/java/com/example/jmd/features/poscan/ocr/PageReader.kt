@@ -9,30 +9,36 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Reads one page, falling back to the original or a high-contrast copy when the result is weak. */
+/** The versions of a page that are worth reading, in the order they are tried. */
+enum class Reading {
+    CLEANED,
+
+    /** Enlarged and sharpened: recovers soft and distant print. */
+    SHARPENED,
+
+    /** Averaged down: recovers print hidden in low-light noise. */
+    SMOOTHED,
+
+    /** The untouched photo, in case cropping or clean-up lost something. */
+    ORIGINAL
+}
+
+/** Recognises the text on one version of a page. */
 class PageReader @Inject constructor(
     private val engine: OcrEngine,
     private val images: PageImageProcessor
 ) {
 
-    suspend fun read(original: File, processed: File, pageNumber: Int): OcrPage {
+    suspend fun read(original: File, processed: File, pageNumber: Int, reading: Reading): OcrPage {
 
-        val attempts = mutableListOf(recognize(images.load(processed), pageNumber))
-        if (attempts.last().isGood()) return attempts.last()
-
-        attempts += recognize(images.load(original), pageNumber)
-        if (attempts.last().isGood()) return attempts.last()
-
-        val page = images.load(processed)
-        val contrast = try {
-            images.blackAndWhite(page)
-        } finally {
-            page.recycle()
+        val bitmap = when (reading) {
+            Reading.CLEANED -> images.load(processed)
+            Reading.SHARPENED -> images.sharpened(processed)
+            Reading.SMOOTHED -> images.smoothed(processed)
+            Reading.ORIGINAL -> images.load(original)
         }
-        attempts += recognize(contrast, pageNumber)
 
-        // Total confidence favours versions that read more words, not just a few clear ones.
-        return attempts.maxBy { page -> page.words.sumOf { it.confidence.toDouble() } }
+        return recognize(bitmap, pageNumber)
     }
 
     /**
@@ -58,13 +64,10 @@ class PageReader @Inject constructor(
         return if (second.page.words.size >= first.page.words.size * 0.8) second.page else first.page
     }
 
-    private fun OcrPage.isGood() = words.size >= MIN_WORDS && meanConfidence >= GOOD_CONFIDENCE
-
     companion object {
         private const val OCR_TIMEOUT_MS = 30_000L
         private const val MIN_SKEW = 1f
         private const val MIN_WORDS = 15
-        private const val GOOD_CONFIDENCE = 0.75f
 
         fun isReadable(page: OcrPage) = page.words.size >= MIN_WORDS && page.meanConfidence >= 0.55f
 

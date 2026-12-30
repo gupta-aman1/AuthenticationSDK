@@ -18,13 +18,13 @@ class InvoiceChallanMirrorTest {
     }
 
     @Test
-    fun `invoice number aur date challan me mirror hote hain`() {
+    fun `invoice number challan me mirror hota hai par date nahi`() {
 
         viewModel.onEvent(InvoiceFormEvent.InvoiceNumberChanged("INV-101"))
         viewModel.onEvent(InvoiceFormEvent.InvoiceDateChanged("5/9/2026"))
 
         assertEquals("INV-101", viewModel.formState.order.challanNumber)
-        assertEquals("5/9/2026", viewModel.formState.order.challanDate)
+        assertEquals("", viewModel.formState.order.challanDate)
     }
 
     @Test
@@ -34,19 +34,19 @@ class InvoiceChallanMirrorTest {
         viewModel.onEvent(InvoiceFormEvent.InvoiceDateChanged("5/9/2026"))
 
         assertEquals("INV-101", viewModel.formState.order.challanNumber)
-        assertEquals("5/9/2026", viewModel.formState.order.challanDate)
+        assertEquals("", viewModel.formState.order.challanDate)
 
         viewModel.onEvent(InvoiceFormEvent.InvoiceNumberChanged("INV-102"))
         viewModel.onEvent(InvoiceFormEvent.InvoiceDateChanged("6/9/2026"))
 
         assertEquals("INV-102", viewModel.formState.order.challanNumber)
-        assertEquals("6/9/2026", viewModel.formState.order.challanDate)
+        assertEquals("", viewModel.formState.order.challanDate)
 
         viewModel.onEvent(InvoiceFormEvent.InvoiceNumberChanged("INV-103"))
         viewModel.onEvent(InvoiceFormEvent.InvoiceDateChanged("7/9/2026"))
 
         assertEquals("INV-103", viewModel.formState.order.challanNumber)
-        assertEquals("7/9/2026", viewModel.formState.order.challanDate)
+        assertEquals("", viewModel.formState.order.challanDate)
     }
 
     @Test
@@ -67,14 +67,30 @@ class InvoiceChallanMirrorTest {
     }
 
     @Test
-    fun `manual challan edit ke baad invoice badla to challan phir se follow karta hai`() {
+    fun `manual challan edit invoice badalne par bhi bana rehta hai`() {
 
         viewModel.onEvent(InvoiceFormEvent.InvoiceNumberChanged("INV-101"))
         viewModel.onEvent(InvoiceFormEvent.ChallanNumberChanged("DC-77"))
 
         viewModel.onEvent(InvoiceFormEvent.InvoiceNumberChanged("INV-102"))
 
+        assertEquals("DC-77", viewModel.formState.order.challanNumber)
+    }
+
+    @Test
+    fun `challan khaali ya wapas same karne par phir se follow karta hai`() {
+
+        viewModel.onEvent(InvoiceFormEvent.InvoiceNumberChanged("INV-101"))
+        viewModel.onEvent(InvoiceFormEvent.ChallanNumberChanged("DC-77"))
+        viewModel.onEvent(InvoiceFormEvent.ChallanNumberChanged("INV-101"))
+        viewModel.onEvent(InvoiceFormEvent.InvoiceNumberChanged("INV-102"))
+
         assertEquals("INV-102", viewModel.formState.order.challanNumber)
+
+        viewModel.onEvent(InvoiceFormEvent.ChallanNumberChanged(""))
+        viewModel.onEvent(InvoiceFormEvent.InvoiceNumberChanged("INV-103"))
+
+        assertEquals("INV-103", viewModel.formState.order.challanNumber)
     }
 
     @Test

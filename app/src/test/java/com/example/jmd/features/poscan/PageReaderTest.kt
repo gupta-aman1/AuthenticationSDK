@@ -8,6 +8,7 @@ import com.example.jmd.features.poscan.imaging.PageImageProcessor
 import com.example.jmd.features.poscan.ocr.OcrEngine
 import com.example.jmd.features.poscan.ocr.OcrResult
 import com.example.jmd.features.poscan.ocr.PageReader
+import com.example.jmd.features.poscan.ocr.Reading
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
@@ -28,13 +29,15 @@ class PageReaderTest {
 
     private val originalBitmap = mockk<Bitmap>(relaxed = true)
     private val processedBitmap = mockk<Bitmap>(relaxed = true)
-    private val contrastBitmap = mockk<Bitmap>(relaxed = true)
+    private val sharpenedBitmap = mockk<Bitmap>(relaxed = true)
+    private val smoothedBitmap = mockk<Bitmap>(relaxed = true)
     private val rotatedBitmap = mockk<Bitmap>(relaxed = true)
 
     private val images = mockk<PageImageProcessor> {
         every { load(original, any()) } returns originalBitmap
         every { load(processed, any()) } returns processedBitmap
-        every { blackAndWhite(any()) } returns contrastBitmap
+        every { sharpened(processed) } returns sharpenedBitmap
+        every { smoothed(processed) } returns smoothedBitmap
         every { rotate(any(), any()) } returns rotatedBitmap
     }
 
@@ -49,24 +52,20 @@ class PageReaderTest {
     )
 
     @Test
-    fun `a good first result is used without retrying`() = runTest {
-        val page = reader(mapOf(processedBitmap to result(50, 0.9f))).read(original, processed, 1)
-
-        assertThat(page.words).hasSize(50)
-        verify(exactly = 0) { images.load(original, any()) }
-    }
-
-    @Test
-    fun `a poor result is retried on the original and the best is kept`() = runTest {
-        val page = reader(
+    fun `every reading uses its own version of the page`() = runTest {
+        val reader = reader(
             mapOf(
-                processedBitmap to result(20, 0.5f),
-                originalBitmap to result(40, 0.7f),
-                contrastBitmap to result(10, 0.6f)
+                processedBitmap to result(20, 0.9f),
+                sharpenedBitmap to result(30, 0.9f),
+                smoothedBitmap to result(40, 0.9f),
+                originalBitmap to result(50, 0.9f)
             )
-        ).read(original, processed, 1)
+        )
 
-        assertThat(page.words).hasSize(40)
+        val words = Reading.entries.map { reader.read(original, processed, 1, it).words.size }
+
+        assertThat(words).containsExactly(20, 30, 40, 50).inOrder()
+        listOf(processedBitmap, sharpenedBitmap, smoothedBitmap, originalBitmap).forEach { verify { it.recycle() } }
     }
 
     @Test
@@ -76,7 +75,7 @@ class PageReaderTest {
                 processedBitmap to result(30, 0.9f, angle = 90f),
                 rotatedBitmap to result(60, 0.9f)
             )
-        ).read(original, processed, 1)
+        ).read(original, processed, 1, Reading.CLEANED)
 
         assertThat(page.words).hasSize(60)
         verify { images.rotate(processedBitmap, -90f) }
@@ -89,7 +88,7 @@ class PageReaderTest {
         }
 
         assertThrows(TimeoutCancellationException::class.java) {
-            runTest { PageReader(stuck, images).read(original, processed, 1) }
+            runTest { PageReader(stuck, images).read(original, processed, 1, Reading.CLEANED) }
         }
         verify(exactly = 0) { processedBitmap.recycle() }
     }

@@ -11,11 +11,23 @@ object PoValues {
 
     const val NUMBER = """\d[\d,]*(?:\.\d+)?"""
 
-    /** Also accepts l, I, | and O inside a figure: OCR often confuses them with 1 and 0. */
+    /**
+     * Also accepts damage OCR often does to a figure: l, I, | or O for a digit,
+     * a dot for a comma ("7.700.00") and a stray gap ("1,45,3 76.00").
+     * [isUnclear] reports all of these, so that such a value is always flagged.
+     */
     const val MONEY =
-        """(?:(?:Rs|INR)\b\.?|₹)?\s*[:.\-]*\s*((?:\d|[lI|](?=[\d,]))[\d,lI|O]*(?:\.[\dO]+)?)"""
+        """(?:(?:Rs|INR)\b\.?|₹)?\s*[:.\-]*\s*((?:\d|[lI|](?=[\d,]))(?:[\dlI|]{0,2},[\d,lI|O]*\s[\d,]{1,7}\.\d{2}\b|[\d,lI|O]*(?:\.[\dO]+)*))"""
 
     val GSTIN = Regex("""\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b""")
+
+    private val CURRENCY = Regex("""(?i)rs\.?|inr|₹|/-""")
+
+    private const val MIN_PO_DIGITS = 3
+    private val INSIDE_DIGITS = Regex("""\d[A-Za-z]{1,2}\d""")
+
+    /** 1,45,376 or 145,376 */
+    private val GROUPED = Regex("""\d{1,2}(?:,\d{2})*,\d{3}|\d{1,3}(?:,\d{3})+""")
 
     private const val GSTIN_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
@@ -50,9 +62,52 @@ object PoValues {
     fun hasLookalikes(text: String): Boolean =
         text.any(Char::isDigit) && text.any { it in "lI|oO" } && number(repairDigits(text)) != null
 
+    /** Reads a figure as OCR left it. Callers must flag the result when [isUnclear] is true. */
+    fun amount(text: String): Double? {
+        val parts = repairDigits(text.replace(CURRENCY, "")).split('.')
+        // Only the last dot can be the decimal point.
+        return number(if (parts.size > 2) parts.dropLast(1).joinToString("") + "." + parts.last() else parts.joinToString("."))
+    }
+
+    fun isUnclear(text: String): Boolean {
+        val figure = text.replace(CURRENCY, "").trim(' ', ',', '.')
+        if (amount(figure) == null) return false
+        return hasLookalikes(figure) || figure.count { it == '.' } > 1 || figure.any(Char::isWhitespace) ||
+                (',' in figure && !GROUPED.matches(figure.substringBefore('.')))
+    }
+
+    /** Letters OCR confuses with a digit, for numbers that are known to have no letters. */
+    private val LOOKALIKES = mapOf(
+        'O' to '0', 'o' to '0', 'I' to '1', 'l' to '1', '|' to '1', 'S' to '5', 's' to '5',
+        'B' to '8', 'Z' to '2', 'z' to '2'
+    )
+
+    /** The start of a PO number, and any further groups when OCR split it at a gap. */
+    const val PO_NUMBER = """(?=\S*\d)\S+(?:\s(?=[A-Z|]*\d)[\dOISBZL|]{2,}(?=[\s,.;)]|$))*"""
+
+    /**
+     * A PO number never contains letters. Digits are kept exactly as printed,
+     * with leading zeros. Null when any character cannot stand for a digit:
+     * leaving part of the number out would give a wrong number.
+     * Callers must flag the result when it differs from the text.
+     */
+    fun poNumber(text: String): String? = text.trimEnd('.', ',', ';', ':', ')')
+        .filterNot(Char::isWhitespace)
+        .map { if (it in '0'..'9') it else LOOKALIKES[it] ?: return null }
+        .joinToString("")
+        .takeIf { it.length >= MIN_PO_DIGITS }
+
+    /** A letter inside a long number, as in "S3255358100368", is probably a misread digit. */
+    fun looksMisread(code: String): Boolean {
+        val letters = code.filter(Char::isLetter)
+        return code.count(Char::isDigit) >= 6 && letters.length in 1..2 && code.all(Char::isLetterOrDigit) &&
+                (letters.all { it in "SsOoIlBZz" } || INSIDE_DIGITS.containsMatchIn(code))
+    }
+
     /** Handles Indian grouping (1,45,376.00), currency prefixes and a trailing "/-". */
     fun number(text: String): Double? = text
-        .replace(Regex("""(?i)rs\.?|inr|₹|/-|\s"""), "")
+        .replace(CURRENCY, "")
+        .replace(Regex("""\s"""), "")
         .replace(",", "")
         .takeIf { it.matches(Regex("""\d+(\.\d+)?""")) }
         ?.toDoubleOrNull()

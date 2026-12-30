@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import com.example.core.states.UiEvent
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceStep
+import com.example.jmd.features.invoice.presentation.create_bill.component.AdditionalChargesSection
 import com.example.jmd.features.invoice.presentation.create_bill.component.BottomBar
 import com.example.jmd.features.invoice.presentation.create_bill.component.InvoiceStepper
 import com.example.jmd.features.invoice.presentation.create_bill.screen.step.CustomerStep
@@ -154,7 +155,9 @@ fun InvoiceScreen(
                 InvoiceStep.ITEMS -> {
                     ItemStep(
                         items = state.items,
+                        charges = state.charges,
                         subtotal = state.subtotal,
+                        taxableValue = state.taxableValue,
                         tax = state.tax,
                         total = state.total,
                         selectedTax = state.selectedTax,
@@ -163,7 +166,20 @@ fun InvoiceScreen(
                         onRoundOffToggle = viewModel::onRoundOffToggle,
                         onAddItem = viewModel::addItem,
                         onUpdateItem = viewModel::updateItem,
-                        onRemoveItem = viewModel::removeItemAt
+                        onRemoveItem = viewModel::removeItemAt,
+                        chargesSection = { badge ->
+                            AdditionalChargesSection(
+                                charges = state.charges,
+                                form = state.chargeForm,
+                                badge = badge,
+                                onTypeSelected = viewModel::onChargeTypeSelected,
+                                onAmountChange = viewModel::onChargeAmountChange,
+                                onSave = viewModel::saveCharge,
+                                onCancelEdit = viewModel::cancelChargeEdit,
+                                onEdit = viewModel::editCharge,
+                                onRemove = viewModel::removeChargeAt
+                            )
+                        }
                     )
                 }
             }

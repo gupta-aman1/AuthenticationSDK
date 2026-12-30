@@ -29,6 +29,7 @@ class PoExtractorTest {
         assertThat(po.value(PoField.SIGNED_BY)).isEqualTo("RAMESH KUMAR SHARMA")
         assertThat(po.value(PoField.SIGNER_DESIGNATION)).isEqualTo("AMM")
         assertThat(po.value(PoField.SIGNATURE_DATE)).isEqualTo("19/6/2025")
+        assertThat(po.value(PoField.ORGANISATION)).isEqualTo("NORTH CENTRAL RAILWAY")
     }
 
     @Test
@@ -93,11 +94,12 @@ class PoExtractorTest {
         assertThat(po.buyer.address?.value).contains("Near Tat Mill Chauraha")
         assertThat(po.buyer.address?.value).endsWith("208004")
         assertThat(po.buyer.pin?.value).isEqualTo("208004")
+        assertThat(po.buyer.city?.value).isEqualTo("Kanpur")
         assertThat(po.buyer.phone?.value).isEqualTo("05120000002")
         assertThat(po.consignee.name?.value).isEqualTo("OS/MEMU/CNB")
         assertThat(po.items.single().rate?.value).isEqualTo("7700")
 
-        // "l,45,376.00" is repaired, but the user is asked to confirm it.
+        // "l,45,376.00" is repaired; its words are cut off, so the user is asked to confirm it.
         val total = po.fields.getValue(PoField.TOTAL_VALUE)
         assertThat(total.value).isEqualTo("145376")
         assertThat(total.status).isEqualTo(FieldStatus.REVIEW)
@@ -105,7 +107,7 @@ class PoExtractorTest {
 
     private fun tablePo(amount: String = "5,000.00", confidence: Float = 0.95f) = page(
         Line(40f, 20f, "ACME FABRICATORS PVT LTD"),
-        Line(40f, 60f, "Purchase Order No: AF/2025/118"),
+        Line(40f, 60f, "Purchase Order No: 0025000118"),
         Line(500f, 60f, "PO Date: 05/11/2025"),
         Line(40f, 100f, "Vendor:"),
         Line(500f, 100f, "Ship To:"),
@@ -162,8 +164,10 @@ class PoExtractorTest {
     fun `a different layout gives the right parties and no false warnings`() {
         val po = extractor.extract(listOf(tablePo()))
 
-        assertThat(po.value(PoField.PO_NUMBER)).isEqualTo("AF/2025/118")
+        assertThat(po.value(PoField.PO_NUMBER)).isEqualTo("0025000118")
         assertThat(po.value(PoField.PO_DATE)).isEqualTo("5/11/2025")
+        assertThat(po.value(PoField.ORGANISATION)).isEqualTo("ACME FABRICATORS PVT LTD")
+        assertThat(po.value(PoField.SIGNER_DESIGNATION)).isNull()
         assertThat(po.value(PoField.TOTAL_VALUE)).isEqualTo("35411.8")
         assertThat(po.buyer.name?.value).isEqualTo("ACME FABRICATORS PVT LTD")
         assertThat(po.supplier.name?.value).isEqualTo("JMD Enterprises")

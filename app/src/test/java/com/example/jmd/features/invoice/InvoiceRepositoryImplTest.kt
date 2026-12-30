@@ -113,7 +113,7 @@ class InvoiceRepositoryImplTest {
     fun `createInvoice returns the real error when saving fails`() = runTest {
         val failingDao = mockk<InvoiceDao>()
         coEvery {
-            failingDao.insertFullInvoice(any(), any(), any(), any())
+            failingDao.insertFullInvoice(any(), any(), any(), any(), any())
         } throws IllegalStateException("disk full")
 
         val result = repositoryWith(failingDao).createInvoice(form())
@@ -125,7 +125,7 @@ class InvoiceRepositoryImplTest {
     fun `createInvoice falls back to Unknown Error when the exception has no message`() = runTest {
         val failingDao = mockk<InvoiceDao>()
         coEvery {
-            failingDao.insertFullInvoice(any(), any(), any(), any())
+            failingDao.insertFullInvoice(any(), any(), any(), any(), any())
         } throws IllegalStateException()
 
         val result = repositoryWith(failingDao).createInvoice(form())

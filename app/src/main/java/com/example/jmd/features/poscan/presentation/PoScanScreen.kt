@@ -109,6 +109,7 @@ fun PoScanScreen(
             state.stage == ScanStage.PROCESSING -> ProcessingPane(
                 page = state.processingPage,
                 pageCount = state.pages.size,
+                isChecking = state.isChecking,
                 onCancel = viewModel::cancelProcessing,
                 modifier = modifier
             )

@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.core.ui.components.DateField
+import com.example.jmd.features.invoice.domain.repository.InvoiceNumberGenerator
 import com.example.jmd.features.invoice.presentation.create_bill.component.FormField
 import com.example.jmd.features.invoice.presentation.create_bill.component.SectionCard
 import com.example.jmd.features.invoice.presentation.create_bill.event.InvoiceFormEvent
@@ -47,13 +48,23 @@ fun OrderFormContent(
             badge = "1"
         ) {
 
+            // Sirf naye bill me; edit me null rehta hai
+            state.previousInvoiceNumber?.let { previous ->
+                Text(
+                    text = "Previous Invoice No.: ${previous.ifEmpty { "None" }}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
             FormField(
                 label = "Invoice Number",
                 value = state.invoiceNumber,
                 onValueChange = {
                     onEvent(InvoiceFormEvent.InvoiceNumberChanged(it))
                 },
-                placeholder = "INV-001",
+                placeholder = InvoiceNumberGenerator.FIRST_INVOICE_NUMBER,
+                error = state.invoiceNumberError,
                 leadingIcon = Icons.Default.Receipt
             )
 
@@ -79,6 +90,7 @@ fun OrderFormContent(
                     onEvent(InvoiceFormEvent.ChallanNumberChanged(it))
                 },
                 placeholder = "Invoice number jaisa",
+                error = state.challanNumberError,
                 leadingIcon = Icons.Default.Description
             )
 
@@ -91,8 +103,8 @@ fun OrderFormContent(
             )
 
             Text(
-                text = "Note: invoice number ya date badalne par ye dono " +
-                        "fields dobara update ho jayengi.",
+                text = "Note: invoice number badalne par challan number bhi badlega, " +
+                        "jab tak aap challan number khud na badlein.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

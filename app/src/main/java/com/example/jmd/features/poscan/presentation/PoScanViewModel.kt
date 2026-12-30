@@ -9,12 +9,14 @@ import com.example.core.states.StateRepository
 import com.example.jmd.features.invoice.domain.repository.InvoiceRepository
 import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
 import com.example.jmd.features.poscan.domain.PoDocument
-import com.example.jmd.features.poscan.extraction.PoExtractor
+import com.example.jmd.features.poscan.domain.PoField
 import com.example.jmd.features.poscan.imaging.ImportException
 import com.example.jmd.features.poscan.imaging.PageImageProcessor
 import com.example.jmd.features.poscan.imaging.ScanFileStore
 import com.example.jmd.features.poscan.imaging.ScanIssue
+import com.example.jmd.features.poscan.ocr.PageFiles
 import com.example.jmd.features.poscan.ocr.PageReader
+import com.example.jmd.features.poscan.ocr.PoReader
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -51,6 +53,8 @@ data class PoScanState(
     val pages: List<ScanPage> = emptyList(),
     val isImporting: Boolean = false,
     val processingPage: Int = 0,
+    /** Reading the pages again to confirm the values. */
+    val isChecking: Boolean = false,
     val review: PoReview? = null
 ) {
     val canProcess get() = pages.isNotEmpty() && pages.none { it.isPreparing } && !isImporting
@@ -60,8 +64,7 @@ data class PoScanState(
 class PoScanViewModel @Inject constructor(
     private val files: ScanFileStore,
     private val images: PageImageProcessor,
-    private val reader: PageReader,
-    private val extractor: PoExtractor,
+    private val reader: PoReader,
     private val invoices: InvoiceRepository,
     stateRepository: StateRepository
 ) : ViewModel() {
@@ -201,31 +204,40 @@ class PoScanViewModel @Inject constructor(
         if (processing?.isActive == true || !state.value.canProcess) return
 
         val pages = state.value.pages
-        _state.update { it.copy(stage = ScanStage.PROCESSING, processingPage = 1) }
+        _state.update { it.copy(stage = ScanStage.PROCESSING, processingPage = 1, isChecking = false) }
 
         processing = viewModelScope.launch {
             try {
-                val results = pages.mapIndexed { index, page ->
-                    _state.update { it.copy(processingPage = index + 1) }
-                    withContext(Dispatchers.Default) {
-                        imageLock.withLock { reader.read(page.original, page.processed, index + 1) }
+                val reading = withContext(Dispatchers.Default) {
+                    imageLock.withLock {
+                        reader.read(pages.map { PageFiles(it.original, it.processed) }) { page, isChecking ->
+                            _state.update { it.copy(processingPage = page, isChecking = isChecking) }
+                        }
                     }
                 }
 
-                if (results.all { it.words.isEmpty() }) {
+                if (reading.pages.all { it.words.isEmpty() }) {
                     showMessage("No text was found. Please retake the photo.")
                     show(ScanStage.PAGES)
                     return@launch
                 }
 
-                results.forEachIndexed { index, result ->
-                    if (!PageReader.isReadable(result)) {
-                        updatePage(pages[index].id) { it.copy(issues = (it.issues + ScanIssue.UNREADABLE).distinct()) }
+                val unreadable = reading.pages.filterNot(PageReader::isReadable)
+                unreadable.forEach { page ->
+                    updatePage(pages[page.number - 1].id) {
+                        it.copy(issues = (it.issues + ScanIssue.UNREADABLE).distinct())
                     }
                 }
 
-                val document = withContext(Dispatchers.Default) { extractor.extract(results) }
-                val review = lookUp(document, PoReviewMapper.toReview(document, states))
+                val found = PoReviewMapper.toReview(reading.document, states)
+                val review = lookUp(
+                    reading.document,
+                    found.copy(
+                        warnings = unreadable.map {
+                            "Page ${it.number} is hard to read, so values may be missing. Go back and retake it."
+                        } + found.warnings
+                    )
+                )
                 _state.update { it.copy(stage = ScanStage.REVIEW, review = review) }
 
             } catch (e: TimeoutCancellationException) {
@@ -248,13 +260,28 @@ class PoScanViewModel @Inject constructor(
 
     private suspend fun lookUp(document: PoDocument, review: PoReview): PoReview {
 
-        val gstin = document.buyer.gstin?.value
-        val name = review.buyer.name.value
-
-        val matches = gstin?.let { invoices.searchCustomersByGstin(it) }.orEmpty()
-            .ifEmpty { if (name.isBlank()) emptyList() else invoices.searchCustomersByName(name) }
+        val matches = document.buyer.gstin?.let { invoices.searchCustomersByGstin(it.value) }.orEmpty()
+            .ifEmpty {
+                customersNamed(
+                    review.buyer.name.value, document.fields[PoField.ORGANISATION]?.value.orEmpty()
+                )
+            }
 
         return review.copy(customerMatches = matches, existingInvoices = existingInvoices(review.poNumber.value))
+    }
+
+    /**
+     * Every railway has an "AMM", so a designation only matches a customer at the
+     * same organisation. Customers saved under the organisation's own name also match.
+     */
+    private suspend fun customersNamed(designation: String, organisation: String): List<CustomerSuggestion> {
+
+        if (organisation.isBlank()) return emptyList()
+
+        val officers = if (designation.isBlank()) emptyList() else invoices.searchCustomersByName(designation)
+            .filter { it.address.contains(organisation, ignoreCase = true) }
+
+        return officers + invoices.searchCustomersByName(organisation)
     }
 
     private suspend fun existingInvoices(poNumber: String) =

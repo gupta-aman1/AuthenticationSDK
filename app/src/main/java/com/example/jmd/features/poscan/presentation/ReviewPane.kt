@@ -69,8 +69,9 @@ fun ReviewPane(
 
             SectionCard(title = "Purchase Order") {
 
-                ReviewTextField("PO Number", review.poNumber) { value ->
-                    onChange { it.copy(poNumber = it.poNumber.edit(value)) }
+                ReviewTextField("PO Number", review.poNumber, KeyboardType.Number) { value ->
+                    // A PO number never contains letters.
+                    onChange { it.copy(poNumber = it.poNumber.edit(value.filter { char -> char in '0'..'9' })) }
                 }
 
                 DateField(
@@ -320,6 +321,8 @@ private fun ReviewTextField(
     )
 }
 
-private fun problemWith(field: ReviewField): String? = field.source?.takeIf { field.needsReview }?.let {
-    it.note ?: "Please check (${PageReader.percent(it.confidence)}% sure)"
+private fun problemWith(field: ReviewField): String? = when {
+    !field.needsReview -> null
+    field.source == null -> field.missingNote
+    else -> field.source.note ?: "Please check (${PageReader.percent(field.source.confidence)}% sure)"
 }

@@ -34,7 +34,8 @@ class DocumentDetector {
                 sharpness = sharpness(gray, quad),
                 overexposedShare = share(small, mask, openingSize = 0.0),
                 glareShare = share(small, mask, openingSize = 9.0),
-                lightEvenness = lightEvenness(small, mask)
+                lightEvenness = lightEvenness(small, mask),
+                fillsFrame = quad == null && paperReachesEdges(small)
             )
         } finally {
             small.release()
@@ -113,11 +114,46 @@ class DocumentDetector {
         Core.subtract(expanded, inside, ring)
 
         val hasSurroundings = Core.countNonZero(ring) > image.total() * 0.01
-        val difference = Core.mean(image, inside).`val`[0] - Core.mean(image, ring).`val`[0]
+        val paper = Core.mean(image, inside).`val`[0]
+        val difference = paper - Core.mean(image, ring).`val`[0]
+
+        // A small bright box may be part of a page; a distant page lies on something darker all round.
+        val isDistantPage = quad.area >= SMALL_AREA || run {
+            Core.bitwise_not(inside, ring)
+            paper - Core.mean(image, ring).`val`[0] > MIN_PAPER_CONTRAST
+        }
 
         listOf(inside, expanded, ring, kernel).forEach(Mat::release)
 
-        return hasSurroundings && difference > MIN_PAPER_CONTRAST
+        return hasSurroundings && difference > MIN_PAPER_CONTRAST && isDistantPage
+    }
+
+    /** With the print removed, paper is bright and even along most of the picture's border. */
+    private fun paperReachesEdges(image: Mat): Boolean {
+
+        val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(25.0, 25.0))
+        val paper = Mat()
+        Imgproc.dilate(image, paper, kernel)
+
+        val border = Mat(image.size(), CvType.CV_8UC1, Scalar(255.0))
+        Imgproc.rectangle(border, Point(12.0, 12.0), Point(image.cols() - 13.0, image.rows() - 13.0), Scalar(0.0), -1)
+
+        val brightest = Core.minMaxLoc(paper).maxVal
+        val bright = Mat()
+        Imgproc.threshold(paper, bright, brightest * 0.65, 255.0, Imgproc.THRESH_BINARY)
+        Core.bitwise_and(bright, border, bright)
+        val share = Core.countNonZero(bright).toDouble() / Core.countNonZero(border)
+
+        // A bare wall or desk is even too, but has no print on it.
+        val limit = Mat()
+        val print = Mat()
+        paper.convertTo(limit, -1, PRINT_DARKNESS)
+        Core.compare(image, limit, print, Core.CMP_LT)
+        val hasPrint = Core.countNonZero(print) > image.total() * MIN_PRINT_SHARE
+
+        listOf(kernel, paper, border, bright, limit, print).forEach(Mat::release)
+
+        return brightest > MIN_PAPER_BRIGHTNESS && share > 0.8 && hasPrint
     }
 
     private fun toQuad(points: Array<Point>, image: Mat): Quad {
@@ -149,7 +185,11 @@ class DocumentDetector {
 
     // ── Measurements ────────────────────────────────────────────
 
-    /** Variance of the Laplacian, at one fixed scale so photos and frames are comparable. */
+    /**
+     * Variance of the second derivative, at one fixed scale so photos and frames
+     * are comparable. Movement blurs along one direction only and leaves the
+     * other sharp, so the weaker direction decides.
+     */
     private fun sharpness(gray: Mat, quad: Quad?): Double {
 
         val scale = minOf(1.0, SHARPNESS_SIZE / max(gray.cols(), gray.rows()).toDouble())
@@ -161,16 +201,20 @@ class DocumentDetector {
         val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(25.0, 25.0))
         Imgproc.erode(mask, mask, kernel)
 
-        val laplacian = Mat()
+        val detail = Mat()
         val mean = MatOfDouble()
         val deviation = MatOfDouble()
-        Imgproc.Laplacian(image, laplacian, CvType.CV_16S)
-        Core.meanStdDev(laplacian, mean, deviation, mask)
-        val value = deviation.toArray()[0]
 
-        listOf(image, mask, kernel, laplacian, mean, deviation).forEach(Mat::release)
+        fun detailAlong(x: Int, y: Int): Double {
+            Imgproc.Sobel(image, detail, CvType.CV_16S, x, y, 1)
+            Core.meanStdDev(detail, mean, deviation, mask)
+            return deviation.toArray()[0].let { it * it }
+        }
+        val value = 2 * minOf(detailAlong(2, 0), detailAlong(0, 2))
 
-        return value * value
+        listOf(image, mask, kernel, detail, mean, deviation).forEach(Mat::release)
+
+        return value
     }
 
     /** Share of the page that is blown out; opening keeps only patches, which is what glare looks like. */
@@ -210,7 +254,11 @@ class DocumentDetector {
     private companion object {
         const val WORK_SIZE = 640.0
         const val SHARPNESS_SIZE = 1280.0
-        const val MIN_AREA_SHARE = 0.12
+        const val MIN_AREA_SHARE = 0.04
+        const val SMALL_AREA = 0.12f
+        const val MIN_PAPER_BRIGHTNESS = 90.0
+        const val PRINT_DARKNESS = 0.75
+        const val MIN_PRINT_SHARE = 0.003
         const val MIN_PAPER_CONTRAST = 18.0
         const val BLOWN_OUT = 251.0
     }

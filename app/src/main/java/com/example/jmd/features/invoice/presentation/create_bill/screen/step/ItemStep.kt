@@ -43,7 +43,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.jmd.features.invoice.domain.repository.model.AdditionalCharge
 import com.example.jmd.features.invoice.domain.repository.model.InvoiceItem
+import com.example.jmd.features.invoice.domain.repository.model.totalAmount
 import com.example.jmd.features.invoice.presentation.create_bill.component.EmptyHint
 import com.example.jmd.features.invoice.presentation.create_bill.component.FormField
 import com.example.jmd.features.invoice.presentation.create_bill.component.InvoiceItemCard
@@ -54,7 +56,9 @@ import com.example.jmd.utils.NumberFormatter
 @Composable
 fun ItemStep(
     items: List<InvoiceItem>,
+    charges: List<AdditionalCharge>,
     subtotal: Double,
+    taxableValue: Double,
     tax: Double,
     total: Double,
     selectedTax: Int?,
@@ -63,7 +67,8 @@ fun ItemStep(
     onRoundOffToggle: (Boolean) -> Unit,
     onAddItem: (InvoiceItem) -> Unit,
     onUpdateItem: (Int, InvoiceItem) -> Unit,
-    onRemoveItem: (Int) -> Unit
+    onRemoveItem: (Int) -> Unit,
+    chargesSection: @Composable (badge: String) -> Unit
 ) {
 
     var itemName by remember { mutableStateOf("") }
@@ -267,11 +272,14 @@ fun ItemStep(
             }
         }
 
-        // ── 3. Tax + totals ─────────────────────────────────────
+        // ── 3. Additional charges ───────────────────────────────
+        chargesSection("3")
+
+        // ── 4. Tax + totals ─────────────────────────────────────
         SectionCard(
             title = "Tax & Total",
             subtitle = "GST rate chunein",
-            badge = "3"
+            badge = "4"
         ) {
 
             Text(
@@ -308,6 +316,19 @@ fun ItemStep(
                 label = "Subtotal",
                 value = "₹ ${"%.2f".format(subtotal)}"
             )
+
+            if (charges.isNotEmpty()) {
+
+                SummaryRow(
+                    label = "Additional Charges",
+                    value = "₹ ${"%.2f".format(charges.totalAmount())}"
+                )
+
+                SummaryRow(
+                    label = "Taxable Value",
+                    value = "₹ ${"%.2f".format(taxableValue)}"
+                )
+            }
 
             SummaryRow(
                 label = "GST (${selectedTax ?: 0}%)",

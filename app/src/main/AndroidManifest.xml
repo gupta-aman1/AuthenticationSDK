@@ -3,6 +3,10 @@
     xmlns:tools="http://schemas.android.com/tools">
 <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- Only needed before Android 10, to save a PDF in Downloads -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
     <application
         android:name=".EnterpriseApp"
         android:usesCleartextTraffic="true"
@@ -30,6 +34,17 @@
             android:name="com.example.jmd.cp.UserProvider"
             android:authorities="com.example.appa.provider"
             android:exported="true" />
+
+        <!-- Gives other apps access to a PDF that is shared with them -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_file_paths" />
+        </provider>
     </application>
 
 </manifest>

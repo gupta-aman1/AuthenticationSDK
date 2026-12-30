@@ -294,9 +294,11 @@ class LanguageSwitchTest {
             Column { InvoiceHtmlPreviewScreen(viewModel = billList(), invoiceId = "INV-7", type = type) }
         }
         compose.waitForIdle()
-        compose.onNodeWithText("इनवॉइस प्रिंट करें").assertExists()
+        compose.onNodeWithText("प्रिंट करें").assertExists()
+        compose.onNodeWithText("PDF डाउनलोड करें").assertExists()
+        compose.onNodeWithText("PDF शेयर करें").assertExists()
 
-        // Print sends this same HTML.
+        // Print, download and share send this same HTML.
         val html = shadowOf(webView(root)!!).lastLoadDataWithBaseURL.data
         assertThat(html).isEqualTo(billList().generateInvoiceHtml(bill, context, type))
         assertThat(devanagari.containsMatchIn(html)).isFalse()

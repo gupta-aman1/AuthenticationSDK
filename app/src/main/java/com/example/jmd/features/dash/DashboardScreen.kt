@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -47,6 +48,7 @@ import java.util.Locale
 @Composable
 fun DashboardScreen(
     onCreateInvoice: () -> Unit,
+    onScanPo: () -> Unit,
     onViewInvoice: () -> Unit,
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
@@ -79,6 +81,14 @@ fun DashboardScreen(
                     icon = Icons.Default.AddCircleOutline,
                     highlighted = true,
                     onClick = onCreateInvoice
+                )
+
+                ActionCard(
+                    title = "Create Invoice – Automated by Scanning PO",
+                    subtitle = "PO scan karein, form apne aap bharega",
+                    icon = Icons.Default.DocumentScanner,
+                    highlighted = false,
+                    onClick = onScanPo
                 )
 
                 ActionCard(

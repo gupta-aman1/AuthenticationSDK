@@ -29,6 +29,11 @@ class FakeInvoiceRepository(
         query: String
     ): List<CustomerSuggestion> = suggestions.filter { it.gstin.startsWith(query) }
 
+    override suspend fun searchCustomersByName(name: String): List<CustomerSuggestion> =
+        suggestions.filter { it.name.equals(name, ignoreCase = true) }
+
+    override suspend fun getInvoiceNumbersByPo(poNumber: String): List<String> = emptyList()
+
     override fun getInvoices(): Flow<List<Invoice>> = flowOf(emptyList())
 
     override fun getInvoiceByNumber(

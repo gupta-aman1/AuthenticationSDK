@@ -148,6 +148,14 @@ class InvoiceRepositoryImpl @Inject constructor(
         return dao.searchCustomersByGstin(query).map { it.toSuggestion() }
     }
 
+    override suspend fun searchCustomersByName(name: String): List<CustomerSuggestion> {
+        return dao.searchCustomersByName(name.trim()).map { it.toSuggestion() }
+    }
+
+    override suspend fun getInvoiceNumbersByPo(poNumber: String): List<String> {
+        return dao.getInvoiceNumbersByPo(poNumber.trim())
+    }
+
 
 
         override fun getInvoices(): Flow<List<Invoice>> {

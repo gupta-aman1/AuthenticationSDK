@@ -15,6 +15,7 @@ import com.example.jmd.features.invoice.presentation.viewmodel.InvoiceViewModel
 import com.example.jmd.features.invoice.presentation.create_bill.InvoiceHtmlPreviewScreen
 import com.example.jmd.features.invoice.presentation.view_bill.ViewBillListScreen
 import com.example.jmd.features.invoice.presentation.view_bill.ViewBillListViewModel
+import com.example.jmd.features.poscan.presentation.PoScanScreen
 
 
 fun NavGraphBuilder.invoiceNavGraph(
@@ -67,22 +68,13 @@ fun NavGraphBuilder.invoiceNavGraph(
             val viewModel: InvoiceViewModel = hiltViewModel(parentEntry)
 
 
-
-            /*if (!OpenCVLoader.initDebug()) {
-                Log.e("OpenCV", "Failed to load")
-            } else {
-                Log.d("OpenCV", "Loaded successfully")
-
-                ScannerScreen(
-//                viewModel = viewModel,
-//                onNavigate = { invoiceId ->
-//                    navController.navigate(
-//                        Screen.InvoicePreview.createRoute(invoiceId)
-//                    )
-//                }
-                )
-            }*/
-
+            PoScanScreen(
+                onContinue = { prefill ->
+                    viewModel.prefillFromPo(prefill)
+                    navController.navigate(Screen.InvoiceCreate.route)
+                },
+                onClose = { navController.popBackStack() }
+            )
         }
 
         // ✅ PREVIEW SCREEN ADD

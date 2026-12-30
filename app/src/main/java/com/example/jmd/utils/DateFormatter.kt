@@ -9,6 +9,10 @@ import java.util.Locale
 object DateFormatter {
 
     fun formatDate(input: String): String {
+
+        // PO date jaisi optional date khaali ho sakti hai
+        if (input.isBlank()) return ""
+
         val inputFormat = SimpleDateFormat("d/M/yyyy", Locale.ENGLISH)
         val outputFormat = SimpleDateFormat("dd-MMM-yy", Locale.ENGLISH)
 

@@ -22,6 +22,9 @@ fun NavGraphBuilder.mainNavGraph(
                 onCreateInvoice = {
                     navController.navigate(RootRoute.Invoice.route)
                 },
+                onScanPo = {
+                    navController.navigate(Screen.InvoiceScanner.route)
+                },
                 onViewInvoice = {
                     navController.navigate(Screen.InvoiceList.route)
                 }

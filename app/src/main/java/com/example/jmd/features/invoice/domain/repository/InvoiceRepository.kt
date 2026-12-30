@@ -19,6 +19,11 @@ interface InvoiceRepository {
 
     suspend fun searchCustomersByGstin(query: String): List<CustomerSuggestion>
 
+    suspend fun searchCustomersByName(name: String): List<CustomerSuggestion>
+
+    /** Invoice numbers already raised against this PO. */
+    suspend fun getInvoiceNumbersByPo(poNumber: String): List<String>
+
     fun getInvoices(): Flow<List<Invoice>>
 
     fun getInvoiceByNumber(invoiceNumber: String): Flow<InvoiceWithFullData?>

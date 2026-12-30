@@ -19,8 +19,9 @@ hiltNavigationCompose = "1.3.0"
 ksp = "2.0.21-1.0.28"
 room = "2.7.0"
 paging = "3.3.0"
-camerax = "1.3.4"
-mlkitText = "16.0.0"
+camerax = "1.5.3"
+mlkitText = "16.0.1"
+opencv = "4.13.0"
 mlkitBarcode = "17.2.0"
 ui = "1.10.6"
 foundation = "1.11.2"
@@ -92,6 +93,9 @@ camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" 
 
 # TEXT RECOGNITION (OCR)
 mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitText" }
+
+# Document detection and image clean-up (PO scanner)
+opencv = { group = "org.opencv", name = "opencv", version.ref = "opencv" }
 
 # BARCODE (optional)
 mlkit-barcode = { group = "com.google.mlkit", name = "barcode-scanning", version.ref = "mlkitBarcode" }

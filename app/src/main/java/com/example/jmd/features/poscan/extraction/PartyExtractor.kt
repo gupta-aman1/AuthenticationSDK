@@ -1,0 +1,234 @@
+package com.example.jmd.features.poscan.extraction
+
+import com.example.jmd.features.poscan.domain.Extracted
+import com.example.jmd.features.poscan.domain.FieldStatus
+import com.example.jmd.features.poscan.domain.OcrBox
+import com.example.jmd.features.poscan.domain.OcrWord
+import com.example.jmd.features.poscan.domain.PoParty
+import kotlin.math.abs
+
+/**
+ * Reads supplier, buyer and consignee blocks.
+ *
+ * A PO is written by the buyer to the supplier, so "To" is the supplier and
+ * "From" is the buyer. The consignee is only taken from its own label; it is
+ * never assumed to be the buyer.
+ *
+ * @param states state name to GST state code
+ */
+class PartyExtractor(
+    private val layouts: List<PageLayout>,
+    private val states: List<Pair<String, String>>
+) {
+
+    fun supplier(): PoParty = find(SUPPLIER)
+
+    fun consignee(): PoParty = find(CONSIGNEE)
+
+    fun buyer(): PoParty =
+        find(BUYER).takeIf { it.name != null } ?: PoParty(name = letterhead())
+
+    private fun find(label: Regex): PoParty = layouts
+        .flatMap { layout ->
+            layout.segments
+                .filter { label.containsMatchIn(it.text) }
+                .map { parse(blockLines(layout, it, label)) }
+        }
+        .filter { it.name != null }
+        .maxByOrNull { party ->
+            listOf(party.address, party.gstin, party.phone, party.pin).count { it != null }
+        } ?: PoParty()
+
+    /** Lines that belong to the label's own column, top to bottom. */
+    private fun blockLines(layout: PageLayout, label: Segment, pattern: Regex): List<Segment> {
+
+        val rowIndex = layout.rowOf(label)
+        val row = layout.rows[rowIndex]
+        val position = row.indexOf(label)
+        val height = label.box.height
+
+        val previous = row.getOrNull(position - 1)
+        val left = when {
+            previous == null -> 0f
+            ANY_PARTY.containsMatchIn(previous.text) -> label.box.left - height * 0.5f
+            else -> previous.box.right
+        }
+        // Table headers can be centred at slightly different heights, so nearby rows count too.
+        val right = layout.segments
+            .filter {
+                it.box.left >= label.box.right &&
+                        abs(it.box.centerY - label.box.centerY) < height * 1.5f
+            }
+            .minOfOrNull { it.box.left - height * 0.3f } ?: Float.MAX_VALUE
+
+        val lines = mutableListOf<Segment>()
+
+        val labelLength = pattern.find(label.text)!!.range.last + 1
+        wordsFrom(label, labelLength).takeIf { it.isNotEmpty() }
+            ?.let { lines.add(Segment(it, label.page)) }
+
+        var lastBottom = label.box.bottom
+
+        for (next in layout.rows.drop(rowIndex + 1)) {
+
+            val words = next.flatMap { it.words }
+                .filter { it.box.centerX > left && it.box.centerX < right }
+            if (words.isEmpty()) continue
+
+            val line = Segment(words, label.page)
+            val allowedGap = height * if (lines.isEmpty()) FIRST_GAP else LINE_GAP
+
+            if (line.box.top - lastBottom > allowedGap) break
+            if (SECTION_START.containsMatchIn(line.text) || ANY_PARTY.containsMatchIn(line.text)) break
+
+            // A sentence running across the columns also ends the block.
+            val crossing = next.filter { it.box.right > left && it.box.left < right }
+            if (crossing.any { SECTION_START.containsMatchIn(it.text) }) break
+
+            lines.add(line)
+            lastBottom = line.box.bottom
+            if (lines.size == MAX_LINES) break
+        }
+
+        return lines
+    }
+
+    private fun wordsFrom(segment: Segment, offset: Int): List<OcrWord> {
+        var start = 0
+        return segment.words.filter { word ->
+            val keep = start >= offset && word.text.any(Char::isLetterOrDigit)
+            start += word.text.length + 1
+            keep
+        }
+    }
+
+    private fun parse(lines: List<Segment>): PoParty {
+
+        val body = lines.filterNot {
+            NON_ADDRESS.containsMatchIn(it.text) || PoValues.GSTIN.containsMatchIn(it.text)
+        }
+
+        // An "Office of ..." line names a department; prefer the organisation under it.
+        val nameLine = body.firstOrNull()?.let { first ->
+            if (OFFICE.containsMatchIn(first.text)) {
+                body.firstOrNull { ORGANISATION.containsMatchIn(it.text) } ?: first
+            } else {
+                first
+            }
+        }
+
+        val addressLines = body.filter { it !== nameLine }
+
+        val gstin = match(lines, PoValues.GSTIN)?.let {
+            if (PoValues.isValidGstin(it.value)) it
+            else it.flag(FieldStatus.INVALID, "GSTIN check digit does not match")
+        }
+
+        return PoParty(
+            name = nameLine?.let { it.extractAll(it.text.trim(' ', ',', '.', ':')) },
+            address = addressLines.takeIf { it.isNotEmpty() }?.let(::joined),
+            city = city(addressLines),
+            state = state(addressLines, gstin),
+            pin = match(addressLines, PIN),
+            gstin = gstin,
+            phone = match(lines, PHONE),
+            email = match(lines, EMAIL)
+        )
+    }
+
+    private fun state(lines: List<Segment>, gstin: Extracted?): Extracted? {
+
+        // A valid GSTIN starts with its state code, which is firmer than the address.
+        gstin?.takeIf { it.status != FieldStatus.INVALID }?.let { source ->
+            states.firstOrNull { it.second == source.value.take(2) }
+                ?.let { return source.copy(value = it.first) }
+        }
+
+        return lines.firstNotNullOfOrNull { line ->
+            states.firstOrNull { line.text.contains(it.first, ignoreCase = true) }
+                ?.let { line.extractAll(it.first) }
+        }
+    }
+
+    private fun city(lines: List<Segment>): Extracted? {
+
+        val names = states.joinToString("|") { Regex.escape(it.first) }
+        val beforeStateOrPin = Regex(
+            """\b(?!India\b|(?:$names)\b)([A-Z][A-Z ]{2,24}?)\s*[,.\-]+[\s,]*(?:$names|[1-9]\d{5}\b)""", RegexOption.IGNORE_CASE
+        )
+
+        val city = beforeStateOrPin.find(lines.joinToString(", ") { it.text })
+            ?.groupValues?.get(1)?.trim() ?: return null
+
+        return lines.firstOrNull { it.text.contains(city) }?.extractAll(city)
+    }
+
+    private fun match(lines: List<Segment>, pattern: Regex): Extracted? =
+        lines.firstNotNullOfOrNull { line ->
+            pattern.find(line.text)?.let { found ->
+                val group = found.groups.drop(1).firstOrNull { it != null }
+                line.extract(group?.range ?: found.range, (group?.value ?: found.value).trim())
+            }
+        }
+
+    private fun joined(lines: List<Segment>): Extracted = lines.first().extractAll().copy(
+        value = lines.joinToString(", ") { it.text.trim(' ', ',') }.replace(Regex("""\s+,"""), ","),
+        box = lines.map { it.box }.reduce(OcrBox::union),
+        evidence = lines.joinToString("\n") { it.text }
+    ).withConfidence(lines.minOf { it.extractAll().confidence })
+
+    /** Last resort for the buyer: an organisation name at the top of page one. */
+    private fun letterhead(): Extracted? = layouts.firstOrNull()?.rows?.take(5)?.flatten()
+        ?.firstOrNull { ORGANISATION.containsMatchIn(it.text) && !SUPPLIER.containsMatchIn(it.text) }
+        ?.extractAll(factor = 0.7f)
+
+    companion object {
+        private const val FIRST_GAP = 5f
+        private const val LINE_GAP = 2.2f
+        private const val MAX_LINES = 9
+
+        private const val DETAIL = """(?:\s*(?:Name|Details|Address))*(?:\s*(?:&|and)\s*Address)?\s*(?:[:\-]|$)"""
+
+        private val SUPPLIER = Regex(
+            """^(?:To\s*[,.:]?\s*$|To\s*[,.:]?\s*M/s\b\.?|(?:Supplier|Vendor|Seller)$DETAIL|M/s\b\.?)""",
+            RegexOption.IGNORE_CASE
+        )
+        private val BUYER = Regex(
+            """^(?:From\s*[,.:]?\s*$|(?:Buyer|Purchaser|Bill(?:ed)?\s*To|Invoice\s*To|Issued\s*By)$DETAIL)""",
+            RegexOption.IGNORE_CASE
+        )
+        private val CONSIGNEE = Regex(
+            """^(?:Consignee|Ship(?:ped)?\s*To|Deliver(?:y)?\s*(?:To|At|Address))$DETAIL""",
+            RegexOption.IGNORE_CASE
+        )
+        private val ANY_PARTY = Regex(
+            "${SUPPLIER.pattern}|${BUYER.pattern}|${CONSIGNEE.pattern}", RegexOption.IGNORE_CASE
+        )
+
+        /** Text that starts a new part of the document, so it ends an address block. */
+        val SECTION_START = Regex(
+            """^\(?\s*(?:Other\s+Terms|Terms\b|Description\b|PL\s*No|Item\b|Basic\s+Rate|Total\b|Payment\b|Delivery\s+(?:Terms|Schedule|Date)|This\s+is|With\s+reference|Dear\b|Sub(?:ject)?\s*:|S(?:r|l)?\.?\s*No|Note\b|SVC\b|Warranty|Inspection|Security|P\.?\s?O\.?\s*(?:No|Date)|Tender\b|Digitally)""",
+            RegexOption.IGNORE_CASE
+        )
+
+        private val NON_ADDRESS = Regex(
+            """\b(?:Ph(?:one)?|Tel|Mob(?:ile)?|Contact|E-?mail|Website|Fax|vcode|vendor\s*code|Industry\s*type|GSTIN?|PAN)\b\s*(?:No)?\s*[.:]|@|https?:""",
+            RegexOption.IGNORE_CASE
+        )
+        private val OFFICE = Regex("""^(?:Office\s+of|O/o)\b""", RegexOption.IGNORE_CASE)
+        private val ORGANISATION = Regex(
+            """\b(?:Railways?|Ltd|Limited|Pvt|LLP|Corporation|Corpn|Company|Industries|Enterprises?|Works|Authority|Board|Department|Ministry|Nigam|Municipal|University|Institute|Hospital)\b""",
+            RegexOption.IGNORE_CASE
+        )
+        private val PIN = Regex("""\b[1-9]\d{5}\b""")
+        private val EMAIL = Regex("""[\w.+-]+@[\w-]+(?:\.[\w-]+)+""")
+        private val PHONE = Regex(
+            """\b(?:Ph(?:one)?|Tel|Mob(?:ile)?|Contact)\b[^\d+]{0,12}(\+?\d[\d \-]{7,14}\d)""",
+            RegexOption.IGNORE_CASE
+        )
+    }
+}
+
+/** Copy that re-derives the review status; a plain copy() would keep the old one. */
+internal fun Extracted.withConfidence(confidence: Float) =
+    Extracted(value, confidence, page, box, evidence)

@@ -126,6 +126,22 @@ interface InvoiceDao {
 """)
     suspend fun searchCustomersByGstin(query: String): List<CustomerEntity>
 
+    /** PO scan: GSTIN na mile to naam se purana customer dhoondhne ke liye. */
+    @Query("""
+    SELECT * FROM customer
+    WHERE id IN (
+        SELECT MAX(id) FROM customer
+        WHERE TRIM(name) = :name COLLATE NOCASE
+        GROUP BY gstin, name, address, phone, stateId, stateName
+    )
+    ORDER BY id DESC
+    LIMIT 10
+""")
+    suspend fun searchCustomersByName(name: String): List<CustomerEntity>
+
+    @Query("SELECT invoiceNumber FROM invoice WHERE TRIM(poNumber) = :poNumber COLLATE NOCASE ORDER BY id")
+    suspend fun getInvoiceNumbersByPo(poNumber: String): List<String>
+
     @Transaction
     @Query("SELECT * FROM invoice WHERE invoiceNumber = :invoiceNumber")
     fun getInvoiceByInvoiceNumber(invoiceNumber: String): Flow<List<InvoiceWithFullData>>

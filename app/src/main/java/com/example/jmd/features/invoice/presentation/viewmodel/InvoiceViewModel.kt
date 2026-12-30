@@ -11,6 +11,7 @@ import com.example.jmd.features.invoice.domain.repository.model.InvoiceStep
 import com.example.jmd.features.invoice.presentation.create_bill.event.InvoiceFormEvent
 import com.example.jmd.features.invoice.presentation.create_bill.state.CustomerFormState
 import com.example.jmd.features.invoice.presentation.create_bill.state.InvoiceFormState
+import com.example.jmd.features.invoice.presentation.create_bill.state.InvoicePrefill
 import com.example.jmd.features.invoice.presentation.create_bill.state.OrderFormState
 import com.example.core.states.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -281,6 +282,28 @@ class InvoiceViewModel @Inject constructor(private val staterepo: StateRepositor
         }
     }
 
+
+    /**
+     * PO scan review ke baad form bharta hai. Kuch save nahi hota — user
+     * wahi teen steps dekh kar khud "Generate Invoice" dabata hai.
+     */
+    fun prefillFromPo(prefill: InvoicePrefill) {
+
+        gstinSearchJob?.cancel()
+
+        editingInvoiceId = null
+
+        formState = InvoiceFormState(
+            stateList = formState.stateList,
+            customer = prefill.customer,
+            order = prefill.order,
+            items = prefill.items,
+            selectedTax = prefill.taxRate
+        )
+
+        syncConsigneeIfSameAsBuyer()
+        calculateFinalAmount()
+    }
 
     fun addItem(item: InvoiceItem) {
 

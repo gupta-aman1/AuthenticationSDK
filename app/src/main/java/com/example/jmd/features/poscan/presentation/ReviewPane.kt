@@ -1,0 +1,325 @@
+package com.example.jmd.features.poscan.presentation
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.example.core.model.StateModel
+import com.example.core.ui.components.DateField
+import com.example.jmd.features.invoice.domain.repository.model.CustomerSuggestion
+import com.example.jmd.features.invoice.presentation.create_bill.component.FormField
+import com.example.jmd.features.invoice.presentation.create_bill.component.SectionCard
+import com.example.jmd.features.invoice.presentation.create_bill.component.StateDropdown
+import com.example.jmd.features.invoice.presentation.create_bill.component.SummaryRow
+import com.example.jmd.features.poscan.domain.FieldStatus
+import com.example.jmd.features.poscan.ocr.PageReader
+
+@Composable
+fun ReviewPane(
+    review: PoReview,
+    states: List<StateModel>,
+    onChange: ((PoReview) -> PoReview) -> Unit,
+    onItemChange: (Int, (ReviewItem) -> ReviewItem) -> Unit,
+    onAddItem: () -> Unit,
+    onRemoveItem: (Int) -> Unit,
+    onUseCustomer: (CustomerSuggestion) -> Unit,
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .imePadding()
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Notices(review)
+
+            SectionCard(title = "Purchase Order") {
+
+                ReviewTextField("PO Number", review.poNumber) { value ->
+                    onChange { it.copy(poNumber = it.poNumber.edit(value)) }
+                }
+
+                DateField(
+                    label = "PO Date",
+                    value = review.poDate.value,
+                    onDateSelected = { value -> onChange { it.copy(poDate = it.poDate.edit(value)) } },
+                    error = problemWith(review.poDate)
+                )
+            }
+
+            if (review.customerMatches.isNotEmpty()) {
+                CustomerMatches(review.customerMatches, onUseCustomer)
+            }
+
+            PartySection("Buyer", "Who the invoice is billed to", review.buyer, states) { change ->
+                onChange { it.copy(buyer = change(it.buyer)) }
+            }
+
+            PartySection("Consignee", "Where the goods are delivered", review.consignee, states) { change ->
+                onChange { it.copy(consignee = change(it.consignee)) }
+            }
+
+            review.items.forEachIndexed { index, item ->
+                key(item.id) {
+                    ItemSection(
+                        number = index + 1,
+                        item = item,
+                        onChange = { change -> onItemChange(item.id, change) },
+                        onRemove = { onRemoveItem(item.id) }
+                    )
+                }
+            }
+
+            OutlinedButton(
+                onClick = onAddItem,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Text("Add item", Modifier.padding(start = 6.dp))
+            }
+
+            SectionCard(title = "GST Rate", subtitle = "Applies to the whole invoice") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PoReviewMapper.TAX_SLABS.forEach { rate ->
+                        FilterChip(
+                            selected = review.taxRate == rate,
+                            onClick = { onChange { it.copy(taxRate = rate) } },
+                            label = { Text("$rate%") }
+                        )
+                    }
+                }
+            }
+
+            if (review.otherFields.isNotEmpty()) OtherDetails(review)
+        }
+
+        Button(
+            onClick = onConfirm,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .height(50.dp)
+        ) {
+            Text("Fill invoice form", fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun Notices(review: PoReview) {
+
+    val duplicate = review.existingInvoices.takeIf { it.isNotEmpty() }
+        ?.let { "An invoice already exists for this PO: ${it.joinToString()}." }
+
+    val check = review.fieldsToCheck.takeIf { it > 0 }
+        ?.let { "Please check the fields marked in red against the PO." }
+
+    val notices = listOfNotNull(duplicate, check) + review.warnings
+    if (notices.isEmpty()) return
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.errorContainer)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        notices.forEach {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer
+            )
+        }
+    }
+}
+
+@Composable
+private fun CustomerMatches(matches: List<CustomerSuggestion>, onUse: (CustomerSuggestion) -> Unit) {
+    SectionCard(
+        title = "Existing customer found",
+        subtitle = "Tap to use saved details for the buyer"
+    ) {
+        matches.forEach { customer ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .clickable { onUse(customer) }
+                    .padding(12.dp)
+            ) {
+                Text(customer.name, fontWeight = FontWeight.SemiBold)
+                Text(
+                    listOf(customer.gstin, customer.address, customer.stateName)
+                        .filter { it.isNotBlank() }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PartySection(
+    title: String,
+    subtitle: String,
+    party: ReviewParty,
+    states: List<StateModel>,
+    onChange: ((ReviewParty) -> ReviewParty) -> Unit
+) {
+    SectionCard(title = title, subtitle = subtitle) {
+
+        ReviewTextField("$title Name", party.name) { value ->
+            onChange { it.copy(name = it.name.edit(value)) }
+        }
+        ReviewTextField("GSTIN", party.gstin) { value ->
+            onChange { it.copy(gstin = it.gstin.edit(value.uppercase())) }
+        }
+        ReviewTextField("Phone", party.phone, KeyboardType.Phone) { value ->
+            onChange { it.copy(phone = it.phone.edit(value)) }
+        }
+        ReviewTextField("Address", party.address, singleLine = false) { value ->
+            onChange { it.copy(address = it.address.edit(value)) }
+        }
+        StateDropdown(
+            stateList = states,
+            selectedState = party.state,
+            onStateSelected = { selected -> onChange { it.copy(state = selected) } }
+        )
+    }
+}
+
+@Composable
+private fun ItemSection(
+    number: Int,
+    item: ReviewItem,
+    onChange: ((ReviewItem) -> ReviewItem) -> Unit,
+    onRemove: () -> Unit
+) {
+    SectionCard(
+        title = "Item $number",
+        subtitle = item.code?.let { "Item code: $it" },
+        headerTrailing = {
+            IconButton(onClick = onRemove) {
+                Icon(Icons.Default.Delete, contentDescription = "Remove item $number")
+            }
+        }
+    ) {
+        ReviewTextField("Description", item.description, singleLine = false) { value ->
+            onChange { it.copy(description = it.description.edit(value)) }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ReviewTextField("HSN / SAC", item.hsn, KeyboardType.Number, Modifier.weight(1f)) { value ->
+                onChange { it.copy(hsn = it.hsn.edit(value)) }
+            }
+            ReviewTextField("Unit", item.unit, modifier = Modifier.weight(1f)) { value ->
+                onChange { it.copy(unit = it.unit.edit(value.uppercase())) }
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ReviewTextField("Quantity", item.quantity, KeyboardType.Decimal, Modifier.weight(1f)) { value ->
+                onChange { it.copy(quantity = it.quantity.edit(value)) }
+            }
+            ReviewTextField("Rate", item.rate, KeyboardType.Decimal, Modifier.weight(1f)) { value ->
+                onChange { it.copy(rate = it.rate.edit(value)) }
+            }
+        }
+
+        item.printedAmount?.let { SummaryRow(label = "Amount printed on PO", value = "₹ $it") }
+    }
+}
+
+/** Read from the PO for reference; the invoice has no fields for these. */
+@Composable
+private fun OtherDetails(review: PoReview) {
+    SectionCard(title = "Other PO details", subtitle = "For reference, not added to the invoice") {
+        review.otherFields.forEach { (field, extracted) ->
+            Column {
+                Text(
+                    "${field.label} · ${PageReader.percent(extracted.confidence)}%",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (extracted.status == FieldStatus.OK) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    }
+                )
+                Text(extracted.value, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        Text(
+            "Signature details are printed text only and are not verified.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun ReviewTextField(
+    label: String,
+    field: ReviewField,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    modifier: Modifier = Modifier,
+    singleLine: Boolean = true,
+    onValueChange: (String) -> Unit
+) {
+    FormField(
+        label = label,
+        value = field.value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        helper = when {
+            field.source == null && field.value.isBlank() -> "Not found on PO"
+            field.source != null && !field.isEdited -> "${PageReader.percent(field.source.confidence)}% sure"
+            else -> null
+        },
+        error = problemWith(field),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        singleLine = singleLine
+    )
+}
+
+private fun problemWith(field: ReviewField): String? = field.source?.takeIf { field.needsReview }?.let {
+    it.note ?: "Please check (${PageReader.percent(it.confidence)}% sure)"
+}

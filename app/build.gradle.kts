@@ -149,7 +149,7 @@ dependencies {
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
 
-    //implementation(project(":opencv"))
+    implementation(libs.opencv)
 
     implementation("com.google.accompanist:accompanist-permissions:0.34.0")
     implementation("androidx.compose.material:material-icons-extended")

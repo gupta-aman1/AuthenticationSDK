@@ -363,11 +363,7 @@ class PoScanViewModel @Inject constructor(
         if (state.value.review?.buyer?.pin?.value != pin) findBuyerState()
     }
 
-    fun setBuyerLink(link: BuyerLink, isLinked: Boolean) {
-        updateReview { it.setBuyerLink(link, isLinked) }
-        // The lookup's answer is ignored while another state is set, so ask again.
-        if (link == BuyerLink.STATE && !isLinked && state.value.review?.buyer?.state == null) findBuyerState()
-    }
+    fun setBuyerLink(link: BuyerLink, isLinked: Boolean) = updateReview { it.setBuyerLink(link, isLinked) }
 
     fun updateItem(id: Int, change: (ReviewItem) -> ReviewItem) = updateReview { review ->
         review.copy(items = review.items.map { if (it.id == id) change(it) else it })
@@ -396,7 +392,6 @@ class PoScanViewModel @Inject constructor(
             gstin = buyer.gstin.edit(customer.gstin),
             state = states.firstOrNull { it.stateCode == customer.stateId }
         ),
-        buyerLinks = emptyMap(),
         customerMatches = emptyList()
     )
 

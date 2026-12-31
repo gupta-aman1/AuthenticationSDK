@@ -12,9 +12,9 @@
     <string name="review_buyer_hint">इनवॉइस किसके नाम पर बनेगा</string>
     <string name="review_consignee">प्राप्तकर्ता</string>
     <string name="review_consignee_hint">माल कहाँ पहुँचाया जाएगा</string>
-    <string name="review_link_gstin">खरीदार का GSTIN भी यही रखें</string>
-    <string name="review_link_address">खरीदार का पता भी यही रखें</string>
-    <string name="review_link_state">खरीदार का राज्य भी यही रखें</string>
+    <string name="review_link_gstin">खरीदार का GSTIN यहाँ भी रखें</string>
+    <string name="review_link_address">खरीदार का पता यहाँ भी रखें</string>
+    <string name="review_link_state">खरीदार का राज्य यहाँ भी रखें</string>
     <string name="review_item">आइटम %1$s</string>
     <string name="review_item_code">आइटम कोड: %1$s</string>
     <string name="review_item_remove">आइटम %1$s हटाएँ</string>

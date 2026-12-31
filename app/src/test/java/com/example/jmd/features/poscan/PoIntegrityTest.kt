@@ -103,6 +103,24 @@ class PoIntegrityTest {
     }
 
     @Test
+    fun `the email under the signature is not part of the designation`() {
+        listOf(
+            "admm@bvp.railnet.gov.in", "admm @bvp.railnet.gov.in", "admm@ bvp. railnet.gov.in",
+            "admm©bvp.railnet.gov.in", "admmbvp.railnet.gov.in", "Email: admm@bvp.railnet.gov.in"
+        ).forEach { email ->
+            listOf(
+                signed("Digitally Signed by RAMESH B SHARMA, AMM-BVP", email, "for Sr DMM Bhavnagar"),
+                signed("Digitally Signed by RAMESH B", "SHARMA, AMM-BVP", email, "for Sr DMM Bhavnagar"),
+                signed("Digitally Signed by RAMESH B SHARMA, AMM-BVP $email")
+            ).forEach { page ->
+                val found = field(page, PoField.SIGNER_DESIGNATION)
+                assertWithMessage(email).that(found?.value).isEqualTo("AMM-BVP")
+                assertWithMessage(email).that(found?.status).isEqualTo(FieldStatus.OK)
+            }
+        }
+    }
+
+    @Test
     fun `a missing designation stays empty and is never the signer's name`() {
         val page = signed("Digitally Signed by RAMESH KUMAR", "SHARMA", "for Dy.CMM/GSD/CNB/NCR")
 

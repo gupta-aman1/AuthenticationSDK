@@ -58,7 +58,7 @@ data class ReviewParty(
     val needsReview get() = listOf(name, phone, address, gstin).any { it.needsReview }
 }
 
-/** Buyer details that can be copied from the consignee. */
+/** Buyer details that can be copied to the consignee. */
 enum class BuyerLink(@param:StringRes val label: Int) {
     GSTIN(R.string.review_link_gstin),
     ADDRESS(R.string.review_link_address),
@@ -103,7 +103,7 @@ data class PoReview(
     val warnings: List<UiText> = emptyList(),
     val customerMatches: List<CustomerSuggestion> = emptyList(),
     val existingInvoices: List<String> = emptyList(),
-    /** The ticked "Set as Buyer" boxes, each with the buyer as it was before ticking. */
+    /** The ticked "Set as Buyer" boxes, each with the consignee as it was before ticking. */
     val buyerLinks: Map<BuyerLink, ReviewParty> = emptyMap()
 ) {
     val fieldsToCheck: Int
@@ -111,7 +111,7 @@ data class PoReview(
                 listOf(buyer, consignee).count { it.needsReview } +
                 items.count { it.needsReview }
 
-    /** Ticking copies the consignee's value; unticking brings back what the buyer had before. */
+    /** Ticking copies the buyer's value; unticking brings back what the consignee had before. */
     fun setBuyerLink(link: BuyerLink, isLinked: Boolean): PoReview {
 
         val before = buyerLinks[link]
@@ -119,31 +119,31 @@ data class PoReview(
         return when {
             isLinked == (before != null) -> this
             before != null -> copy(
-                // A value the user entered while the consignee was empty is not a copy.
-                buyer = if (link.valueIn(buyer) == link.valueIn(consignee)) link.copy(before, buyer) else buyer,
+                // A value the user entered while the buyer was empty is not a copy.
+                consignee = if (link.valueIn(consignee) == link.valueIn(buyer)) link.copy(before, consignee) else consignee,
                 buyerLinks = buyerLinks - link
             )
             else -> copy(
-                // An empty consignee field must not erase the buyer's.
-                buyer = if (link.valueIn(consignee) == null) buyer else link.copy(consignee, buyer),
-                buyerLinks = buyerLinks + (link to buyer)
+                // An empty buyer field must not erase the consignee's.
+                consignee = if (link.valueIn(buyer) == null) consignee else link.copy(buyer, consignee),
+                buyerLinks = buyerLinks + (link to consignee)
             )
         }
     }
 
     /**
-     * Applies a change and keeps ticked fields equal to the consignee's. Editing
-     * a copied buyer field directly unticks its box, so the user's text stays.
+     * Applies a change and keeps ticked fields equal to the buyer's. Editing
+     * a copied consignee field directly unticks its box, so the user's text stays.
      */
     fun edited(change: (PoReview) -> PoReview): PoReview {
 
         val after = change(this)
 
         return (buyerLinks.keys intersect after.buyerLinks.keys).fold(after) { review, link ->
-            val source = link.valueIn(review.consignee)
+            val source = link.valueIn(review.buyer)
             when {
-                source != link.valueIn(consignee) -> review.copy(buyer = link.copy(review.consignee, review.buyer))
-                source != null && link.valueIn(review.buyer) != source ->
+                source != link.valueIn(buyer) -> review.copy(consignee = link.copy(review.buyer, review.consignee))
+                source != null && link.valueIn(review.consignee) != source ->
                     review.copy(buyerLinks = review.buyerLinks - link)
                 else -> review
             }

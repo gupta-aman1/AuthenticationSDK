@@ -47,12 +47,14 @@ class SignatureExtractor(private val layouts: List<PageLayout>, private val labe
         val following = generateSequence(layout.below(segment, 1.5f)) { layout.below(it, 1.5f) }
             .take(MAX_LINES)
             .takeWhile { !END.containsMatchIn(it.text) }
+            // The signer's email is printed under the designation and is not part of it.
+            .filterNot { EMAIL.containsMatchIn(it.text) && it.text.replace(EMAIL, "").none(Char::isLetter) }
             .toList()
         val used = listOf(segment) + following
 
         // "for Dy.CMM/..." names the office signed for, not the signer.
         val lines = (listOf(segment.text.drop(label.range.last + 1)) + following.map { it.text })
-            .map { it.replace(SIGNED_FOR, "").trim(' ', ':') }
+            .map { it.replace(EMAIL, "").replace(SIGNED_FOR, "").trim(' ', ':') }
             .filter { it.any(Char::isLetter) }
         if (lines.isEmpty()) return null
 
@@ -106,6 +108,9 @@ class SignatureExtractor(private val layouts: List<PageLayout>, private val labe
 
         // "tor" is a common misreading of "for".
         val END = regex("""^(?:Date|Reason|Location|[ft]or\b|\d)""")
+
+        /** Also when OCR adds spaces around the "@" or loses it. */
+        val EMAIL = regex("""(?:E-?mail\s*:?\s*)?(?:\S*\s?[@©].*|\S*(?:railnet|\.\s?(?:gov|nic|com|co|org)\b).*)$""")
         val SIGNED_FOR = regex("""\s[ft]or\s+(?:Dy|and|the|on|\w?CMM|GM)\b.*$""")
 
         /**

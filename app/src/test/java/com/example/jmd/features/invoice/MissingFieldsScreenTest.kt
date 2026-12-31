@@ -175,11 +175,11 @@ class MissingFieldsScreenTest {
     }
 
     @Test
-    fun `the review screen hides the PIN code and copies ticked consignee fields`() {
+    fun `the review screen hides the PIN code and copies ticked buyer fields`() {
         var review by mutableStateOf(
             PoReview(
-                buyer = ReviewParty(address = ReviewField("KANPUR"), pin = ReviewField("208004")),
-                consignee = ReviewParty(address = ReviewField("PATNA"), gstin = ReviewField("10CONSIGNEE"), state = up)
+                buyer = ReviewParty(address = ReviewField("KANPUR"), pin = ReviewField("208004"), state = up),
+                consignee = ReviewParty(address = ReviewField("PATNA"), gstin = ReviewField("10CONSIGNEE"))
             )
         )
         compose.setContent {
@@ -207,14 +207,14 @@ class MissingFieldsScreenTest {
         labels.forEach { compose.onNodeWithText(it).performScrollTo().assertIsOff() }
 
         compose.onNodeWithText("Set as Buyer Address").performClick().assertIsOn()
-        assertThat(review.buyer.address.value).isEqualTo("PATNA")
-        assertThat(review.buyer.state).isNull()
+        assertThat(review.consignee.address.value).isEqualTo("KANPUR")
+        assertThat(review.consignee.state).isNull()
 
         compose.onNodeWithText("Set as Buyer State").performClick().assertIsOn()
-        assertThat(review.buyer.state).isSameInstanceAs(up)
+        assertThat(review.consignee.state).isSameInstanceAs(up)
         assertThat(review.buyer.pin.value).isEqualTo("208004")
 
         compose.onNodeWithText("Set as Buyer Address").performClick().assertIsOff()
-        assertThat(review.buyer.address.value).isEqualTo("KANPUR")
+        assertThat(review.consignee.address.value).isEqualTo("PATNA")
     }
 }

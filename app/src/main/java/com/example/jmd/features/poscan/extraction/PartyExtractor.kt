@@ -27,19 +27,59 @@ class PartyExtractor(
 
     fun consignee(): PoParty = find(CONSIGNEE)
 
-    fun buyer(): PoParty =
-        find(BUYER).takeIf { it.name != null } ?: PoParty(name = letterhead())
+    /** The "From" section alone when the PO has one; other buyer labels only when it has none. */
+    fun buyer(): PoParty {
+        val hasFrom = layouts.any { layout -> layout.segments.any { FROM.containsMatchIn(it.text) } }
+        return find(if (hasFrom) FROM else BUYER).takeIf { it.name != null } ?: PoParty(name = letterhead())
+    }
 
     private fun find(label: Regex): PoParty = layouts
         .flatMap { layout ->
             layout.segments
                 .filter { label.containsMatchIn(it.text) }
-                .map { parse(blockLines(layout, it, label)) }
+                .map { found ->
+                    val lines = blockLines(layout, found, label)
+                    if (CONSIGNEE_COLUMN.matches(found.text)) consigneeCell(layout, found, lines) else parse(lines)
+                }
         }
         .filter { it.name != null }
         .maxByOrNull { party ->
             listOf(party.address, party.gstin, party.phone, party.pin).count { it != null }
         } ?: PoParty()
+
+    /**
+     * A "Consignee" table column names an office over several lines ("SENIOR SECTION", "ENGINEER (C&W)",
+     * "PORBUNDAR"), so all of it is the name. With a PIN code or GSTIN it is an ordinary address block.
+     */
+    private fun consigneeCell(layout: PageLayout, label: Segment, lines: List<Segment>): PoParty {
+
+        val party = parse(lines)
+        if (party.pin != null || party.gstin != null) return party
+
+        val cell = firstTableRow(layout, label, lines).filterNot { NON_ADDRESS.containsMatchIn(it.text) }
+            .ifEmpty { return party }
+
+        return party.copy(
+            name = joined(cell).copy(value = cell.joinToString(" ") { it.text.trim() }.trim(' ', ',', '.', ':')),
+            address = null
+        )
+    }
+
+    /** With several consignees, each has a serial number ("001") beside the middle of its cell. */
+    private fun firstTableRow(layout: PageLayout, label: Segment, lines: List<Segment>): List<Segment> {
+
+        if (lines.isEmpty()) return lines
+        val height = label.box.height
+
+        val numbers = layout.segments.filter {
+            TABLE_SERIAL.matches(it.text) && it.box.left > label.box.right &&
+                    it.box.centerY > lines.first().box.top - height && it.box.centerY < lines.last().box.bottom + height
+        }
+        val column = numbers.minByOrNull { it.box.left } ?: return lines
+        val serials = numbers.filter { it.box.overlapsHorizontally(column.box) }.sortedBy { it.box.centerY }
+
+        return lines.filter { line -> serials.minBy { abs(it.box.centerY - line.box.centerY) } === serials.first() }
+    }
 
     /** Lines that belong to the label's own column, top to bottom. */
     private fun blockLines(layout: PageLayout, label: Segment, pattern: Regex): List<Segment> {
@@ -50,7 +90,11 @@ class PartyExtractor(
         val height = label.box.height
 
         val previous = row.getOrNull(position - 1)
+        // "From" stands beside the supplier's address, which must stay out even when "To" was not
+        // recognised or ended up on another row.
+        val isFrom = pattern === FROM
         val left = when {
+            isFrom -> label.box.left - height * 0.5f
             previous == null -> 0f
             ANY_PARTY.containsMatchIn(previous.text) -> label.box.left - height * 0.5f
             else -> previous.box.right
@@ -75,6 +119,7 @@ class PartyExtractor(
 
             val words = next.flatMap { it.words }
                 .filter { it.box.centerX > left && it.box.centerX < right }
+                .let { if (isFrom) withoutStamp(it, label) else it }
             if (words.isEmpty()) continue
 
             val line = Segment(words, label.page)
@@ -84,7 +129,8 @@ class PartyExtractor(
             if (SECTION_START.containsMatchIn(line.text) || ANY_PARTY.containsMatchIn(line.text)) break
 
             // A sentence running across the columns also ends the block.
-            val crossing = next.filter { it.box.right > left && it.box.left < right }
+            val end = if (isFrom) line.box.right else right
+            val crossing = next.filter { it.box.right > left && it.box.left < end }
             if (crossing.any { SECTION_START.containsMatchIn(it.text) }) break
 
             lines.add(line)
@@ -93,6 +139,19 @@ class PartyExtractor(
         }
 
         return lines
+    }
+
+    /** Drops the signature stamp, which is printed to the right of the "From" section. */
+    private fun withoutStamp(words: List<OcrWord>, label: Segment): List<OcrWord> {
+
+        val height = label.box.height
+        val first = words.firstOrNull()?.takeIf { it.box.left < label.box.left + height * MAX_INDENT }
+            ?: return emptyList()
+
+        val end = words.zipWithNext().firstOrNull { (a, b) -> b.box.left - a.box.right > height * STAMP_GAP }
+            ?.first?.box?.right ?: Float.MAX_VALUE
+
+        return words.filter { it === first || it.box.right <= end }
     }
 
     private fun wordsFrom(segment: Segment, offset: Int): List<OcrWord> {
@@ -131,7 +190,7 @@ class PartyExtractor(
             address = addressLines.takeIf { it.isNotEmpty() }?.let(::joined),
             city = cityOfPin(body) ?: city(addressLines)?.flag(FieldStatus.REVIEW, UiText(R.string.review_note_city_no_pin)),
             state = state(addressLines, gstin),
-            pin = match(addressLines, PIN),
+            pin = match(addressLines, PIN_LINE)?.let { it.copy(value = it.value.filter(Char::isDigit)) },
             gstin = gstin,
             phone = match(lines, PHONE),
             email = match(lines, EMAIL)
@@ -240,21 +299,30 @@ class PartyExtractor(
         private const val LINE_GAP = 2.2f
         private const val MAX_LINES = 9
 
+        /** In heights of the "From" label. */
+        private const val MAX_INDENT = 6f
+        private const val STAMP_GAP = 3f
+
         private const val DETAIL = """(?:\s*(?:Name|Details|Address))*(?:\s*(?:&|and)\s*Address)?\s*(?:[:\-]|$)"""
 
         private val SUPPLIER = Regex(
             """^(?:To\s*[,.:]?\s*$|To\s*[,.:]?\s*M/s\b\.?|(?:Supplier|Vendor|Seller)$DETAIL|M/s\b\.?)""",
             RegexOption.IGNORE_CASE
         )
+
+        /** Also as OCR misreads it: "Frorn," */
+        private val FROM = Regex("""^Fr[o0](?:m|rn)\s*[,.:;]?\s*$""", RegexOption.IGNORE_CASE)
         private val BUYER = Regex(
-            """^(?:From\s*[,.:]?\s*$|(?:Buyer|Purchaser|Bill(?:ed)?\s*To|Invoice\s*To|Issued\s*By)$DETAIL)""",
+            """${FROM.pattern}|^(?:(?:Buyer|Purchaser|Bill(?:ed)?\s*To|Invoice\s*To|Issued\s*By)$DETAIL)""",
             RegexOption.IGNORE_CASE
         )
         private val CONSIGNEE = Regex(
             """^(?:Consignee|Ship(?:ped)?\s*To|Deliver(?:y)?\s*(?:To|At|Address))$DETAIL""",
             RegexOption.IGNORE_CASE
         )
-        internal val ANY_PARTY = Regex(
+        private val CONSIGNEE_COLUMN = Regex("""Consignee\s*""", RegexOption.IGNORE_CASE)
+        private val TABLE_SERIAL = Regex("""\d{3}""")
+        internal val ANY_PARTY =Regex(
             "${SUPPLIER.pattern}|${BUYER.pattern}|${CONSIGNEE.pattern}", RegexOption.IGNORE_CASE
         )
 
@@ -286,7 +354,6 @@ class PartyExtractor(
             """\b(?:Road|Rd|Street|St|Marg|Lane|Chauraha|Chowk|Crossing|Near|Opp|Opposite|Behind|Office|Depot|Stores?|Building|Bhawan|Bhavan|Floor|Block|Sector|Phase|Colony|Estate|Area|Compound|Complex|Plot|Gate|Station|Workshop|Shed|Division|Post|Tehsil|Dy|CMM)\b""",
             RegexOption.IGNORE_CASE
         )
-        private val PIN = Regex("""\b[1-9]\d{5}\b""")
         private val EMAIL = Regex("""[\w.+-]+@[\w-]+(?:\.[\w-]+)+""")
         private val PHONE = Regex(
             """\b(?:Ph(?:one)?|Tel|Mob(?:ile)?|Contact)\b[^\d+]{0,12}(\+?\d[\d \-]{7,14}\d)""",

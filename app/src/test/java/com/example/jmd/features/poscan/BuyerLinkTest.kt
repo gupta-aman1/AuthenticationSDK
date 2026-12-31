@@ -10,7 +10,7 @@ import com.example.jmd.features.poscan.presentation.ReviewParty
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
-/** The "Set as Buyer" boxes on the review screen. */
+/** The consignee's "Set as Buyer" boxes, which copy the buyer's details to the consignee. */
 class BuyerLinkTest {
 
     private val states = StateRepository().getStates()
@@ -25,7 +25,7 @@ class BuyerLinkTest {
         consignee = party("10CONSIGNEE", "PATNA", bihar)
     )
 
-    private fun PoReview.values() = listOf(buyer.gstin.value, buyer.address.value, buyer.state)
+    private fun ReviewParty.values() = listOf(gstin.value, address.value, state)
 
     private fun PoReview.editConsignee(change: (ReviewParty) -> ReviewParty) =
         edited { it.copy(consignee = change(it.consignee)) }
@@ -41,55 +41,56 @@ class BuyerLinkTest {
             val ticked = BuyerLink.entries.filter { mask shr it.ordinal and 1 == 1 }
             val linked = ticked.fold(review) { current, link -> current.setBuyerLink(link, true) }
 
-            assertThat(linked.values()).containsExactly(
-                if (BuyerLink.GSTIN in ticked) "10CONSIGNEE" else "09BUYER",
-                if (BuyerLink.ADDRESS in ticked) "PATNA" else "KANPUR",
-                if (BuyerLink.STATE in ticked) bihar else up
+            assertThat(linked.buyer).isEqualTo(review.buyer)
+            assertThat(linked.consignee.values()).containsExactly(
+                if (BuyerLink.GSTIN in ticked) "09BUYER" else "10CONSIGNEE",
+                if (BuyerLink.ADDRESS in ticked) "KANPUR" else "PATNA",
+                if (BuyerLink.STATE in ticked) up else bihar
             ).inOrder()
 
-            // Later consignee changes reach only the ticked fields.
-            val changed = linked.editConsignee { party("27NEW", "MUMBAI", states.first { it.stateCode == "27" }) }
-            assertThat(changed.buyer.gstin.value == "27NEW").isEqualTo(BuyerLink.GSTIN in ticked)
-            assertThat(changed.buyer.address.value == "MUMBAI").isEqualTo(BuyerLink.ADDRESS in ticked)
-            assertThat(changed.buyer.state?.stateCode == "27").isEqualTo(BuyerLink.STATE in ticked)
+            // Later buyer changes reach only the ticked fields.
+            val changed = linked.editBuyer { party("27NEW", "MUMBAI", states.first { it.stateCode == "27" }) }
+            assertThat(changed.consignee.gstin.value == "27NEW").isEqualTo(BuyerLink.GSTIN in ticked)
+            assertThat(changed.consignee.address.value == "MUMBAI").isEqualTo(BuyerLink.ADDRESS in ticked)
+            assertThat(changed.consignee.state?.stateCode == "27").isEqualTo(BuyerLink.STATE in ticked)
 
             val unticked = ticked.fold(changed) { current, link -> current.setBuyerLink(link, false) }
-            assertThat(unticked.values()).isEqualTo(review.values())
-            assertThat(unticked.editConsignee { review.consignee }.values()).isEqualTo(review.values())
+            assertThat(unticked.consignee.values()).isEqualTo(review.consignee.values())
+            assertThat(unticked.editBuyer { review.buyer }.consignee.values()).isEqualTo(review.consignee.values())
         }
     }
 
     @Test
-    fun `editing a copied buyer field keeps the user's text and unticks only its box`() {
+    fun `editing a copied consignee field keeps the user's text and unticks only its box`() {
         val linked = review.setBuyerLink(BuyerLink.ADDRESS, true).setBuyerLink(BuyerLink.GSTIN, true)
-            .editBuyer { it.copy(address = it.address.edit("PATNA CITY")) }
+            .editConsignee { it.copy(address = it.address.edit("KANPUR CITY")) }
 
         assertThat(linked.buyerLinks.keys).containsExactly(BuyerLink.GSTIN)
 
-        val changed = linked.editConsignee { it.copy(address = it.address.edit("GAYA"), gstin = it.gstin.edit("10X")) }
-        assertThat(changed.buyer.address.value).isEqualTo("PATNA CITY")
-        assertThat(changed.buyer.gstin.value).isEqualTo("10X")
+        val changed = linked.editBuyer { it.copy(address = it.address.edit("AGRA"), gstin = it.gstin.edit("09X")) }
+        assertThat(changed.consignee.address.value).isEqualTo("KANPUR CITY")
+        assertThat(changed.consignee.gstin.value).isEqualTo("09X")
     }
 
     @Test
-    fun `other buyer edits leave the boxes ticked`() {
-        val linked = review.setBuyerLink(BuyerLink.STATE, true).editBuyer { it.copy(name = it.name.edit("AMM")) }
+    fun `other consignee edits leave the boxes ticked`() {
+        val linked = review.setBuyerLink(BuyerLink.STATE, true).editConsignee { it.copy(name = it.name.edit("SSE")) }
         assertThat(linked.buyerLinks.keys).containsExactly(BuyerLink.STATE)
-        assertThat(linked.buyer.state).isEqualTo(bihar)
+        assertThat(linked.consignee.state).isEqualTo(up)
     }
 
     @Test
-    fun `an empty consignee erases nothing and is copied once it is filled`() {
-        val empty = BuyerLink.entries.fold(review.copy(consignee = ReviewParty())) { current, link ->
+    fun `an empty buyer erases nothing and is copied once it is filled`() {
+        val empty = BuyerLink.entries.fold(review.copy(buyer = ReviewParty())) { current, link ->
             current.setBuyerLink(link, true)
         }
-        assertThat(empty.values()).isEqualTo(review.values())
+        assertThat(empty.consignee.values()).isEqualTo(review.consignee.values())
 
-        val typed = empty.editBuyer { it.copy(gstin = it.gstin.edit("09TYPED")) }
-        assertThat(typed.setBuyerLink(BuyerLink.GSTIN, false).buyer.gstin.value).isEqualTo("09TYPED")
+        val typed = empty.editConsignee { it.copy(gstin = it.gstin.edit("10TYPED")) }
+        assertThat(typed.setBuyerLink(BuyerLink.GSTIN, false).consignee.gstin.value).isEqualTo("10TYPED")
 
-        val filled = empty.editConsignee { review.consignee }
-        assertThat(filled.values()).containsExactly("10CONSIGNEE", "PATNA", bihar).inOrder()
+        val filled = empty.editBuyer { review.buyer }
+        assertThat(filled.consignee.values()).containsExactly("09BUYER", "KANPUR", up).inOrder()
     }
 
     @Test
@@ -97,9 +98,9 @@ class BuyerLinkTest {
         val linked = BuyerLink.entries.fold(review) { current, link -> current.setBuyerLink(link, true) }
         val customer = PoReviewMapper.toPrefill(linked).customer
 
-        assertThat(customer.gstin).isEqualTo("10CONSIGNEE")
-        assertThat(customer.address).isEqualTo("PATNA")
-        assertThat(customer.state).isSameInstanceAs(bihar)
-        assertThat(customer.consigneeState.Consigneestate).isSameInstanceAs(bihar)
+        assertThat(customer.consigneeState.ConsigneeGstin).isEqualTo("09BUYER")
+        assertThat(customer.consigneeState.Consigneeaddress).isEqualTo("KANPUR")
+        assertThat(customer.consigneeState.Consigneestate).isSameInstanceAs(up)
+        assertThat(customer.state).isSameInstanceAs(up)
     }
 }

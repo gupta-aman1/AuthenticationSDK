@@ -231,7 +231,8 @@ class ItemExtractor(
 
     // ── Labelled blocks ─────────────────────────────────────────
 
-    private class Part(val column: Column, val row: Int, val value: Extracted)
+    /** @property isDoubtful a quantity from the text of a description, such as "TOTAL QUANTITY = 94 NOS" for a set */
+    private class Part(val column: Column, val row: Int, val value: Extracted, val isDoubtful: Boolean = false)
 
     /**
      * An item is kept when any of its main parts was read, so that one misread
@@ -239,11 +240,15 @@ class ItemExtractor(
      */
     private fun fromLabels(): List<PoItem> {
 
+        // The PO then prints every item's quantity under this label, so a total in a description is never one.
+        val hasItemQuantity = layouts.any { layout -> layout.segments.any { ITEM_QTY_LABEL.containsMatchIn(it.text) } }
+
         val parts = layouts.flatMapIndexed { page, layout ->
+            val descriptions = layout.segments.flatMap { descriptionLines(layout, it) }.toSet()
             layout.rows.flatMapIndexed { index, row ->
-                row.flatMap { segment -> partsIn(layout, segment, page * ROWS_PER_PAGE + index) }
+                row.flatMap { segment -> partsIn(layout, segment, page * ROWS_PER_PAGE + index, segment in descriptions) }
             }
-        }
+        }.filterNot { it.isDoubtful && hasItemQuantity }
 
         // Without its colon, "Description" only counts beside other labelled values.
         val hasOthers = parts.any { it.column != Column.DESCRIPTION }
@@ -264,9 +269,14 @@ class ItemExtractor(
             }
     }
 
-    private fun Extracted.asNumber() = PoValues.number(value)?.let { copy(value = PoValues.plain(it)) }
+    /** A "1" read as a letter ("l Nos.") is repaired, but the user must confirm it. */
+    private fun Extracted.asNumber(): Extracted? =
+        PoValues.number(value)?.let { copy(value = PoValues.plain(it)) }
+            ?: PoValues.amount(value)?.let {
+                copy(value = PoValues.plain(it)).flag(FieldStatus.REVIEW, LabelExtractor.UNCLEAR_FIGURE)
+            }
 
-    private fun partsIn(layout: PageLayout, segment: Segment, row: Int): List<Part> {
+    private fun partsIn(layout: PageLayout, segment: Segment, row: Int, isDescription: Boolean): List<Part> {
 
         fun part(column: Column, label: Regex, value: Regex, parse: (String) -> String? = { it }) =
             labels.at(layout, segment, label, value, parse)?.let { Part(column, row, it) }
@@ -274,7 +284,11 @@ class ItemExtractor(
         return listOfNotNull(
             part(Column.CODE, PL_LABEL, PL_VALUE)?.let { Part(it.column, row, plNumber(it.value)) }
                 ?: part(Column.CODE, CODE_LABEL, CODE_VALUE),
-            part(Column.QUANTITY, QTY_LABEL, QTY_VALUE),
+            part(Column.QUANTITY, QTY_LABEL, QTY_VALUE)?.let {
+                // Without its "=", a wrapped "TOTAL QUANTITY 94 NOS" looks like a label.
+                if (!isDescription) Part(it.column, row, it.value, isDoubtful = TOTAL_QTY.containsMatchIn(segment.text))
+                else Part(it.column, row, it.value.flag(FieldStatus.REVIEW, LabelExtractor.UNCLEAR_FIGURE), isDoubtful = true)
+            },
             description(layout, segment)?.let { Part(Column.DESCRIPTION, row, it) },
             part(Column.HSN, HSN_LABEL, HSN_VALUE),
             part(Column.RATE, RATE_LABEL, MONEY_VALUE) { PoValues.amount(it)?.let(PoValues::plain) }
@@ -290,10 +304,13 @@ class ItemExtractor(
     }
 
     /** Groups the parts of each item. The first value of a kind is used, as a delivery schedule may repeat it. */
-    private fun blocks(parts: List<Part>): List<Map<Column, Extracted>> {
+    private fun blocks(parts: List<Part>): List<Map<Column, Extracted>> =
+        partBlocks(parts).map { block -> block.mapValues { it.value.value } }
+
+    private fun partBlocks(parts: List<Part>): List<Map<Column, Part>> {
 
         val first = firstInBlock(parts)
-        val blocks = mutableListOf<MutableMap<Column, Extracted>>()
+        val blocks = mutableListOf<MutableMap<Column, Part>>()
 
         for (part in parts) {
             val current = blocks.lastOrNull()
@@ -302,7 +319,10 @@ class ItemExtractor(
                 Column.CODE, Column.DESCRIPTION -> part.column in current
                 else -> false
             }
-            if (startsItem) blocks.add(mutableMapOf(part.column to part.value)) else current.getOrPut(part.column) { part.value }
+            when {
+                startsItem -> blocks.add(mutableMapOf(part.column to part))
+                current[part.column]?.isDoubtful != false -> current[part.column] = part
+            }
         }
 
         return blocks
@@ -320,31 +340,43 @@ class ItemExtractor(
 
     /** The unit printed straight after the quantity ("16 Nos."), if there is one. */
     private fun unitAfter(quantity: Extracted): Extracted? =
-        Regex("""${Regex.escape(quantity.value)}\s*([A-Za-z]+)""").find(quantity.evidence)
-            ?.let { PoValues.unit(it.groupValues[1]) }
+        Regex("""${Regex.escape(quantity.value)}\s*([A-Za-z]+)""").findAll(quantity.evidence)
+            // A "1" read as "l" also occurs in "ltem".
+            .firstNotNullOfOrNull { PoValues.unit(it.groupValues[1]) }
             ?.let { quantity.copy(value = it) }
 
     private fun description(layout: PageLayout, segment: Segment): Extracted? {
 
-        val label = DESCRIPTION_LABEL.find(segment.text) ?: return null
-        val first = segment.text.drop(label.range.last + 1).trim(' ', ':', '-')
-        if (first.length < 3 || TABLE_HEADING.containsMatchIn(first)) return null
-
-        val lines = mutableListOf(segment)
-        while (lines.size < MAX_DESCRIPTION_LINES) {
-            val next = layout.below(lines.last(), maxGapInHeights = 1.2f) ?: break
-            if (PartyExtractor.SECTION_START.containsMatchIn(next.text) || startsWithLabel(next.text)) break
-            if (next.box.left - segment.box.left > segment.box.height * 3) break
-            lines.add(next)
-        }
+        val lines = descriptionLines(layout, segment).ifEmpty { return null }
 
         return Extracted(
-            value = (listOf(first) + lines.drop(1).map { it.text }).joinToString(" "),
+            value = (listOf(afterDescriptionLabel(segment)) + lines.drop(1).map { it.text }).joinToString(" "),
             confidence = lines.minOf { it.extractAll().confidence },
             page = layout.number,
             box = lines.map { it.box }.reduce(OcrBox::union),
             evidence = lines.joinToString("\n") { it.text }
         )
+    }
+
+    private fun afterDescriptionLabel(segment: Segment): String? = DESCRIPTION_LABEL.find(segment.text)
+        ?.let { segment.text.drop(it.range.last + 1).trim(' ', ':', '-') }
+
+    /** The labelled line and the lines it continues on; empty when [segment] does not start a description. */
+    private fun descriptionLines(layout: PageLayout, segment: Segment): List<Segment> {
+
+        val first = afterDescriptionLabel(segment) ?: return emptyList()
+        if (first.length < 3 || TABLE_HEADING.containsMatchIn(first)) return emptyList()
+
+        val lines = mutableListOf(segment)
+        while (lines.size < MAX_DESCRIPTION_LINES) {
+            val next = layout.below(lines.last(), maxGapInHeights = 1.2f) ?: break
+            val isLabel = PartyExtractor.SECTION_START.containsMatchIn(next.text) || startsWithLabel(next.text)
+            if (isLabel && !DESCRIBED_TOTAL.containsMatchIn(next.text)) break
+            if (next.box.left - segment.box.left > segment.box.height * 3) break
+            lines.add(next)
+        }
+
+        return lines
     }
 
     private fun startsWithLabel(text: String) = listOf(PL_LABEL, CODE_LABEL, QTY_LABEL, RATE_LABEL, HSN_LABEL)
@@ -379,7 +411,12 @@ class ItemExtractor(
         val CODE_LABEL = regex("""\b(?:PL\s*(?:No|Number)|Item\s*Code|(?:Material|Product)\s*Code)\b\.?""")
         val CODE_VALUE = regex(CODE_PATTERN)
         val QTY_LABEL = regex("""\b(?:(?:Item|Order(?:ed)?|Total)\s*)?(?:Qty|Quantity)\b\.?""")
-        val QTY_VALUE = regex("""(${PoValues.NUMBER})""")
+        /** Also as OCR misreads it: "ltem Qty" */
+        val ITEM_QTY_LABEL = regex("""(?:^|\s)[Il1|]te(?:m|rn)\s*(?:Qty|Quantity)\b""")
+        val TOTAL_QTY = regex("""^Total\s*(?:Qty|Quantity)\b""")
+        /** "QUANTITY = 94 NOS" is a sentence of the description; labels are followed by a colon. */
+        val DESCRIBED_TOTAL = regex("""^(?:Total\s*)?(?:Qty|Quantity)\b\.?\s*=""")
+        val QTY_VALUE = regex("""(${PoValues.NUMBER}|[lI|][\dlI|]*(?=\s*(?:Nos?|Sets?|Each|Pcs|Pairs?|Kgs?|Mtrs?|Ltrs?|Lot|Job)\b))""")
         val RATE_LABEL = regex("""\b(?:Basic|Unit)\s+(?:Rate|Price)\b|^Rate\b""")
         val MONEY_VALUE = regex(PoValues.MONEY)
         val HSN_LABEL = regex("""\bHSN(?:\s*/\s*SAC)?(?:\s*(?:Code|No))?\b\.?""")

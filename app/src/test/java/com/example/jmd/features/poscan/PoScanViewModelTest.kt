@@ -408,48 +408,35 @@ class PoScanViewModelTest {
 
     private val bihar get() = viewModel.states.first { it.stateName == "Bihar" }
 
-    private fun selectConsigneeState() =
-        viewModel.updateReview { it.copy(consignee = it.consignee.copy(state = bihar)) }
+    private val consignee get() = viewModel.state.value.review!!.consignee
 
     @Test
-    fun `a ticked consignee state wins over a late lookup, and unticking looks it up again`() = runBlocking<Unit> {
-        scan()
-        selectConsigneeState()
-        val linked = buyerAfterLateAnswer {
-            selectConsigneeState()
-            viewModel.setBuyerLink(BuyerLink.STATE, true)
-        }
-        assertThat(linked.state).isEqualTo(bihar)
-
-        coEvery { stateFinder.find("208004") } returns kanpur
-        viewModel.setBuyerLink(BuyerLink.STATE, false)
-        assertThat(waitForNote("Selected from PIN 208004").review!!.buyer.state).isEqualTo(uttarPradesh)
-    }
-
-    @Test
-    fun `a state found from the PIN code later leaves the box ticked`() = runBlocking<Unit> {
+    fun `a state found after ticking also reaches the consignee`() = runBlocking<Unit> {
         scan()
         val found = buyerAfterLateAnswer { viewModel.setBuyerLink(BuyerLink.STATE, true) }
+
         assertThat(found.state).isEqualTo(uttarPradesh)
+        assertThat(consignee.state).isEqualTo(uttarPradesh)
         assertThat(viewModel.state.value.review!!.buyerLinks.keys).containsExactly(BuyerLink.STATE)
 
-        selectConsigneeState()
-        assertThat(buyer.state).isEqualTo(bihar)
-    }
-
-    @Test
-    fun `choosing a saved customer unticks the boxes`() = runBlocking<Unit> {
-        scan()
-        selectConsigneeState()
-        viewModel.setBuyerLink(BuyerLink.STATE, true)
-        viewModel.useCustomer(CustomerSuggestion(1, "AMM", "", "KANPUR", "", "09", "Uttar Pradesh"))
-
-        assertThat(viewModel.state.value.review!!.buyerLinks).isEmpty()
+        viewModel.setBuyerLink(BuyerLink.STATE, false)
+        assertThat(consignee.state).isNull()
         assertThat(buyer.state).isEqualTo(uttarPradesh)
     }
 
     @Test
-    fun `ticked values are saved for the buyer`() = runBlocking<Unit> {
+    fun `choosing a saved customer updates the ticked consignee fields`() = runBlocking<Unit> {
+        scan()
+        viewModel.setBuyerLink(BuyerLink.ADDRESS, true)
+        viewModel.useCustomer(CustomerSuggestion(1, "AMM", "", "PATNA", "", "10", "Bihar"))
+
+        assertThat(consignee.address.value).isEqualTo("PATNA")
+        assertThat(consignee.state).isNull()
+        assertThat(viewModel.state.value.review!!.buyerLinks.keys).containsExactly(BuyerLink.ADDRESS)
+    }
+
+    @Test
+    fun `ticked values are saved for the consignee`() = runBlocking<Unit> {
         val database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java)
             .allowMainThreadQueries().build()
         val repository = InvoiceRepositoryImpl(mockk(), mockk(), database.invoiceDao(), JsonParser())
@@ -457,7 +444,7 @@ class PoScanViewModelTest {
 
         scan()
         viewModel.updateReview {
-            it.copy(consignee = it.consignee.run { copy(gstin = gstin.edit("10ABCDE1234F1Z5"), address = address.edit("PATNA"), state = bihar) })
+            it.copy(buyer = it.buyer.run { copy(gstin = gstin.edit("10ABCDE1234F1Z5"), address = address.edit("PATNA"), state = bihar) })
         }
         BuyerLink.entries.forEach { viewModel.setBuyerLink(it, true) }
         form.prefillFromPo(PoReviewMapper.toPrefill(viewModel.state.value.review!!))
@@ -465,9 +452,9 @@ class PoScanViewModelTest {
         val saved = repository.getInvoiceById(id)!!
         database.close()
 
-        val customer = saved.customer!!
-        assertThat(listOf(customer.gstin, customer.address, customer.stateId, customer.stateName))
-            .containsExactly("10ABCDE1234F1Z5", "PATNA", bihar.stateCode, "Bihar").inOrder()
-        assertThat(saved.consignee!!.stateId).isEqualTo(bihar.stateCode)
+        val consignee = saved.consignee!!
+        assertThat(listOf(consignee.gstin, consignee.address, consignee.stateId))
+            .containsExactly("10ABCDE1234F1Z5", "PATNA", bihar.stateCode).inOrder()
+        assertThat(saved.customer!!.stateId).isEqualTo(bihar.stateCode)
     }
 }

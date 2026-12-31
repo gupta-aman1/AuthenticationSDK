@@ -17,6 +17,7 @@ import com.example.jmd.features.poscan.domain.PoDocument
 import com.example.jmd.features.poscan.domain.PoField
 import com.example.jmd.features.poscan.domain.PoItem
 import com.example.jmd.features.poscan.domain.PoParty
+import com.example.jmd.features.poscan.location.PinCodeStateFinder
 import java.util.Locale
 
 /** An editable value that remembers what was read from the PO. */
@@ -49,6 +50,8 @@ data class ReviewParty(
     /** Only used to find the state; the invoice has no field for it. */
     val pin: ReviewField = ReviewField(),
     val state: StateModel? = null,
+    /** Printed on the PO. Used for a buyer with a PIN code only when the lookup gives no state. */
+    val printedState: StateModel? = null,
     /** False for a state printed on the PO, saved with a customer or chosen by the user. */
     val isStateFromPin: Boolean = false,
     /** Where the state came from, or why it must be selected by hand. */
@@ -229,7 +232,11 @@ object PoReviewMapper {
      * signer's designation, and the address is the organisation in the heading
      * with the city from the "From" section.
      */
-    private fun buyer(document: PoDocument, states: List<StateModel>) = party(document.buyer, states).copy(
+    private fun buyer(document: PoDocument, states: List<StateModel>) = party(document.buyer, states).let {
+        // The state always comes from the PIN code when there is one.
+        val hasPin = PinCodeStateFinder.isPinCode(document.buyer.pin?.value.orEmpty())
+        if (hasPin) it.copy(state = null, printedState = it.state) else it
+    }.copy(
         name = ReviewField.of(
             document.fields[PoField.SIGNER_DESIGNATION],
             missingNote = UiText(R.string.review_enter_designation)

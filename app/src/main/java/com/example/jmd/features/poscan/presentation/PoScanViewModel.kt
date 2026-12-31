@@ -306,8 +306,7 @@ class PoScanViewModel @Inject constructor(
         if (buyer.state != null && !buyer.isStateFromPin) return
 
         val pin = buyer.pin.value
-        // A doubtful PIN code could lead to the wrong state, and so to the wrong tax.
-        val canSearch = PinCodeStateFinder.isPinCode(pin) && !buyer.pin.needsReview
+        val canSearch = PinCodeStateFinder.isPinCode(pin)
 
         // The state of an earlier PIN code no longer applies.
         updateBuyer {
@@ -330,27 +329,16 @@ class PoScanViewModel @Inject constructor(
     }
 
     private fun ReviewParty.withResult(pin: String, result: StateLookup): ReviewParty = when (result) {
-        is StateLookup.Found -> {
-            // The address is "ORGANISATION, CITY".
-            val city = address.value.substringAfterLast(',', "").trim()
-            if (city.isEmpty() || result.covers(city)) {
-                copy(state = result.state, isStateFromPin = true, stateNote = UiText(R.string.review_state_from_pin, pin))
-            } else {
-                copy(
-                    stateNote = UiText(
-                        R.string.review_state_other_city,
-                        pin, result.district, result.state.label ?: result.state.stateName, city
-                    )
-                )
-            }
-        }
+        is StateLookup.Found ->
+            copy(state = result.state, isStateFromPin = true, stateNote = UiText(R.string.review_state_from_pin, pin))
 
-        is StateLookup.Conflicting ->
-            copy(stateNote = UiText(R.string.review_state_conflict, pin, result.stateNames.joinToString()))
-
-        StateLookup.NotFound -> copy(stateNote = UiText(R.string.review_state_not_found, pin))
-        StateLookup.Unavailable -> copy(stateNote = UiText(R.string.review_state_unavailable))
+        StateLookup.NotFound -> withPrintedState(UiText(R.string.review_state_not_found, pin))
+        StateLookup.Unavailable -> withPrintedState(UiText(R.string.review_state_unavailable))
     }
+
+    /** @param missing shown when the PO does not name a state either */
+    private fun ReviewParty.withPrintedState(missing: UiText) =
+        copy(state = printedState, stateNote = missing.takeIf { printedState == null })
 
     private fun updateBuyer(change: (ReviewParty) -> ReviewParty) =
         updateReview { it.copy(buyer = change(it.buyer)) }

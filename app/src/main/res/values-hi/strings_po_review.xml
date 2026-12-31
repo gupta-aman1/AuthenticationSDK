@@ -43,8 +43,6 @@
     <string name="review_state_searching">PIN %1$s का राज्य ढूँढा जा रहा है…</string>
     <string name="review_state_pin_unclear">PO पर PIN कोड साफ़ नहीं है। कृपया राज्य चुनें।</string>
     <string name="review_state_from_pin">PIN %1$s से चुना गया। कृपया जाँचें।</string>
-    <string name="review_state_other_city">PIN %1$s, %2$s, %3$s में है, लेकिन पते में %4$s लिखा है। कृपया राज्य चुनें।</string>
-    <string name="review_state_conflict">PIN %1$s एक से ज़्यादा राज्यों में है (%2$s)। कृपया राज्य चुनें।</string>
     <string name="review_state_not_found">PIN %1$s के लिए कोई राज्य नहीं मिला। कृपया राज्य चुनें।</string>
     <string name="review_state_unavailable">राज्य का पता नहीं लगाया जा सका। कृपया राज्य चुनें।</string>
 

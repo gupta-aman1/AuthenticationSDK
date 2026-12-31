@@ -77,6 +77,7 @@ class PoScanViewModelTest {
         every { images.process(any(), any(), any()) } returns emptyList()
         coEvery { reader.read(any(), any(), any(), any()) } returns OcrFixtures.railwayPage()
         coEvery { invoices.searchCustomersByName(any()) } returns emptyList()
+        coEvery { invoices.searchCustomersByGstin(any()) } returns emptyList()
         coEvery { invoices.getInvoiceNumbersByPo(any()) } returns emptyList()
         coEvery { stateFinder.find(any()) } returns StateLookup.NotFound
         viewModel = PoScanViewModel(files, images, PoReader(reader, OcrFixtures.extractor), invoices, stateFinder, StateRepository())
@@ -224,7 +225,7 @@ class PoScanViewModelTest {
     // ── State of the buyer's PIN code ───────────────────────────────
 
     private val uttarPradesh get() = viewModel.states.first { it.stateCode == "09" }
-    private val kanpur get() = StateLookup.Found(uttarPradesh, "Kanpur Nagar", setOf("kanpur nagar", "kanpur"))
+    private val kanpur get() = StateLookup.Found(uttarPradesh)
 
     private fun enterPin(pin: String) =
         viewModel.updateReview { it.copy(buyer = it.buyer.copy(pin = it.buyer.pin.edit(pin))) }
@@ -257,6 +258,57 @@ class PoScanViewModelTest {
         assertThat(viewModel.state.value.review!!.consignee.state).isNull()
     }
 
+    /** The railway PO with one line of its "From" section printed differently. */
+    private fun printing(line: String, instead: String) {
+        val page = OcrFixtures.railwayPage()
+        val index = page.lines.indexOfFirst { words -> words.joinToString(" ") { it.text } == line }
+        val start = page.lines[index].first().box
+        val changed = OcrFixtures.page(OcrFixtures.Line(start.left, start.centerY, instead)).lines.single()
+        coEvery { reader.read(any(), any(), any(), any()) } returns
+                page.copy(lines = page.lines.toMutableList().also { it[index] = changed })
+    }
+
+    @Test
+    fun `a PIN code with letters for digits is repaired before the lookup`() = runBlocking<Unit> {
+        printing("208004", "ZOBOO4")
+        coEvery { stateFinder.find("208004") } returns kanpur
+        scan()
+        waitForNote("Selected from PIN 208004")
+
+        assertThat(buyer.state).isEqualTo(uttarPradesh)
+        assertThat(buyer.address.value).isEqualTo("NORTH CENTRAL RAILWAY, KANPUR")
+    }
+
+    @Test
+    fun `the lookup is asked even when the From section names a state`() = runBlocking<Unit> {
+        printing("Kanpur", "Kanpur, Bihar")
+        coEvery { stateFinder.find("208004") } returns kanpur
+        scan()
+        waitForNote("Selected from PIN 208004")
+
+        assertThat(buyer.state).isEqualTo(uttarPradesh)
+    }
+
+    @Test
+    fun `the lookup is asked even when the From section has a GSTIN`() = runBlocking<Unit> {
+        printing("Website: https://www.ireps.gov.in/", "GSTIN: 27AAAGM0289C1ZL")
+        coEvery { stateFinder.find("208004") } returns kanpur
+        scan()
+        waitForNote("Selected from PIN 208004")
+
+        assertThat(buyer.state).isEqualTo(uttarPradesh)
+    }
+
+    @Test
+    fun `the printed state is used only when the lookup fails`() = runBlocking<Unit> {
+        printing("Kanpur", "Kanpur, Bihar")
+        coEvery { stateFinder.find("208004") } returns StateLookup.Unavailable
+        scan()
+
+        assertThat(waitFor { it.review?.buyer?.state != null }.review!!.buyer.state?.stateName).isEqualTo("Bihar")
+        coVerify(exactly = 1) { stateFinder.find("208004") }
+    }
+
     @Test
     fun `the review opens while the state is still being looked up`() = runBlocking<Unit> {
         val answer = CompletableDeferred<StateLookup>()
@@ -270,10 +322,10 @@ class PoScanViewModelTest {
     }
 
     @Test
-    fun `an unclear or failed lookup leaves the state to the user`() = runBlocking<Unit> {
-        coEvery { stateFinder.find(any()) } returns StateLookup.Conflicting(listOf("Bihar", "Maharashtra"))
+    fun `a failed lookup leaves the state to the user`() = runBlocking<Unit> {
+        coEvery { stateFinder.find(any()) } returns StateLookup.NotFound
         scan()
-        waitForNote("(Bihar, Maharashtra). Please select it")
+        waitForNote("No state was found for PIN 208004")
         assertThat(buyer.state).isNull()
 
         coEvery { stateFinder.find(any()) } returns StateLookup.Unavailable
@@ -321,15 +373,16 @@ class PoScanViewModelTest {
     }
 
     @Test
-    fun `no request is made for a doubtful PIN code`() = runBlocking<Unit> {
+    fun `a faintly printed PIN code still selects the state`() = runBlocking<Unit> {
         val faint = OcrFixtures.railwayPage().let { page ->
             page.copy(lines = page.lines.map { line -> line.map { it.copy(confidence = 0.4f) } })
         }
         coEvery { reader.read(any(), any(), any(), any()) } returns faint
+        coEvery { stateFinder.find("208004") } returns kanpur
         scan()
+        waitForNote("Selected from PIN 208004")
 
-        coVerify(exactly = 0) { stateFinder.find(any()) }
-        assertThat(buyer.state).isNull()
+        assertThat(buyer.state).isEqualTo(uttarPradesh)
     }
 
     @Test
@@ -352,7 +405,7 @@ class PoScanViewModelTest {
     fun `changing the PIN code replaces only a state that came from it`() = runBlocking<Unit> {
         val rajasthan = viewModel.states.first { it.stateName == "Rajasthan" }
         coEvery { stateFinder.find("208004") } returns kanpur
-        coEvery { stateFinder.find("302006") } returns StateLookup.Found(rajasthan, "Jaipur", setOf("jaipur"))
+        coEvery { stateFinder.find("302006") } returns StateLookup.Found(rajasthan)
         scan()
         waitForNote("Selected from PIN 208004")
         delay(100)
@@ -370,13 +423,14 @@ class PoScanViewModelTest {
     }
 
     @Test
-    fun `a PIN code of another city selects nothing and says why`() = runBlocking<Unit> {
+    fun `the state follows the PIN code whatever city the address names`() = runBlocking<Unit> {
         val rajasthan = viewModel.states.first { it.stateName == "Rajasthan" }
-        coEvery { stateFinder.find(any()) } returns StateLookup.Found(rajasthan, "Jaipur", setOf("jaipur"))
+        coEvery { stateFinder.find(any()) } returns StateLookup.Found(rajasthan)
         scan()
-        waitForNote("PIN 208004 is in Jaipur, Rajasthan, but the address says KANPUR")
+        waitForNote("Selected from PIN 208004")
 
-        assertThat(buyer.state).isNull()
+        assertThat(buyer.state).isEqualTo(rajasthan)
+        assertThat(buyer.address.value).isEqualTo("NORTH CENTRAL RAILWAY, KANPUR")
     }
 
     @Test

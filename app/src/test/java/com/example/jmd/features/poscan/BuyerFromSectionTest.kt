@@ -7,6 +7,7 @@ import com.example.jmd.features.poscan.OcrFixtures.page
 import com.example.jmd.features.poscan.presentation.PoReviewMapper
 import com.example.jmd.features.poscan.presentation.ReviewParty
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 
 /** The buyer's PIN code, city and phone come from the "From" section; only the name is the signer's designation. */
@@ -71,6 +72,41 @@ class BuyerFromSectionTest {
 
     @Test
     fun `a PIN code with a space is still searched`() = assertFromSection(buyer(pin = "364 003"))
+
+    @Test
+    fun `a PIN code is found wherever it is printed in the section`() {
+        listOf(
+            "PIN: 364003", "Pin Code - 364003", "Bhavnagar-364003.", "Gujarat, India, 364003",
+            "364003 Ph.:02780000001", "364003, Email: dmm@example.com"
+        ).forEach { assertWithMessage(it).that(buyer(pin = it).pin.value).isEqualTo("364003") }
+
+        val oneLine = extractor.extract(
+            listOf(page(Line(20f, 95f, "To,"), Line(360f, 95f, "From,"), Line(360f, 113f, "Office of the Sr DMM, Bhavnagar 364003")))
+        )
+        assertThat(oneLine.buyer.pin?.value).isEqualTo("364003")
+    }
+
+    @Test
+    fun `digits read as letters are repaired`() {
+        listOf(
+            "364OO3", "364oo3", "3640O3", "364 OO3", "PIN: 364OO3", "Gujarat, India, 364OO3", "364OO3 Ph.:02780000001"
+        ).forEach { assertWithMessage(it).that(buyer(pin = it).pin.value).isEqualTo("364003") }
+
+        listOf("4OOOO1" to "400001", "4OOOOl" to "400001", "ZOBOO4" to "208004", "S60OO1" to "560001", "B00OI3" to "800013")
+            .forEach { (read, printed) ->
+                val found = buyer(pin = read)
+                assertWithMessage(read).that(found.pin.value).isEqualTo(printed)
+                // The city above it is still found.
+                assertWithMessage(read).that(found.address.value).isEqualTo("WESTERN RAILWAY, BHAVNAGAR")
+            }
+    }
+
+    @Test
+    fun `ordinary words and codes are not taken for a PIN code`() {
+        listOf("BOSSES", "OBOOL", "Room 100 BIS", "3640032", "36400X", "O64003", "SOLIZO").forEach {
+            assertWithMessage(it).that(buyer(pin = it).pin.value).isEmpty()
+        }
+    }
 
     @Test
     fun `the signature stamp beside the section is ignored`() = assertFromSection(

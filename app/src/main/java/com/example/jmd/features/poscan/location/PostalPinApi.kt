@@ -15,11 +15,7 @@ import java.io.IOException
 
 @Serializable
 data class PostOffice(
-    @SerialName("Name") val name: String? = null,
-    @SerialName("Block") val block: String? = null,
     @SerialName("District") val district: String? = null,
-    @SerialName("Division") val division: String? = null,
-    @SerialName("Region") val region: String? = null,
     @SerialName("State") val state: String? = null,
     @SerialName("Country") val country: String? = null,
     @SerialName("Pincode") val pinCode: String? = null

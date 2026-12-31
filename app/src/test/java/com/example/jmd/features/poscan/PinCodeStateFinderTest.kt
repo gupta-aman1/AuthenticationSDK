@@ -73,8 +73,6 @@ class PinCodeStateFinderTest {
         val result = finder.find("208004") as StateLookup.Found
 
         assertThat(result.state).isSameInstanceAs(StateRepository().getStates().first { it.stateCode == "09" })
-        assertThat(result.covers("KANPUR")).isTrue()
-        assertThat(result.covers("JAIPUR")).isFalse()
         assertThat(requests).containsExactly("https://api.postalpincode.in/pincode/208004")
 
         assertThat(stateOf("226001", "Uttar Pradesh", "Lucknow")).isEqualTo("09")
@@ -97,18 +95,12 @@ class PinCodeStateFinderTest {
     }
 
     @Test
-    fun `a renamed city matches its old name`() = runBlocking<Unit> {
-        val result = finder(found(office("211001", "Uttar Pradesh", "Allahabad"))).find("211001") as StateLookup.Found
+    fun `the first post office of the reply decides`() = runBlocking<Unit> {
+        val gujarat = office("396230", "Gujarat", "Valsad")
+        val dadra = office("396230", "Dadra & Nagar Haveli", "Silvassa")
 
-        assertThat(result.covers("PRAYAGRAJ")).isTrue()
-        assertThat(result.covers("BENGALURU")).isFalse()
-    }
-
-    @Test
-    fun `post offices in different states are never guessed`() = runBlocking<Unit> {
-        val finder = finder(found(office("396230", "Gujarat", "Valsad"), office("396230", "Dadra & Nagar Haveli", "Silvassa")))
-
-        assertThat(finder.find("396230")).isEqualTo(StateLookup.Conflicting(listOf("Dadra & Nagar Haveli", "Gujarat")))
+        assertThat((finder(found(gujarat, dadra)).find("396230") as StateLookup.Found).state.stateCode).isEqualTo("24")
+        assertThat((finder(found(dadra, gujarat)).find("396230") as StateLookup.Found).state.stateCode).isEqualTo("26")
     }
 
     @Test

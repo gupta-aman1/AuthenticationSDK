@@ -39,7 +39,8 @@ class PartyExtractor(
                 .filter { label.containsMatchIn(it.text) }
                 .map { found ->
                     val lines = blockLines(layout, found, label)
-                    if (CONSIGNEE_COLUMN.matches(found.text)) consigneeCell(layout, found, lines) else parse(lines)
+                    if (CONSIGNEE_COLUMN.matches(found.text)) consigneeCell(layout, found, lines)
+                    else parse(lines, isBuyer = label === FROM || label === BUYER)
                 }
         }
         .filter { it.name != null }
@@ -163,7 +164,8 @@ class PartyExtractor(
         }
     }
 
-    private fun parse(lines: List<Segment>): PoParty {
+    /** @param isBuyer the state is looked up by the buyer's PIN code, so a misread one is repaired */
+    private fun parse(lines: List<Segment>, isBuyer: Boolean = false): PoParty {
 
         val body = lines.filterNot {
             NON_ADDRESS.containsMatchIn(it.text) || PoValues.GSTIN.containsMatchIn(it.text)
@@ -188,14 +190,46 @@ class PartyExtractor(
         return PoParty(
             name = nameLine?.let { it.extractAll(it.text.trim(' ', ',', '.', ':')) },
             address = addressLines.takeIf { it.isNotEmpty() }?.let(::joined),
-            city = cityOfPin(body) ?: city(addressLines)?.flag(FieldStatus.REVIEW, UiText(R.string.review_note_city_no_pin)),
+            city = cityOfPin(body, isBuyer) ?: city(addressLines)?.flag(FieldStatus.REVIEW, UiText(R.string.review_note_city_no_pin)),
             state = state(addressLines, gstin),
-            pin = match(addressLines, PIN_LINE)?.let { it.copy(value = it.value.filter(Char::isDigit)) },
+            pin = pin(body, lines, isBuyer),
             gstin = gstin,
             phone = match(lines, PHONE),
             email = match(lines, EMAIL)
         )
     }
+
+    private fun pin(body: List<Segment>, lines: List<Segment>, repair: Boolean): Extracted? {
+
+        // Also on the same line as the phone or email: "400001 Ph.: 02260000001".
+        val texts = body.map { it to it.text } + lines.mapNotNull { line ->
+            NON_ADDRESS.find(line.text)?.let { line to line.text.take(it.range.first) }
+        }
+        fun find(repaired: Boolean) = texts.firstNotNullOfOrNull { (line, text) ->
+            (if (repaired) misreadPin(text) else PIN_LINE.find(text)?.range)?.let { line to it }
+        }
+
+        find(repaired = false)?.let { (line, range) ->
+            return line.extract(range, line.text.substring(range).filter(Char::isDigit))
+        }
+        if (!repair) return null
+
+        return find(repaired = true)?.let { (line, range) ->
+            line.extract(range, PoValues.poNumber(line.text.substring(range))!!)
+                .flag(FieldStatus.REVIEW, UiText(R.string.review_note_char_as_digit))
+        }
+    }
+
+    /**
+     * Where a PIN code stands in which OCR took digits for letters, such as "4OOOO1" or "36400B".
+     * A word needs two real digits to count; one is enough when nothing else is on the line.
+     */
+    private fun misreadPin(text: String): IntRange? = MISREAD_PIN.findAll(text).firstOrNull { found ->
+        val digits = found.value.count(Char::isDigit)
+        val rest = text.removeRange(found.range)
+        val isAlone = rest.replace(PIN_LABEL, "").none(Char::isLetterOrDigit)
+        (digits >= 2 && found.value.none(Char::isWhitespace)) || (digits >= 1 && isAlone)
+    }?.range
 
     private fun state(lines: List<Segment>, gstin: Extracted?): Extracted? {
 
@@ -215,13 +249,15 @@ class PartyExtractor(
      * The city printed with the PIN code: on the same line ("Kanpur - 208004") or
      * on the line above it. Null when that text is not a plain place name.
      */
-    private fun cityOfPin(lines: List<Segment>): Extracted? {
+    private fun cityOfPin(lines: List<Segment>, repair: Boolean): Extracted? {
 
-        val index = lines.indexOfFirst { PIN_LINE.containsMatchIn(it.text) }
+        val index = lines.indexOfFirst { PIN_LINE.containsMatchIn(it.text) }.takeIf { it >= 0 }
+            ?: lines.indexOfFirst { repair && misreadPin(it.text) != null }
         if (index < 0) return null
 
         val line = lines[index]
-        val beforePin = line.text.take(PIN_LINE.find(line.text)!!.range.first).replace(PIN_LABEL, "")
+        val pin = PIN_LINE.find(line.text)?.range ?: misreadPin(line.text)!!
+        val beforePin = line.text.take(pin.first).replace(PIN_LABEL, "")
 
         // A line may hold only the state, so the city can be one line further up.
         return sequenceOf(line to beforePin)
@@ -342,6 +378,9 @@ class PartyExtractor(
             RegexOption.IGNORE_CASE
         )
         private val PIN_LINE = Regex("""\b[1-9]\d{2}\s?\d{3}\b""")
+        /** Six characters that are digits or letters OCR confuses with them; case matters ("s" but not "L"). */
+        private val MISREAD_PIN =
+            Regex("""(?<![A-Za-z0-9|])[1-9Il|SsBZz][0-9OoIl|SsBZz]{2}\s?[0-9OoIl|SsBZz]{3}(?![A-Za-z0-9|])""")
         private val PIN_LABEL = Regex("""\b(?:PIN|Postal)(?:\s*Code)?\s*[:\-.]*\s*$""", RegexOption.IGNORE_CASE)
         private val PLACE_PREFIX = Regex("""^(?:Distt?|District|City)\b\.?\s*""", RegexOption.IGNORE_CASE)
         private val PLACE_NAME = Regex("""[A-Za-z][A-Za-z.\- ]{1,29}""")

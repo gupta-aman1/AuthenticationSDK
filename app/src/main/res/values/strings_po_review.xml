@@ -43,8 +43,6 @@
     <string name="review_state_searching">Finding the state of PIN %1$s…</string>
     <string name="review_state_pin_unclear">The PIN code on the PO is not clear. Please select the state.</string>
     <string name="review_state_from_pin">Selected from PIN %1$s. Please check.</string>
-    <string name="review_state_other_city">PIN %1$s is in %2$s, %3$s, but the address says %4$s. Please select the state.</string>
-    <string name="review_state_conflict">PIN %1$s is in more than one state (%2$s). Please select it.</string>
     <string name="review_state_not_found">No state was found for PIN %1$s. Please select it.</string>
     <string name="review_state_unavailable">The state could not be looked up. Please select it.</string>
 

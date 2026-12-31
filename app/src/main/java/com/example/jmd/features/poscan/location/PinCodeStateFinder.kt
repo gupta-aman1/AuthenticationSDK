@@ -13,22 +13,8 @@ import java.util.Locale
 
 sealed interface StateLookup {
 
-    /**
-     * @property state one of the State dropdown's own options
-     * @property district as India Post names it
-     */
-    data class Found(val state: StateModel, val district: String, private val places: Set<String>) : StateLookup {
-
-        /** Whether [city] is one of the places that India Post lists for the PIN code. */
-        fun covers(city: String): Boolean {
-            val name = PinCodeStateFinder.normalized(city)
-            return listOfNotNull(name, PinCodeStateFinder.OLD_CITY_NAMES[name])
-                .any { wanted -> places.any { " $wanted " in " $it " } }
-        }
-    }
-
-    /** The post offices of this PIN code are in different states. */
-    data class Conflicting(val stateNames: List<String>) : StateLookup
+    /** @property state one of the State dropdown's own options */
+    data class Found(val state: StateModel) : StateLookup
 
     data object NotFound : StateLookup
 
@@ -55,7 +41,7 @@ class PinCodeStateFinder @Inject constructor(
         // Holding the lock during the request makes a second caller wait for the same answer.
         return lock.withLock {
             answers[pinCode] ?: ask(pinCode).also {
-                if (it is StateLookup.Found || it is StateLookup.Conflicting) answers[pinCode] = it
+                if (it is StateLookup.Found) answers[pinCode] = it
             }
         }
     }
@@ -71,20 +57,12 @@ class PinCodeStateFinder @Inject constructor(
 
     private fun evaluate(postOffices: List<PostOffice>, pinCode: String): StateLookup {
 
-        val valid = postOffices.filter {
+        // Every post office of a PIN code has its own entry; the first one decides.
+        val office = postOffices.firstOrNull {
             it.country.equals("India", ignoreCase = true) && it.pinCode == pinCode && !it.state.isNullOrBlank()
-        }
-        val names = valid.map(::stateNameOf).distinctBy(::stateKey)
-        if (names.size > 1) return StateLookup.Conflicting(names.sorted())
+        } ?: return StateLookup.NotFound
 
-        val state = names.singleOrNull()?.let { options[stateKey(it)] } ?: return StateLookup.NotFound
-
-        return StateLookup.Found(
-            state = state,
-            district = valid.firstNotNullOfOrNull { it.district }.orEmpty(),
-            places = valid.flatMap { listOfNotNull(it.name, it.block, it.district, it.division, it.region) }
-                .map(::normalized).toSet()
-        )
+        return options[stateKey(stateNameOf(office))]?.let(StateLookup::Found) ?: StateLookup.NotFound
     }
 
     /** India Post still lists Ladakh, a union territory since 2019, under Jammu & Kashmir. */
@@ -106,17 +84,6 @@ class PinCodeStateFinder @Inject constructor(
             "orissa" to "odisha",
             "daman and diu" to "dadra and nagar haveli and daman and diu",
             "dadra and nagar haveli" to "dadra and nagar haveli and daman and diu"
-        )
-
-        /** Renamed cities, which the service lists under their old name. */
-        internal val OLD_CITY_NAMES = mapOf(
-            "prayagraj" to "allahabad",
-            "ayodhya" to "faizabad",
-            "gurugram" to "gurgaon",
-            "bengaluru" to "bangalore",
-            "mysuru" to "mysore",
-            "hubballi" to "dharwad",
-            "puducherry" to "pondicherry"
         )
 
         /** Indian PIN codes have six digits and never start with 0. */
